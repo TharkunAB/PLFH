@@ -57,7 +57,7 @@ all eight tabs together.
 ### 1.1 Web routes as values and runtime monad stacks {#card-servant-stack}
 
 <div class="showcase-credits">
-  <strong>Replaces:</strong> <code>Servant</code> <code>HasServer</code>/<code>HasClient</code>/<code>HasDocs</code>, <code>Proxy</code>, <code>KnownSymbol</code> &middot;
+  <strong>Compare with:</strong> <code>Servant</code> (closed-universe routing here; avoids <code>TypeFamilies</code>, <code>Proxy</code>, <code>KnownSymbol</code>) &middot;
   <strong>Features:</strong> <code>foreach</code> (<a href="https://ghc-proposals.readthedocs.io/en/latest/proposals/0378-dependent-type-design.html">#378</a>) &middot;
   Higher-order term-to-<code>Type</code> functions &amp; inline type lambdas (<a href="https://ghc-proposals.readthedocs.io/en/latest/proposals/0242-unsaturated-type-families.html">#242</a>) &middot;
   <code>transformers</code>
@@ -71,6 +71,20 @@ and `dispatch` selects a `transformers` monad stack (`Identity`, `WriterT`, or
 `StateT`) from `RunMode` at runtime via `stackM` and `stackOut`. Click
 **Check in GHCi (Wasm)** and run `demo`, or swap `Int` and `String` in
 `handleUserPost` to trigger a compile error.
+
+*Closed vs. open universe (the Expression Problem):* As noted by `u/AlpMestan`,
+this example does not replace Servant's open type classes (`HasServer`,
+`HasClient`, `HasDocs`). A closed `Route` datatype (`Lit`, `Cap`, `Get`) makes
+new interpreters plain functions, but cannot accept third-party combinators
+without editing `Route`; bundling interpreters into a per-combinator record or
+GADT flips the trade-off and closes off new downstream interpreters. Solving
+both axes of the Expression Problem (open combinators and open interpreters)
+still requires open type classes plus a top-level open
+`type family ServerT (r :: api) :: Type`, because GHC keeps type-class
+dictionaries and function-typed record fields (`api -> Type`) out of type
+equality. In that open-universe design, `-XDependentTypes` removes `Proxy`,
+`KnownSymbol`, and singleton plumbing so combinators can be ordinary runtime
+values (`foreach (r :: api)`).
 
 ```haskell
 {-# LANGUAGE DependentTypes, ListTuplePuns #-}
@@ -233,7 +247,7 @@ demo =
 ### 1.2 Typed SQL schemas, DDL, and `JOIN` without `TypeFamilies` {#card-typed-sql}
 
 <div class="showcase-credits">
-  <strong>Replaces:</strong> <code>squeal</code> / <code>beam</code> / <code>vinyl</code> / <code>Frames</code> (<code>KnownSymbol</code>, <code>NP</code>, <code>OverloadedLabels</code>, TH) &middot;
+  <strong>Compare with:</strong> <code>squeal</code> / <code>beam</code> / <code>vinyl</code> / <code>Frames</code> (closed-universe schemas; avoids <code>TypeFamilies</code>, <code>KnownSymbol</code>, <code>NP</code>, TH) &middot;
   <strong>Features:</strong> Term-to-<code>Type</code> large elimination &middot; Promoted Prelude <code>(++)</code> &middot; <code>foreach</code>
 </div>
 
@@ -326,7 +340,7 @@ sqlDemo =
 ### 1.3 Composable `transformers` stacks from an ordinary `[Eff]` without `TypeFamilies` {#card-effects}
 
 <div class="showcase-credits">
-  <strong>Replaces:</strong> <code>mtl</code> <em>O</em>(<em>n</em>&sup2;) lifting instances &middot; <code>polysemy</code> / <code>effectful</code> overlapping <code>Member</code> search &middot;
+  <strong>Compare with:</strong> <code>mtl</code> / <code>polysemy</code> / <code>effectful</code> (closed <code>Eff</code> list with explicit <code>Has</code> witnesses; avoids <code>TypeFamilies</code> and <em>O</em>(<em>n</em>&sup2;) lifting instances) &middot;
   <strong>Features:</strong> <code>foreach (es :: [Eff])</code> &middot; Higher-kinded term-to-<code>Type</code> functions &middot; <code>transformers</code>
 </div>
 
@@ -378,7 +392,7 @@ runStack (EEnv   : es) env m = runStack es env (runReaderT m env)
 runStack (ECount : es) env m = runStack es env (runStateT  m 0)
 runStack (ELog   : es) env m = runStack es env (runWriterT m)
 
--- Structural lifting witness replaces O(n^2) mtl instances and overlapping Member:
+-- Explicit structural witness avoids O(n^2) mtl lifting instances for a closed Eff list:
 data Has (e :: Eff) (es :: [Eff]) where
   Here  :: Has e (e : es)
   There :: Has e es -> Has e (x : es)
@@ -434,7 +448,7 @@ effDemo = runStack [EEnv, ECount, ELog] "prod"
 ### 1.4 Session-typed network protocol with linear `foreach` {#card-linear}
 
 <div class="showcase-credits">
-  <strong>Replaces:</strong> <code>typed-protocols</code> (<code>StateToken</code>, <code>PeerHasAgency</code>, <code>exclusionLemma</code>) &middot;
+  <strong>Compare with:</strong> <code>typed-protocols</code> (single protocol without <code>StateToken</code>, <code>PeerHasAgency</code>, or <code>exclusionLemma</code> boilerplate) &middot;
   <strong>Proposals:</strong> <a href="https://ghc-proposals.readthedocs.io/en/latest/proposals/0111-linear-types.html">#111 Linear Types</a> &middot;
   <a href="https://ghc-proposals.readthedocs.io/en/latest/proposals/0378-dependent-type-design.html#quantifiers">#378 §4.4</a>
 </div>
@@ -457,7 +471,7 @@ data Ur a where
 data ProtoState = StInit | StAuthed | StDone
 data Agency     = ClientTurn | Closed
 
--- Ordinary promoted function replaces StateToken / PeerHasAgency / exclusionLemma:
+-- Ordinary promoted function avoids StateToken / PeerHasAgency / exclusionLemma boilerplate:
 agency :: ProtoState -> Agency
 agency StInit   = ClientTurn
 agency StAuthed = ClientTurn
@@ -503,7 +517,7 @@ runSession =
 ### 1.5 Shape-checked neural networks and constructive tensor reshapes {#card-nets}
 
 <div class="showcase-credits">
-  <strong>Replaces:</strong> <code>grenade</code> / <code>hmatrix</code> / <code>vector-sized</code> (<code>KnownNat</code>, <code>SingI</code>, <code>ghc-typelits-natnormalise</code>, <code>unsafeCoerce</code>) &middot;
+  <strong>Compare with:</strong> <code>grenade</code> / <code>hmatrix</code> / <code>vector-sized</code> (shape-level plumbing without <code>KnownNat</code>, <code>SingI</code>, solver plugins, or <code>unsafeCoerce</code>; uses Peano <code>Vec</code> for clarity) &middot;
   <strong>Features:</strong> <code>Data.Vec.Dependent</code> &middot; <code>Data.Nat.Dependent.Properties</code> (<code>mulComm</code>)
 </div>
 
@@ -574,7 +588,7 @@ netDemo =
 ### 1.6 Self-documenting wire codec and schema framing without `TypeFamilies` {#card-codecs}
 
 <div class="showcase-credits">
-  <strong>Replaces:</strong> <code>autodocodec</code> / <code>aeson-schemas</code> / separate schema &amp; codec definitions &middot;
+  <strong>Compare with:</strong> <code>autodocodec</code> / <code>aeson-schemas</code> (closed-universe single-source schema + codec; avoids <code>TypeFamilies</code>) &middot;
   <strong>Features:</strong> Term-to-<code>Type</code> large elimination &middot; Constructive schema associativity
 </div>
 
@@ -658,7 +672,7 @@ codecDemo =
 ### 1.7 Physical units of measure without `uom-plugin` or `TypeFamilies` {#card-units}
 
 <div class="showcase-credits">
-  <strong>Replaces:</strong> <code>dimensional</code> / <code>units</code> / bespoke <code>uom-plugin</code> <code>TcPlugin</code> &middot;
+  <strong>Compare with:</strong> <code>dimensional</code> / <code>units</code> / <code>uom-plugin</code> (fixed m/s dimensions with explicit constructive proofs; avoids <code>TypeFamilies</code> and a custom <code>TcPlugin</code>) &middot;
   <strong>Features:</strong> Stock <code>plus</code> &amp; <code>minus</code> &middot; Constructive <code>plusComm</code> &amp; <code>minusDiag</code>
 </div>
 
@@ -737,7 +751,7 @@ physicsDemo =
 ### 1.8 Type-safe `printf` without `TypeFamilies` {#card-printf}
 
 <div class="showcase-credits">
-  <strong>Replaces:</strong> Runtime <code>Text.Printf</code> crashes &amp; polyvariadic type classes &middot;
+  <strong>Compare with:</strong> <code>Text.Printf</code> (structured <code>Fmt</code> values without runtime format-string errors or polyvariadic type classes) &middot;
   <strong>Proposal:</strong> <a href="https://ghc-proposals.readthedocs.io/en/latest/proposals/0378-dependent-type-design.html#dependent-application-and-the-static-subset">#378 §4.7 Dependent Application</a>
 </div>
 
