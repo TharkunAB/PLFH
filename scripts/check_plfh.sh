@@ -19,12 +19,12 @@ PLFH_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
 GHC_REPO=${PLFH_GHC_REPO:-/home/tritlo/Code/ghc}
 
 # Prefer the consolidated verified Stage 1 build under _build/current/
-# requiring at least Wave 18b final consolidated (`f2f67bfff6`).
+# requiring at least the post-Stackage-sweep commit (`1c3e15b3ed`).
 CURRENT_PASS="$GHC_REPO/_build/current/verified.pass"
 CURRENT_GHC="$GHC_REPO/_build/current/source/_build/stage1/bin/ghc"
 CURRENT_LIB="$GHC_REPO/_build/current/source/_build/stage1/lib"
 CURRENT_SRC="$GHC_REPO/_build/current/compiler.source"
-WAVE18_REV="f2f67bfff61725bef5554bc2d99aacf9b27326ab"
+WAVE18_REV="1c3e15b3ed9ccbee1dc859982a1e611bc737744e"
 
 DEFAULT_COMPILER=""
 DEFAULT_LIBDIR=""
