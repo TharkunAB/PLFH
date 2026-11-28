@@ -7,8 +7,8 @@
 # automatically refresh whenever a new compiler bundle ships.
 #
 # Usage:
-#   ./release.sh [BUNDLE_DIR_OR_TARBALL] [--force] [--deploy] [--dry-run]
-#                [--no-sync-shims] [--no-gh-var]
+#   ./release.sh [BUNDLE_DIR_OR_TARBALL] [--liquid] [--force] [--deploy]
+#                [--dry-run] [--no-sync-shims] [--no-gh-var]
 set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -21,6 +21,7 @@ GH_REPO="${PLFH_GH_REPO:-TharkunAB/PLFH}"
 SITE_ORIGIN="${PLFH_SITE_ORIGIN:-https://plfh.tharkun.se}"
 
 SOURCE="$DEFAULT_SOURCE"
+LIQUID=0
 FORCE=0
 DEPLOY=0
 DRY_RUN=0
@@ -29,6 +30,7 @@ SET_GH_VAR=1
 
 for arg in "$@"; do
   case "$arg" in
+    --liquid)         LIQUID=1; SYNC_SHIMS=0 ;;
     --force)          FORCE=1 ;;
     --deploy)         DEPLOY=1 ;;
     --dry-run)        DRY_RUN=1 ;;
@@ -48,10 +50,19 @@ for arg in "$@"; do
   esac
 done
 
+TAR_BASENAME="rootfs.tar.gz"
+KEY_STEM="rootfs"
+GH_VAR_NAME="PLFH_WASM_ROOTFS_URL"
+if [[ "$LIQUID" -eq 1 ]]; then
+  TAR_BASENAME="liquid-rootfs.tar.gz"
+  KEY_STEM="liquid-rootfs"
+  GH_VAR_NAME="PLFH_WASM_LIQUID_ROOTFS_URL"
+fi
+
 BUNDLE_DIR=""
 if [[ -d "$SOURCE" ]]; then
   BUNDLE_DIR="$SOURCE"
-  ROOTFS="$SOURCE/rootfs.tar.gz"
+  ROOTFS="$SOURCE/$TAR_BASENAME"
 elif [[ -f "$SOURCE" ]]; then
   ROOTFS="$SOURCE"
 else
@@ -60,13 +71,13 @@ else
 fi
 
 if [[ ! -f "$ROOTFS" ]]; then
-  echo "ERROR: rootfs tarball not found: $ROOTFS" >&2
+  echo "ERROR: tarball not found: $ROOTFS" >&2
   exit 1
 fi
 
 HASH=$(sha256sum "$ROOTFS" | cut -c1-12)
 SIZE_HUMAN=$(du -h "$ROOTFS" | cut -f1)
-OBJECT_KEY="${KEY_PREFIX}/rootfs-${HASH}.tar.gz"
+OBJECT_KEY="${KEY_PREFIX}/${KEY_STEM}-${HASH}.tar.gz"
 PUBLIC_URL="${CDN_BASE%/}/${OBJECT_KEY}"
 
 echo "Bundle:  $ROOTFS ($SIZE_HUMAN, sha256=${HASH})"
@@ -125,13 +136,13 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
   grep -iE '^(HTTP/|content-type:|content-length:|access-control-allow-origin:|etag:)' <<<"$headers" | sed 's/^/  /'
 fi
 
-# 4. Update GitHub Actions repository variable PLFH_WASM_ROOTFS_URL.
+# 4. Update GitHub Actions repository variable.
 if [[ "$SET_GH_VAR" -eq 1 ]]; then
   if [[ "$DRY_RUN" -eq 1 ]]; then
-    echo "[dry-run] gh variable set PLFH_WASM_ROOTFS_URL --body \"$PUBLIC_URL\" -R \"$GH_REPO\""
+    echo "[dry-run] gh variable set \"$GH_VAR_NAME\" --body \"$PUBLIC_URL\" -R \"$GH_REPO\""
   else
-    gh variable set PLFH_WASM_ROOTFS_URL --body "$PUBLIC_URL" -R "$GH_REPO"
-    echo "Updated $GH_REPO variable PLFH_WASM_ROOTFS_URL=$PUBLIC_URL"
+    gh variable set "$GH_VAR_NAME" --body "$PUBLIC_URL" -R "$GH_REPO"
+    echo "Updated $GH_REPO variable ${GH_VAR_NAME}=$PUBLIC_URL"
   fi
 fi
 

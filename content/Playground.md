@@ -30,6 +30,10 @@ The WebAssembly session preloads [`dependent-base`](/dependent-base/),
 - **Observational Equality (ObsEq):** Select **Observational Equality (ObsEq)**
   to check non-structural functions with `Dependent.Plugin.ObsEq`, or break an
   equation to see a shrunk counterexample.
+- **Liquid Haskell + Z3 (optional):** Select **Liquid Haskell + Z3 (Optional ~22 MB)**
+  to lazy-load [`dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-liquid-haskell-plugin)
+  and Z3 5.3.0 into the browser WebAssembly session for PLE equality proofs and
+  `Refined` subset types.
 - **Interactive prompt:** Use `ghci>` below the editor for `:t`, `:k!`, `:i`,
   `:browse Prelude.Dependent`, or runtime evaluation.
 

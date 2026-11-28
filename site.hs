@@ -28,7 +28,9 @@ main :: IO ()
 main = do
   baseUrl <- normalizeBaseUrl . fromMaybe "" <$> lookupEnv "PLFH_BASEURL"
   wasmRootfsUrl <- fromMaybe "" <$> lookupEnv "PLFH_WASM_ROOTFS_URL"
+  wasmLiquidRootfsUrl <- fromMaybe "" <$> lookupEnv "PLFH_WASM_LIQUID_ROOTFS_URL"
   emitCaseRedirects <- (== Just "1") <$> lookupEnv "PLFH_EMIT_CASE_REDIRECTS"
+  let sitePageCtx = pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl
   hakyll $ do
     match "css/*" $ do
       route idRoute
@@ -48,8 +50,8 @@ main = do
       route $ constRoute "index.html"
       compile $
         plfhPandocCompiler
-          >>= loadAndApplyTemplate "templates/page.html" (pageCtx baseUrl wasmRootfsUrl)
-          >>= loadAndApplyTemplate "templates/default.html" (pageCtx baseUrl wasmRootfsUrl)
+          >>= loadAndApplyTemplate "templates/page.html" sitePageCtx
+          >>= loadAndApplyTemplate "templates/default.html" sitePageCtx
           >>= applyBaseUrl baseUrl
 
     let contentPages =
@@ -70,8 +72,8 @@ main = do
       route prettyPageRoute
       compile $
         plfhPandocCompiler
-          >>= loadAndApplyTemplate "templates/page.html" (pageCtx baseUrl wasmRootfsUrl)
-          >>= loadAndApplyTemplate "templates/default.html" (pageCtx baseUrl wasmRootfsUrl)
+          >>= loadAndApplyTemplate "templates/page.html" sitePageCtx
+          >>= loadAndApplyTemplate "templates/default.html" sitePageCtx
           >>= applyBaseUrl baseUrl
 
     -- Render all extracted Haskell chapters and dependent-base reference sources under /source/.
@@ -80,7 +82,7 @@ main = do
       compile $ do
         ident <- getUnderlying
         let path = toFilePath ident
-            ctx = sourceCtx path baseUrl wasmRootfsUrl
+            ctx = sourceCtx path sitePageCtx
         haskellSourceCompiler
           >>= loadAndApplyTemplate "templates/source.html" ctx
           >>= loadAndApplyTemplate "templates/default.html" ctx
@@ -98,7 +100,7 @@ main = do
               constField "title" "Source Browser"
                 <> constField "prevUrl" "/dependent-base/"
                 <> constField "nextUrl" "/status/"
-                <> pageCtx baseUrl wasmRootfsUrl
+                <> sitePageCtx
         pandocItem <- readPandocWith plfhReaderOpts (Item (fromFilePath "source-index.md") md)
         makeItem (itemBody (writePandoc pandocItem))
           >>= loadAndApplyTemplate "templates/page.html" ctx
@@ -111,9 +113,9 @@ main = do
       compile $
         makeItem (notFoundPageHtml baseUrl)
           >>= loadAndApplyTemplate "templates/page.html"
-                (constField "title" "Page not found" <> pageCtx baseUrl wasmRootfsUrl)
+                (constField "title" "Page not found" <> sitePageCtx)
           >>= loadAndApplyTemplate "templates/default.html"
-                (constField "title" "Page not found" <> pageCtx baseUrl wasmRootfsUrl)
+                (constField "title" "Page not found" <> sitePageCtx)
           >>= applyBaseUrl baseUrl
 
     -- On case-sensitive CI builds (PLFH_EMIT_CASE_REDIRECTS=1), emit static HTML
@@ -272,10 +274,11 @@ plfhMarkdownExtensions =
     . enableExtension Ext_raw_html
     $ githubMarkdownExtensions
 
-pageCtx :: String -> String -> Context String
-pageCtx baseUrl wasmRootfsUrl =
+pageCtx :: String -> String -> String -> Context String
+pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl =
   constField "baseurl" baseUrl
     <> (if null wasmRootfsUrl then mempty else constField "wasmRootfsUrl" wasmRootfsUrl)
+    <> (if null wasmLiquidRootfsUrl then mempty else constField "wasmLiquidRootfsUrl" wasmLiquidRootfsUrl)
     <> constField "siteTitle" "Programming Language Foundations in Haskell"
     <> constField "repoUrl" "https://github.com/TharkunAB/PLFH"
     <> constField "repoBranch" "main"
@@ -311,8 +314,8 @@ mkCanonicalUrl item = do
           | otherwise                    -> "/" ++ r
   pure (siteOrigin ++ rel)
 
-sourceCtx :: FilePath -> String -> String -> Context String
-sourceCtx path baseUrl wasmRootfsUrl =
+sourceCtx :: FilePath -> Context String -> Context String
+sourceCtx path basePageCtx =
   constField "title" (sourceDisplayTitle path)
     <> constField "relPath" (sourceDisplayPath path)
     <> constField "githubUrl" (sourceGitHubUrl path)
@@ -320,7 +323,7 @@ sourceCtx path baseUrl wasmRootfsUrl =
     <> (if "reference/dependent-base/" `isPrefixOf` path
           then constField "depBaseRefUrl" "/dependent-base/"
           else mempty)
-    <> pageCtx baseUrl wasmRootfsUrl
+    <> basePageCtx
 
 sourceDisplayTitle :: FilePath -> String
 sourceDisplayTitle path
@@ -369,8 +372,9 @@ buildSourceIndexMarkdown chapMods depBaseIds =
     , "[`dependent-base`](https://github.com/TharkunAB/dependent-base) standard library."
     , ""
     , "Compiler plugins live in separate repositories:"
-    , "[`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search)"
-    , "and [`TharkunAB/dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq)."
+    , "[`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search),"
+    , "[`TharkunAB/dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq),"
+    , "and [`TharkunAB/dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-liquid-haskell-plugin)."
     , ""
     , "## Chapter modules (" ++ show (length chapMods) ++ ")"
     , ""

@@ -5,13 +5,20 @@ import { Directory, File, PreopenDirectory } from "./browser_wasi_shim.mjs";
 import { DyLDBrowserHost, main as dyldMain } from "./dyld.mjs";
 
 const CACHE_NAME = "plfh-wasm-rootfs-v1";
+const LIQUID_CACHE_NAME = "plfh-wasm-liquid-v1";
 
 let runCmd = null;
+let liveRootMap = null;
+let liveDyld = null;
+let liquidLoaded = false;
+let liquidLoadPromise = null;
 let hsSearchDir = null;
 let currentChapter = null;
 let interactiveMode = false;
 const defaultFlags =
   "-package-env - -package dependent-base -package dependent-obs-eq -package plfh-book -package transformers -package mtl -fno-ignore-interface-pragmas -i/tmp/work -outputdir /tmp/out";
+const liquidPkgFlags =
+  "-package-db /tmp/liquid/pkgdb -package liquidhaskell -package liquid-prelude -package dependent-liquid-haskell-plugin";
 const replFlags = `-XDependentTypes ${defaultFlags}`;
 
 const stdoutLines = [];
@@ -66,12 +73,12 @@ function insertEntry(rootMap, rawPath, isDir, fileBytes) {
   }
 }
 
-async function fetchRootfsResponse(rootfsUrl, onProgress) {
+async function fetchTarGzResponse(tarUrl, cacheName, onProgress) {
   let cache = null;
   try {
     if (typeof caches !== "undefined") {
-      cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(rootfsUrl);
+      cache = await caches.open(cacheName);
+      const cached = await cache.match(tarUrl);
       if (cached && cached.ok && cached.body) {
         onProgress?.({ phase: "cache", loadedBytes: 0, totalBytes: 0 });
         return { response: cached, fromCache: true };
@@ -81,30 +88,30 @@ async function fetchRootfsResponse(rootfsUrl, onProgress) {
     // Cache API unavailable (e.g. opaque origin or restricted browsing mode).
   }
 
-  const resp = await fetch(rootfsUrl);
+  const resp = await fetch(tarUrl);
   if (!resp.ok) {
     if (resp.status === 404) {
       throw new Error(
-        `Could not load the WebAssembly Dependent GHC bundle (${rootfsUrl}, HTTP 404).\n` +
+        `Could not load the WebAssembly bundle (${tarUrl}, HTTP 404).\n` +
           "Check your network connection or see Setup for running Dependent GHC locally."
       );
     }
-    throw new Error(`Failed to fetch ${rootfsUrl}: HTTP ${resp.status}`);
+    throw new Error(`Failed to fetch ${tarUrl}: HTTP ${resp.status}`);
   }
 
   if (cache) {
     try {
-      // Prune superseded rootfs versions so browser storage stays bounded to one bundle.
+      // Prune superseded versions so browser storage stays bounded to one bundle per cache.
       cache
         .keys()
         .then((keys) => {
           for (const req of keys) {
-            if (req.url !== rootfsUrl) cache.delete(req).catch(() => {});
+            if (req.url !== tarUrl) cache.delete(req).catch(() => {});
           }
         })
         .catch(() => {});
       // Cache asynchronously so streaming decompression starts immediately.
-      cache.put(rootfsUrl, resp.clone()).catch(() => {});
+      cache.put(tarUrl, resp.clone()).catch(() => {});
     } catch {
       // Ignore quota or clone errors.
     }
@@ -112,9 +119,16 @@ async function fetchRootfsResponse(rootfsUrl, onProgress) {
   return { response: resp, fromCache: false };
 }
 
-async function fetchAndExtractTarGz(rootfsUrl, onProgress) {
-  const { response: resp, fromCache } = await fetchRootfsResponse(
-    rootfsUrl,
+async function extractTarGzIntoMap(
+  tarUrl,
+  targetMap,
+  cacheName,
+  onProgress,
+  onSpecialFile = null
+) {
+  const { response: resp, fromCache } = await fetchTarGzResponse(
+    tarUrl,
+    cacheName,
     onProgress
   );
   const totalBytes = Number(resp.headers.get("content-length") || 0);
@@ -182,7 +196,6 @@ async function fetchAndExtractTarGz(rootfsUrl, onProgress) {
     await readExact(n);
   }
 
-  const rootDir = new Directory([]);
   let pendingLongName = null;
   let pendingPaxPath = null;
 
@@ -233,15 +246,127 @@ async function fetchAndExtractTarGz(rootfsUrl, onProgress) {
     pendingPaxPath = null;
 
     if (typeFlag === "5") {
-      insertEntry(rootDir.contents, fullPath, true, null);
+      insertEntry(targetMap, fullPath, true, null);
     } else if (typeFlag === "0") {
-      insertEntry(rootDir.contents, fullPath, false, payload);
+      if (onSpecialFile && onSpecialFile(fullPath, payload)) {
+        continue;
+      }
+      insertEntry(targetMap, fullPath, false, payload);
     }
   }
 
+  return { fromCache };
+}
+
+async function fetchAndExtractTarGz(rootfsUrl, onProgress) {
+  const rootDir = new Directory([]);
+  const { fromCache } = await extractTarGzIntoMap(
+    rootfsUrl,
+    rootDir.contents,
+    CACHE_NAME,
+    onProgress
+  );
   insertEntry(rootDir.contents, "tmp/work", true, null);
   insertEntry(rootDir.contents, "tmp/out", true, null);
+  liveRootMap = rootDir.contents;
   return { rootfs: new PreopenDirectory("/", rootDir.contents), fromCache };
+}
+
+async function installInWorkerZ3Bridge(z3WasmBytes) {
+  const z3JsUrl = new URL("./z3-smt2.mjs", import.meta.url).href;
+  const modNs = await import(z3JsUrl);
+  const z3Mod = await modNs.default({ wasmBinary: z3WasmBytes });
+  globalThis.__plfhZ3 = {
+    async warmup() {},
+    async newSession() {
+      const s = z3Mod._z3_repl_new();
+      if (s < 0) throw new Error("Z3 session table is full");
+      return s;
+    },
+    async eval(session, smt2) {
+      const byteLen = z3Mod.lengthBytesUTF8(smt2) + 1;
+      const ptr = z3Mod._malloc(byteLen);
+      if (!ptr) throw new Error("Z3 Wasm out of memory");
+      try {
+        z3Mod.stringToUTF8(smt2, ptr, byteLen);
+        const outPtr = z3Mod._z3_repl_eval(session, ptr);
+        return outPtr ? z3Mod.UTF8ToString(outPtr) : "";
+      } finally {
+        z3Mod._free(ptr);
+      }
+    },
+    async closeSession(session) {
+      z3Mod._z3_repl_close(session);
+    },
+  };
+}
+
+async function loadLiquidBundle(liquidRootfsUrl) {
+  if (liquidLoaded) {
+    return { fromCache: true, loadMs: 0 };
+  }
+  if (!liquidRootfsUrl) {
+    throw new Error("No Liquid Haskell + Z3 WebAssembly bundle URL is configured.");
+  }
+  if (liquidLoadPromise) {
+    return await liquidLoadPromise;
+  }
+
+  liquidLoadPromise = (async () => {
+    const t0 = performance.now();
+    self.postMessage({
+      type: "liquid-progress",
+      phase: "download",
+      loadedBytes: 0,
+      totalBytes: 0,
+    });
+    let z3WasmBytes = null;
+    const { fromCache } = await extractTarGzIntoMap(
+      liquidRootfsUrl,
+      liveRootMap,
+      LIQUID_CACHE_NAME,
+      (p) => self.postMessage({ type: "liquid-progress", ...p }),
+      (fullPath, payload) => {
+        if (fullPath.replace(/^\.?\//, "") === "tmp/liquid/z3-smt2.wasm") {
+          z3WasmBytes = payload;
+          return true;
+        }
+        return false;
+      }
+    );
+    if (!z3WasmBytes) {
+      throw new Error("Liquid bundle is missing tmp/liquid/z3-smt2.wasm");
+    }
+
+    self.postMessage({ type: "liquid-progress", phase: "link" });
+    await installInWorkerZ3Bridge(z3WasmBytes);
+    z3WasmBytes = null;
+
+    await liveDyld.addLibrarySearchPath("/tmp/liquid/sos");
+    await liveDyld.loadDLLs("/tmp/liquid/sos/libplfh_liquid_ext.so");
+    const ptr = await liveDyld.exportFuncs.getLiquidPluginPtr();
+    const regStatus = await runCmd(
+      "register-plugin",
+      "Dependent.Plugin.Liquid",
+      String(ptr)
+    );
+    drainOutput();
+    if (regStatus !== "OK") {
+      throw new Error(`Failed to register Dependent.Plugin.Liquid: ${regStatus}`);
+    }
+
+    liquidLoaded = true;
+    const loadMs = Math.round(performance.now() - t0);
+    self.postMessage({ type: "liquid-ready", loadMs, fromCache });
+    return { fromCache, loadMs };
+  })();
+
+  try {
+    return await liquidLoadPromise;
+  } catch (err) {
+    liquidLoadPromise = null;
+    throw err;
+  }
 }
 
 async function bootSession({ rootfsUrl, chapterModule }) {
@@ -277,6 +402,7 @@ async function bootSession({ rootfsUrl, chapterModule }) {
     });
 
     self.postMessage({ type: "progress", phase: "boot" });
+    liveDyld = dyld;
     const runner = await dyld.exportFuncs.bootPlfhGhci("/tmp/hslib/lib");
     await runner("setflags", defaultFlags, "");
     drainOutput();
@@ -565,7 +691,7 @@ async function handleRepl(line) {
 }
 
 const STATIC_PLUGIN_ARG_RE =
-  /^-fplugin(?:-opt)?=Dependent\.Plugin\.(?:ObsEq|ProofSearch)(?::\S+)?$/;
+  /^-fplugin(?:-opt)?=Dependent\.Plugin\.(?:ObsEq|ProofSearch|Liquid)(?::\S+)?$/;
 
 // Promote in-file `{-# OPTIONS_GHC -fplugin=Dependent.Plugin.{ObsEq,ProofSearch} ... #-}`
 // flags into session `setflags` arguments so GHC uses the statically linked Wasm plugins
@@ -639,6 +765,23 @@ self.addEventListener("message", (ev) => {
 
         await bootSession(msg);
 
+        if (msg.type === "loadLiquid") {
+          const { fromCache, loadMs } = await loadLiquidBundle(
+            msg.liquidRootfsUrl
+          );
+          self.postMessage({
+            id: msg.id,
+            ok: true,
+            status: "OK",
+            fromCache,
+            loadMs,
+            stdout: "",
+            stderr: "",
+            elapsedMs: Math.round(performance.now() - t0),
+          });
+          return;
+        }
+
         if (msg.type === "checkBlock") {
           const { filePath, modName, lineOffset, fullSource } = buildModuleSource(
             msg.code,
@@ -649,7 +792,14 @@ self.addEventListener("message", (ev) => {
           );
           const { cleanedSource, pluginArgs } =
             extractStaticPluginPragmas(fullSource);
+          const usesLiquid = pluginArgs.some((tok) =>
+            tok.startsWith("-fplugin=Dependent.Plugin.Liquid")
+          );
+          if (usesLiquid) {
+            await loadLiquidBundle(msg.liquidRootfsUrl);
+          }
           const extraTokens = [
+            ...(usesLiquid ? liquidPkgFlags.split(/\s+/) : []),
             ...(msg.extraGhcArgs ? msg.extraGhcArgs.trim().split(/\s+/) : []),
             ...pluginArgs,
           ].filter(Boolean);
@@ -685,7 +835,10 @@ self.addEventListener("message", (ev) => {
 
         if (msg.type === "repl") {
           if (!interactiveMode) {
-            await runCmd("setflags", replFlags, "");
+            const activeReplFlags = liquidLoaded
+              ? `${replFlags} ${liquidPkgFlags}`
+              : replFlags;
+            await runCmd("setflags", activeReplFlags, "");
             interactiveMode = true;
             drainOutput();
           }

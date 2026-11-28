@@ -307,7 +307,7 @@ if (isNode) {
     ws = require("ws");
   } catch {}
 } else {
-  wasi = await import("https://esm.sh/gh/haskell-wasm/browser_wasi_shim");
+  wasi = await import("./browser_wasi_shim.mjs");
 }
 
 // A subset of dyld logic that can only be run in the host node

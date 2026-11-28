@@ -68,15 +68,19 @@ Three companion repositories work with this compiler:
   typechecker plugin (`-fplugin=Dependent.Plugin.ObsEq`, idea by Jules
   `@analytichegel`) for QuickCheck observational-equality testing and
   counterexample shrinking.
+- [`TharkunAB/dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-liquid-haskell-plugin):
+  Liquid Haskell + Z3 bridge plugin (`-fplugin=Dependent.Plugin.Liquid`) for PLE
+  equality proofs (`liquid`, `byLiquid`, `&:`) and `Refined` subset types.
 
 ## Installing packages with `dependent.head.hackage` {#dependent-hackage}
 
 The [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hackage)
 repository publishes a TUF-signed static Hackage overlay at
 `https://cdn.tharkun.se/dependent-hackage/`. It layers `dependent-base`,
-`dependent-proof-search`, `dependent-obs-eq`, GHC `10.1` compatibility patches,
-and patched ecosystem tools (`fourmolu`, `cabal-gild`, `ghc-exactprint`) on top
-of Hackage and `head.hackage`.
+`dependent-proof-search`, `dependent-obs-eq`, `dependent-liquid-haskell-plugin`,
+`liquidhaskell` / `liquid-fixpoint`, Day-0 `haskell-language-server`, GHC `10.1`
+compatibility patches, and patched ecosystem tools (`fourmolu`, `cabal-gild`,
+`ghc-exactprint`) on top of Hackage and `head.hackage`.
 
 Add both overlays to your `cabal.project`:
 
@@ -144,6 +148,8 @@ Useful optional flags:
   refinements on typed holes.
 - `-fplugin=Dependent.Plugin.ObsEq`: observational-equality testing on open
   uninterpreted function calls.
+- `-fplugin=Dependent.Plugin.Liquid`: Liquid Haskell PLE and Z3 refinement
+  verification for Dependent Haskell equalities and `Refined` types.
 
 ## Running Dependent Haskell in GHCi
 

@@ -1398,9 +1398,10 @@ firstAndPacked = (headVec combined, packAndRead "plfh")
 
 ## 5. Interactive Agda-mode and compiler plugins
 
-Proof search and observational equality are external GHC plugins. GHC's core
-solver and typed-hole machinery stay general, and both plugins are statically
-linked into the browser WebAssembly build so you can run them here.
+Proof search, observational equality, and Liquid Haskell SMT verification are
+external GHC plugins. GHC's core solver and typed-hole machinery stay general:
+`ProofSearch` and `ObsEq` are statically linked into the base WebAssembly build,
+while `Dependent.Plugin.Liquid` + Z3 5.3.0 loads on demand when you run Card 5.4.
 
 ### 5.1 Typed holes, case splits, and `Dependent.Plugin.ProofSearch` {#card-agda-mode}
 
@@ -1656,6 +1657,96 @@ fourColorDemo :: ([(Int, Color)], [(Int, Color)])
 fourColorDemo = (colorPlanar [0], colorPlanar [0, 1, 2, 0])
 ```
 
+### 5.4 SMT refinement types and PLE proofs with `Dependent.Plugin.Liquid` {#card-liquid}
+
+<div class="showcase-credits">
+  <strong>Plugin:</strong>
+  <a href="https://github.com/TharkunAB/dependent-liquid-haskell-plugin"><code>TharkunAB/dependent-liquid-haskell-plugin</code></a>
+  (<code>-fplugin=Dependent.Plugin.Liquid</code>) &middot;
+  <strong>Solver:</strong> Liquid Haskell + Z3 5.3.0 (WebAssembly, loaded on demand)
+</div>
+
+`Dependent.Plugin.Liquid` connects full [Liquid Haskell](https://ucsd-progsys.github.io/liquidhaskell/)
+(`liquidhaskell-boot`, `liquid-fixpoint`, and Z3 5.3.0) to `-XDependentTypes`.
+During typechecking, `liquid` and `(&:)` discharge propositional equalities
+(`lhs :~: rhs`) and `refine` checks first-class refinement subset types
+(`Refined a p`) as SMT obligations; Liquid Haskell's Proof by Logical Evaluation
+(PLE) and Z3 then verify every obligation and termination check against the
+desugared module before compilation succeeds.
+
+To keep the default page bundle small (`47 MB`), Liquid Haskell and Z3 5.3.0 ship
+in an optional `~22 MB` WebAssembly overlay cached separately in your browser.
+Click **Load Z3 + Liquid Haskell (~22 MB)** below to load and verify the module
+client-side (no server, no `SharedArrayBuffer`). Then click **Edit**, change
+`mkPosTwo = refine (Succ (Succ Zero))` to `mkPosTwo = refine Zero`, and press
+**`Ctrl/Cmd+Enter`** to watch Z3 reject the module with `Liquid Type Mismatch`.
+Evaluate `sampleVecComm` at the `ghci>` prompt.
+
+```{.haskell data-requires-liquid="1"}
+{-# LANGUAGE DataKinds, DependentTypes, GADTs, ListTuplePuns #-}
+{-# OPTIONS_GHC -fplugin=Dependent.Plugin.Liquid #-}
+{-@ LIQUID "--ple" @-}
+module LiquidDemo where
+
+import Data.Type.Equality ((:~:))
+import Dependent.Liquid
+  ( Refined
+  , castLiquid
+  , liquid
+  , refine
+  , usingLiquid
+  , withRefined
+  , (&:)
+  )
+
+data Nat = Zero | Succ Nat deriving (Eq, Show)
+
+data Vec a (n :: Nat) where
+  VNil  :: Vec a Zero
+  VCons :: a -> Vec a n -> Vec a (Succ n)
+
+toListVec :: Vec a n -> [a]
+toListVec VNil         = []
+toListVec (VCons x xs) = x : toListVec xs
+
+plus :: Nat -> Nat -> Nat
+plus Zero n     = n
+plus (Succ m) n = Succ (plus m n)
+
+-- 1. Direct PLE + Z3 inductive equalities chained with (&:):
+plusRightZero :: foreach (m :: Nat) -> plus m Zero :~: m
+plusRightZero Zero     = liquid
+plusRightZero (Succ m) = usingLiquid (plusRightZero m) liquid
+
+plusSuccRight :: foreach (m :: Nat) (n :: Nat) -> plus m (Succ n) :~: Succ (plus m n)
+plusSuccRight Zero _     = liquid
+plusSuccRight (Succ m) n = plusSuccRight m n &: liquid
+
+plusComm :: foreach (m :: Nat) (n :: Nat) -> plus m n :~: plus n m
+plusComm Zero n     = plusRightZero n &: liquid
+plusComm (Succ m) n = plusComm m n &: plusSuccRight n m &: liquid
+
+-- 2. Transport a length-indexed Vec using the Z3-verified equality:
+vecComm :: foreach (m :: Nat) (n :: Nat) -> Vec Int (plus m n) -> Vec Int (plus n m)
+vecComm m n xs = castLiquid (plusComm m n) xs
+
+-- 3. First-class refinement subset types (Refined a p):
+isPosNat :: Nat -> Bool
+isPosNat Zero     = False
+isPosNat (Succ _) = True
+
+-- Change to `refine Zero` and press Ctrl/Cmd+Enter to watch Z3 reject it:
+mkPosTwo :: Refined Nat isPosNat
+mkPosTwo = refine (Succ (Succ Zero))
+
+addPosNat :: Refined Nat isPosNat -> Refined Nat isPosNat -> Refined Nat isPosNat
+addPosNat x y = withRefined x (\a -> withRefined y (\b -> refine (plus a b)))
+
+sampleVecComm :: [Int]
+sampleVecComm =
+  toListVec (vecComm (Succ Zero) (Succ (Succ Zero)) (VCons 10 (VCons 20 (VCons 30 VNil))))
+```
+
 :::::
 
 ::::::
@@ -1668,7 +1759,8 @@ fourColorDemo = (colorPlanar [0], colorPlanar [0, 1, 2, 0])
 | [`TharkunAB/dependent-base`](https://github.com/TharkunAB/dependent-base) | Standard library (`Prelude.Dependent`, `Data.Function.Dependent`, `Data.Decision`, `Data.{Nat,List,Vec,Fin,Sigma,Exists,...}.Dependent`); see the [API reference](/dependent-base/) |
 | [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search) | `HoleFitPlugin` (`-fplugin=Dependent.Plugin.ProofSearch`) for congruence/transitivity subgoal refinements and bounded proof synthesis |
 | [`TharkunAB/dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq) | `TcPlugin` (`-fplugin=Dependent.Plugin.ObsEq`, idea by Jules `@analytichegel`) for observational-equality testing and counterexample shrinking |
-| [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hackage) | TUF-signed static Hackage overlay (`dependent.head.hackage` at `https://cdn.tharkun.se/dependent-hackage/`) serving `dependent-*` packages, GHC 10.1 compatibility patches, and patched tooling (`fourmolu`, `cabal-gild`, `ghc-exactprint`); see [Setup](/setup/#dependent-hackage) |
+| [`TharkunAB/dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-liquid-haskell-plugin) | `TcPlugin` + `LiquidHaskellBoot` bridge (`-fplugin=Dependent.Plugin.Liquid`) discharging Dependent Haskell equalities and `Refined` types via Liquid Haskell PLE and Z3 |
+| [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hackage) | TUF-signed static Hackage overlay (`dependent.head.hackage` at `https://cdn.tharkun.se/dependent-hackage/`) serving `dependent-*` packages, Liquid Haskell (`liquidhaskell`, `liquid-fixpoint`), Day-0 `haskell-language-server`, GHC 10.1 compatibility patches, and patched tooling (`fourmolu`, `cabal-gild`, `ghc-exactprint`); see [Setup](/setup/#dependent-hackage) |
 | [`TharkunAB/PLFH`](https://github.com/TharkunAB/PLFH) | 25-chapter interactive textbook adapted from PLFA ([Table of Contents](/), [Coverage](/status/), [Setup](/setup/)) |
 
 <div class="showcase-decisions">

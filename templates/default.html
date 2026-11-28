@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/syntax.css">
 </head>
-<body$if(module)$ data-plfh-module="$module$"$endif$$if(wasmInteractive)$$if(wasmRootfsUrl)$ data-plfh-rootfs="$wasmRootfsUrl$"$endif$$endif$>
+<body$if(module)$ data-plfh-module="$module$"$endif$$if(wasmInteractive)$$if(wasmRootfsUrl)$ data-plfh-rootfs="$wasmRootfsUrl$"$endif$$if(wasmLiquidRootfsUrl)$ data-plfh-liquid-rootfs="$wasmLiquidRootfsUrl$"$endif$$endif$>
   <header class="site-header" role="banner">
     <div class="wrapper">
       <a class="site-title" href="/">$siteTitle$</a>
@@ -65,6 +65,7 @@
         <a href="https://github.com/TharkunAB/dependent-base"><code>dependent-base</code></a> &middot;
         <a href="https://github.com/TharkunAB/dependent-proof-search"><code>dependent-proof-search</code></a> &middot;
         <a href="https://github.com/TharkunAB/dependent-obs-eq"><code>dependent-obs-eq</code></a> &middot;
+        <a href="https://github.com/TharkunAB/dependent-liquid-haskell-plugin"><code>dependent-liquid-haskell-plugin</code></a> &middot;
         <a href="https://github.com/TharkunAB/dependent-hackage"><code>dependent-hackage</code></a>
       </p>
       <p class="footer-license">
