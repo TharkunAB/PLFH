@@ -240,6 +240,17 @@ Why did `leAntisym` omit the clauses `leAntisym ZleN (SleS q)` and
 `leAntisym (SleS p) ZleN`? Check that adding either clause would be rejected
 as unreachable because `Zero` and `Succ k` are distinct constructors.
 
+```{.haskell .exercise data-verify="__plfh_check :: (forall (m n :: Nat). LE m n -> LE n m -> m :~: n) -> Bool ;; __plfh_check f = case f ZleN ZleN of Refl -> case f (SleS ZleN) (SleS ZleN) of Refl -> True ;; __plfh_use = __plfh_check leAntisymEx" data-verify-eval="__plfh_use" data-verify-hint="Define leAntisymEx :: LE m n -> LE n m -> m :~: n using ZleN and SleS (no holes or undefined)."}
+leAntisymEx :: LE m n -> LE n m -> m :~: n
+leAntisymEx = _
+```
+
+```{.haskell .solution}
+leAntisymEx :: LE m n -> LE n m -> m :~: n
+leAntisymEx ZleN     ZleN     = Refl
+leAntisymEx (SleS p) (SleS q) = cong Succ (leAntisymEx p q)
+```
+
 ### Totality
 
 To state that `≤` is **total**, we define a datatype `Total m n` holding

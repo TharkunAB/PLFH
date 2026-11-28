@@ -361,12 +361,34 @@ Prove that erasing `decAnd`, `decOr`, `decNot`, and `decIff` agrees with the
 corresponding Boolean operators on `Bool`, for example
 `eraseDec (decAnd dp dq) :~: (eraseDec dp && eraseDec dq)`.
 
+```{.haskell .exercise data-verify="__plfh_c :: (forall p q. Dec p -> Dec q -> Bool) -> Bool ;; __plfh_c f = f (Yes True) (Yes True) && f (No (\\v -> v)) (Yes True) && f (Yes True) (No (\\v -> v)) && f (No (\\v -> v)) (No (\\v -> v)) ;; __plfh_use = __plfh_c eraseDecAndOk" data-verify-eval="__plfh_use" data-verify-hint="Define eraseDecAndOk :: Dec p -> Dec q -> Bool checking eraseDec (decAnd dp dq) == (eraseDec dp && eraseDec dq) by pattern matching on dp and dq."}
+eraseDecAndOk :: Dec p -> Dec q -> Bool
+eraseDecAndOk = _
+```
+
+```{.haskell .solution}
+eraseDecAndOk :: Dec p -> Dec q -> Bool
+eraseDecAndOk dp dq = eraseDec (decAnd dp dq) == (eraseDec dp && eraseDec dq)
+```
+
 ### Exercise `guarded-minus` (practice)
 
 Using `LE n m`, define a guarded subtraction function
-`minus :: foreach (m :: Nat) -> foreach (n :: Nat) -> LE n m -> Nat`
+`guardedMinus :: foreach (m :: Nat) -> foreach (n :: Nat) -> LE n m -> Nat`
 that subtracts `n` from `m` only when given evidence that `n ≤ m`, with an
 absurd `case p of {}` in the impossible `Zero` / `Succ` branch.
+
+```{.haskell .exercise data-verify-flags="-fno-enable-rewrite-rules -fplugin=Dependent.Plugin.ObsEq -fplugin-opt=Dependent.Plugin.ObsEq:tests=30" data-verify-imports="import Dependent.ObsEq (ObsConfig, checkObsEq, setMaxSize, setTests, totalObsConfig) ;; import PLFH.Part1.Naturals (monus)" data-verify="__plfh_cfg :: ObsConfig ;; __plfh_cfg = setMaxSize 8 (setTests 30 totalObsConfig) ;; __plfh_run :: Nat -> Nat -> Nat ;; __plfh_run m n = case decLeNat n m of { Yes p -> guardedMinus m n p; No _ -> Zero } ;; __plfh_ref :: Nat -> Nat -> Nat ;; __plfh_ref m n = case decLeNat n m of { Yes _ -> monus m n; No _ -> Zero } ;; __plfh_check :: foreach (m n :: Nat) -> __plfh_run m n :~: __plfh_ref m n ;; __plfh_check _ _ = checkObsEq __plfh_cfg" data-verify-hint="Define guardedMinus :: foreach (m :: Nat) -> foreach (n :: Nat) -> LE n m -> Nat matching monus m n (checked with ObsEq)."}
+guardedMinus :: foreach (m :: Nat) -> foreach (n :: Nat) -> LE n m -> Nat
+guardedMinus = _
+```
+
+```{.haskell .solution}
+guardedMinus :: foreach (m :: Nat) -> foreach (n :: Nat) -> LE n m -> Nat
+guardedMinus m        Zero     _        = m
+guardedMinus Zero     (Succ _) p        = case p of {}
+guardedMinus (Succ m) (Succ n) (SleS p) = guardedMinus m n p
+```
 
 ## Changes from PLFA
 

@@ -208,7 +208,7 @@ extractChapter root hsDir mdPath = do
 
     pure (mbOut, negs)
   where
-    skipClasses = Set.fromList ["wip", "exercise", "ignore", "spec"]
+    skipClasses = Set.fromList ["wip", "exercise", "solution", "ignore", "spec"]
 
     step st (idx, line)
         | not (ssInFence st) =

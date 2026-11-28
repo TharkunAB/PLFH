@@ -16,6 +16,7 @@ with existing Haskell code.
 <div class="hero-actions">
   <a class="hero-btn hero-btn--primary" href="/playground/">Open Playground</a>
   <a class="hero-btn" href="/">Read the Book (25 Chapters)</a>
+  <a class="hero-btn" href="/changelog/">Fixes Since Launch</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/ghc/tree/dependent-haskell">GHC Fork</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/dependent-proof-search">ProofSearch</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/dependent-obs-eq">ObsEq</a>

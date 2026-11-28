@@ -305,6 +305,17 @@ Given `Iso a b` and `Iso c d`, write a function constructing `Iff (a -> c) (b ->
 and explain why upgrading that equivalence to `Iso (a -> c) (b -> d)` requires
 function extensionality (`FunExt`).
 
+```{.haskell .exercise data-verify="__plfh_check :: (forall a b c d. Iso a b -> Iso c d -> Iff (a -> c) (b -> d)) -> Bool ;; __plfh_check f = case f isoRefl isoRefl of Iff g h -> case (g Succ Zero, h Succ Zero) of (Succ Zero, Succ Zero) -> True; _ -> False ;; __plfh_use = __plfh_check isoToFunIff" data-verify-eval="__plfh_use" data-verify-hint="Define isoToFunIff :: Iso a b -> Iso c d -> Iff (a -> c) (b -> d) using MkIso and Iff."}
+isoToFunIff :: Iso a b -> Iso c d -> Iff (a -> c) (b -> d)
+isoToFunIff = _
+```
+
+```{.haskell .solution}
+isoToFunIff :: Iso a b -> Iso c d -> Iff (a -> c) (b -> d)
+isoToFunIff (MkIso toAB fromAB _ _) (MkIso toCD fromCD _ _) =
+  Iff (\f b -> toCD (f (fromAB b))) (\g a -> fromCD (g (toAB a)))
+```
+
 ### Exercise `≲-preorder-not-partial-order` (practice)
 
 Give two distinct types `a` and `b` together with embeddings `Embed a b` and

@@ -450,6 +450,30 @@ Using `denotEquivSteps`, `denEqSym`, and `denEqTrans`, show that any two
 β-convertible terms (connected by a zig-zag of forward and backward
 `BetaSteps`) have equivalent denotations.
 
+```{.haskell .exercise data-verify-imports="import PLFH.Part2.Untyped (BetaSteps (BRefl))" data-verify="__plfh_use = case fst (betaConvSound (BCFwd (ULam (UVar FZ)) BRefl) (MkValW Bot)) (MkDen DBot) of MkDen _ -> True" data-verify-eval="__plfh_use" data-verify-hint="Define betaConvSound :: BetaConv m n -> DenEq (Den m) (Den n) using denotEquivSteps, denEqSym, and denEqTrans."}
+data BetaConv (m :: UTerm n) (m' :: UTerm n) where
+  BCFwd   :: foreach (m :: UTerm n) -> BetaSteps m m' -> BetaConv m m'
+  BCBack  :: foreach (m' :: UTerm n) -> BetaSteps m' m -> BetaConv m m'
+  BCTrans :: BetaConv m k -> BetaConv k m' -> BetaConv m m'
+
+betaConvSound :: BetaConv m m' -> DenEq (Den m) (Den m')
+betaConvSound = _
+```
+
+```{.haskell .solution}
+import PLFH.Part3.Denotational (denEqSym, denEqTrans)
+
+data BetaConv (m :: UTerm n) (m' :: UTerm n) where
+  BCFwd   :: foreach (m :: UTerm n) -> BetaSteps m m' -> BetaConv m m'
+  BCBack  :: foreach (m' :: UTerm n) -> BetaSteps m' m -> BetaConv m m'
+  BCTrans :: BetaConv m k -> BetaConv k m' -> BetaConv m m'
+
+betaConvSound :: BetaConv m m' -> DenEq (Den m) (Den m')
+betaConvSound (BCFwd m s)    = denotEquivSteps m s
+betaConvSound (BCBack m' s)  = denEqSym (denotEquivSteps m' s)
+betaConvSound (BCTrans p q)  = denEqTrans (betaConvSound p) (betaConvSound q)
+```
+
 ### Exercise `omega-denot-bot` (recommended)
 
 Reflect on why `denotPreserve` alone is **not** enough to prove `Ω` never

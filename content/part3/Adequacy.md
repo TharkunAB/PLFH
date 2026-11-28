@@ -421,6 +421,16 @@ Prove that `logVLam (Join u v) e b` implies both `logVLam u e b` and
 `logVLam v e b` directly from the definition of `logVLam`, and check how
 `subLogVLam` uses `SubJoinR1` and `SubJoinR2`.
 
+```{.haskell .exercise data-verify="__plfh_use = case logVJoinProj @Bot @Bot @ENil @(UVar FZ) ((), ()) of ((), ()) -> True" data-verify-eval="__plfh_use" data-verify-hint="Define logVJoinProj :: logVLam (Join u v) e b -> (logVLam u e b, logVLam v e b)."}
+logVJoinProj :: logVLam (Join u v) e b -> (logVLam u e b, logVLam v e b)
+logVJoinProj = _
+```
+
+```{.haskell .solution}
+logVJoinProj :: logVLam (Join u v) e b -> (logVLam u e b, logVLam v e b)
+logVJoinProj p = p
+```
+
 ## Changes from PLFA
 
 - Writes the value logical relation `logVLam` directly as a term-to-`Type` large elimination mutually recursive with `HaltsV` and `LogArr`.

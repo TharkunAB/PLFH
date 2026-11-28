@@ -479,6 +479,30 @@ Define an erasure function `erase :: Term g a -> RawTerm` (or bidirectional
 erasure to `TermNeg`) and check that `synthesize` / `inherit` recover an
 equivalent intrinsically-typed derivation.
 
+```{.haskell .exercise data-verify="__plfh_ok :: Bool ;; __plfh_ok = case (erase (Zero @CEmpty), erase (Suc (Zero @CEmpty)), erase (Lam (Var (Z @CEmpty @TNat)))) of (NZero, NSuc NZero, NLam (NEmb (PVar N.Zero))) -> True; _ -> False ;; __plfh_use = __plfh_ok" data-verify-eval="__plfh_use" data-verify-hint="Define erase :: Term g a -> TermNeg over Var, Lam, App, Zero, Suc, Case, and Mu."}
+erase :: Term g a -> TermNeg
+erase = _
+```
+
+```{.haskell .solution}
+eraseLookup :: Lookup g a -> N.Nat
+eraseLookup Z     = N.Zero
+eraseLookup (S x) = N.Succ (eraseLookup x)
+
+asPos :: TermNeg -> TermPos
+asPos (NEmb p) = p
+asPos t        = PAnn t TNat
+
+erase :: Term g a -> TermNeg
+erase (Var x)      = NEmb (PVar (eraseLookup x))
+erase (Lam body)   = NLam (erase body)
+erase (App f x)    = NEmb (PApp (asPos (erase f)) (erase x))
+erase Zero         = NZero
+erase (Suc n)      = NSuc (erase n)
+erase (Case l m n) = NCase (asPos (erase l)) (erase m) (erase n)
+erase (Mu body)    = NMu (erase body)
+```
+
 ### Exercise `Inference-errors` (practice)
 
 Strengthen the `No` / `SynthNo` branches of `synthesize` and `inherit` so they

@@ -238,7 +238,8 @@ function scrapeChapterContext(blocks) {
       cls.contains("ignore") ||
       cls.contains("spec") ||
       cls.contains("fail") ||
-      cls.contains("exercise")
+      cls.contains("exercise") ||
+      cls.contains("solution")
     ) {
       return;
     }
@@ -3203,7 +3204,7 @@ export function enhancePlfhPage({
 
   blocks.forEach((pre, idx) => {
     const cls = pre.classList;
-    if (cls.contains("ignore") || cls.contains("spec")) {
+    if (cls.contains("ignore") || cls.contains("spec") || cls.contains("solution")) {
       return;
     }
 
@@ -3223,6 +3224,11 @@ export function enhancePlfhPage({
     const requiresLiquid =
       pre.dataset.requiresLiquid === "1" || container.dataset.requiresLiquid === "1";
     const expectedCode = container.dataset.expect || pre.dataset.expect || null;
+    const verifySpec = container.dataset.verify || pre.dataset.verify || null;
+    const verifyEval = container.dataset.verifyEval || pre.dataset.verifyEval || null;
+    const verifyFlags = container.dataset.verifyFlags || pre.dataset.verifyFlags || null;
+    const verifyImports = container.dataset.verifyImports || pre.dataset.verifyImports || null;
+    const verifyHint = container.dataset.verifyHint || pre.dataset.verifyHint || null;
     const blockMod =
       pre.dataset.plfhModule || container.dataset.plfhModule || chapterModule;
 
@@ -3238,15 +3244,45 @@ export function enhancePlfhPage({
     checkBtn.textContent = isFail
       ? "Verify Failure (Wasm)"
       : isExercise
-        ? "Check Solution (Wasm)"
+        ? "Typecheck (Wasm)"
         : requiresLiquid
           ? "Load Z3 + Liquid Haskell (~22 MB)"
           : "Check in GHCi (Wasm)";
+
+    const validateBtn =
+      isExercise && verifySpec ? document.createElement("button") : null;
+    if (validateBtn) {
+      validateBtn.type = "button";
+      validateBtn.className = "plfh-wasm-btn plfh-wasm-validate";
+      validateBtn.textContent = "Check Answer (Wasm)";
+    }
 
     const editBtn = document.createElement("button");
     editBtn.type = "button";
     editBtn.className = "plfh-wasm-btn plfh-wasm-edit";
     editBtn.textContent = isExercise ? "Solve / Edit" : "Edit";
+
+    let solutionContainer = null;
+    let solutionCode = null;
+    if (isExercise) {
+      const nextSib = container.nextElementSibling;
+      const solPre = nextSib?.matches("div.sourceCode")
+        ? nextSib.querySelector("pre.solution")
+        : nextSib?.matches("pre.solution")
+          ? nextSib
+          : null;
+      if (solPre) {
+        solutionContainer = nextSib;
+        solutionCode = solPre.textContent.replace(/\n+$/, "");
+      }
+    }
+
+    const revealBtn = solutionContainer ? document.createElement("button") : null;
+    if (revealBtn) {
+      revealBtn.type = "button";
+      revealBtn.className = "plfh-wasm-btn plfh-wasm-reveal";
+      revealBtn.textContent = "Reveal Answer";
+    }
 
     const resetBtn = document.createElement("button");
     resetBtn.type = "button";
@@ -3262,7 +3298,9 @@ export function enhancePlfhPage({
       statusSpan.textContent = "Optional ~22 MB bundle (Z3 5.3.0 + Liquid Haskell)";
     }
 
-    bar.append(checkBtn, editBtn, resetBtn, statusSpan);
+    bar.append(
+      ...[checkBtn, validateBtn, editBtn, revealBtn, resetBtn, statusSpan].filter(Boolean)
+    );
 
     const editor = createAgdaEditor({
       initialValue: initialCode,
@@ -3295,11 +3333,47 @@ export function enhancePlfhPage({
     holePanel.className = "plfh-hole-panel";
     holePanel.hidden = true;
 
+    let solutionPanel = null;
+    if (solutionContainer && solutionCode !== null) {
+      solutionPanel = document.createElement("div");
+      solutionPanel.className = "plfh-solution-panel";
+      solutionPanel.hidden = true;
+
+      const solHeader = document.createElement("div");
+      solHeader.className = "plfh-solution-header";
+      const solTitle = document.createElement("span");
+      solTitle.textContent = "Reference Answer";
+      const loadSolBtn = document.createElement("button");
+      loadSolBtn.type = "button";
+      loadSolBtn.className = "plfh-wasm-btn plfh-wasm-load-solution";
+      loadSolBtn.textContent = "Load into Editor";
+      loadSolBtn.addEventListener("click", () => {
+        if (editor.root.hidden) {
+          editor.root.hidden = false;
+          container.hidden = true;
+          resetBtn.hidden = false;
+          editBtn.textContent = "View Highlighted";
+        }
+        editor.value = solutionCode;
+        editor.focus();
+      });
+      solHeader.append(solTitle, loadSolBtn);
+      solutionPanel.append(solHeader, solutionContainer);
+
+      revealBtn.addEventListener("click", () => {
+        const show = solutionPanel.hidden;
+        solutionPanel.hidden = !show;
+        revealBtn.textContent = show ? "Hide Answer" : "Reveal Answer";
+      });
+    }
+
     const output = document.createElement("pre");
     output.className = "plfh-wasm-output";
     output.hidden = true;
 
-    wrapper.append(bar, editor.root, replRow, holePanel, output);
+    wrapper.append(
+      ...[bar, editor.root, replRow, holePanel, solutionPanel, output].filter(Boolean)
+    );
     container.insertAdjacentElement("afterend", wrapper);
 
     const setContainerState = (st) => {
@@ -3445,6 +3519,149 @@ export function enhancePlfhPage({
 
     checkBtn.addEventListener("click", runCheck);
     wireEditorKeys(editor.textarea, runCheck);
+
+    if (validateBtn && verifySpec) {
+      const verifyLines = verifySpec
+        .split(";;")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join("\n");
+      const verifyImportLines = verifyImports
+        ? verifyImports
+            .split(";;")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
+
+      const runValidate = async () => {
+        checkBtn.disabled = true;
+        validateBtn.disabled = true;
+        holePanel.hidden = true;
+        editor.setChecking();
+        statusSpan.dataset.active = "1";
+        statusSpan.textContent = client.booted
+          ? "Checking answer..."
+          : "Starting GHCi Wasm...";
+        const rawCode = editor.root.hidden ? initialCode : editor.value;
+        const augmentedCode = `${rawCode.trimEnd()}\n\n${verifyLines}\n`;
+        const extraArgs = [refinementExtraGhcArgs(uiState), verifyFlags]
+          .filter(Boolean)
+          .join(" ");
+        const tStart = performance.now();
+        try {
+          const res = await client.checkBlock({
+            code: augmentedCode,
+            chapterModule: blockMod,
+            chapterPragmas: chapterCtx.chapterPragmas,
+            chapterImports: [...chapterCtx.chapterImports, ...verifyImportLines],
+            chapterExports: chapterCtx.chapterExports,
+            extraGhcArgs: extraArgs,
+          });
+          statusSpan.dataset.active = "0";
+          output.hidden = false;
+
+          const combined = [res.stderr, res.stdout].filter(Boolean).join("\n");
+          const lineOffset = res.lineOffset ?? null;
+          if (!res.ok) {
+            const hasHoles = combined.includes("Found hole:");
+            if (hasHoles) {
+              statusSpan.textContent = `Incomplete: typed hole(s) remain (${res.elapsedMs} ms)`;
+              output.dataset.state = "warn";
+              output.textContent = verifyHint
+                ? `${verifyHint}\n\n${combined}`
+                : combined;
+              const parsedHoles = parseTypedHoles(combined);
+              setContainerState("holes");
+              editor.setVerified({ holes: parsedHoles, lineOffset });
+              const revealEditor = () => {
+                if (editor.root.hidden) {
+                  editor.root.hidden = false;
+                  container.hidden = true;
+                  resetBtn.hidden = false;
+                  editBtn.textContent = "View Highlighted";
+                }
+              };
+              renderHolePanel(holePanel, combined, {
+                code: editor.value,
+                lineOffset,
+                onFill: (hole, fitExpr) => {
+                  revealEditor();
+                  editor.value = applyHoleFit(editor.value, hole, fitExpr, lineOffset);
+                  editor.focus();
+                  runValidate();
+                },
+                onSplit: (hole, split) => {
+                  revealEditor();
+                  editor.value = applyCaseSplit(editor.value, hole, split, lineOffset);
+                  editor.focus();
+                  runValidate();
+                },
+              });
+            } else {
+              const specFailed =
+                combined.includes("__plfh_") ||
+                combined.includes("ObsEq") ||
+                combined.includes("Counterexample");
+              statusSpan.textContent = specFailed
+                ? `Answer check failed (${res.elapsedMs} ms)`
+                : `Type error (${res.elapsedMs} ms)`;
+              output.dataset.state = "err";
+              output.textContent =
+                specFailed && verifyHint
+                  ? `Answer does not satisfy the exercise specification.\n${verifyHint}\n\n${combined}`
+                  : combined || res.status;
+              setContainerState("err");
+              editor.setErrors({
+                errors: parseErrorSpans(combined, lineOffset),
+                lineOffset,
+              });
+            }
+            return false;
+          }
+
+          if (verifyEval) {
+            const evalRes = await client.repl(verifyEval, blockMod);
+            const evalCombined = [evalRes.stdout, evalRes.stderr]
+              .filter(Boolean)
+              .join("\n");
+            const threw =
+              !evalRes.ok ||
+              /\*\*\*\s*Exception:/i.test(evalCombined) ||
+              /Prelude\.undefined/i.test(evalCombined) ||
+              evalRes.stdout.trim() !== "True";
+            if (threw) {
+              const totalMs = Math.round(performance.now() - tStart);
+              statusSpan.textContent = `Answer check failed (${totalMs} ms)`;
+              output.dataset.state = "err";
+              output.textContent = verifyHint
+                ? `Answer does not satisfy the exercise specification.\n${verifyHint}\n\n${evalCombined}`
+                : evalCombined || "Answer check failed.";
+              setContainerState("err");
+              return false;
+            }
+          }
+
+          const totalMs = Math.round(performance.now() - tStart);
+          replRow.hidden = false;
+          statusSpan.textContent = `Answer passed (${totalMs} ms)`;
+          output.dataset.state = "ok";
+          output.textContent = "Answer passed: solution satisfies the exercise specification.";
+          setContainerState("ok");
+          editor.setVerified({
+            holes: [],
+            lineOffset,
+            semanticTokens: res.semanticTokens ?? null,
+          });
+          return true;
+        } finally {
+          statusSpan.dataset.active = "0";
+          checkBtn.disabled = false;
+          validateBtn.disabled = false;
+        }
+      };
+
+      validateBtn.addEventListener("click", runValidate);
+    }
 
     if (!isFail && !isExercise) {
       const actEl = container.closest(".plfh-showcase-act");

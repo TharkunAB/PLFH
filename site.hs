@@ -61,6 +61,7 @@ main = do
             , "content/Preface.md"
             , "content/Setup.md"
             , "content/DependentBase.md"
+            , "content/Changelog.md"
             , "content/Status.md"
             , "content/Citing.md"
             ]

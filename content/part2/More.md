@@ -544,8 +544,20 @@ wrongHead = M.BetaCons (M.VSuc M.VZero) (M.VCons M.VZero M.VNil)
 ### Exercise `swap-prod` (practice)
 
 Write `swapProd :: Term g (TArr (TProd a b) (TProd b a))` using `Lam`, `Pair`,
-`Fst`, and `Snd`, and use `eval` to check that applying `swapProd` to
-`Pair Zero (Suc Zero)` reaches `Pair (Suc Zero) Zero`.
+`Fst`, and `Snd`, and use `progress` / `Step` to check that applying `swapProd`
+to `Pair Zero (Suc Zero)` reaches `Pair (Suc Zero) Zero`.
+
+```{.haskell .exercise data-verify-imports="import qualified PLFH.Part2.More as M" data-verify="__plfh_use = case swapProd @CEmpty @TNat @TNat of { Lam (M.Pair (Snd (Var Z)) (Fst (Var Z))) -> True; _ -> False }" data-verify-eval="__plfh_use" data-verify-hint="Define swapProd :: Term g (TArr (TProd a b) (TProd b a)) as Lam (M.Pair (Snd (Var Z)) (Fst (Var Z)))."}
+swapProd :: Term g (TArr (TProd a b) (TProd b a))
+swapProd = _
+```
+
+```{.haskell .solution}
+import qualified PLFH.Part2.More as M
+
+swapProd :: Term g (TArr (TProd a b) (TProd b a))
+swapProd = Lam (M.Pair (Snd (Var Z)) (Fst (Var Z)))
+```
 
 ### Exercise `map-list` (recommended)
 

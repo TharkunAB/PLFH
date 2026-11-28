@@ -597,15 +597,109 @@ Define binary trees `data Tree a b = Leaf a | Node (Tree a b) b (Tree a b)`
 and write `mapTree :: (a -> c) -> (b -> d) -> Tree a b -> Tree c d` and
 `foldTree :: (a -> c) -> (c -> b -> c -> c) -> Tree a b -> c`.
 
+```{.haskell .exercise data-verify-flags="-fno-enable-rewrite-rules -fplugin=Dependent.Plugin.ObsEq -fplugin-opt=Dependent.Plugin.ObsEq:tests=25" data-verify-imports="import Dependent.ObsEq (ObsConfig, checkObsEq, setMaxSize, setTests, totalObsConfig)" data-verify="__plfh_cfg :: ObsConfig ;; __plfh_cfg = setMaxSize 6 (setTests 25 totalObsConfig) ;; __plfh_mkTree :: Nat -> Tree Nat Nat ;; __plfh_mkTree Zero = Leaf Zero ;; __plfh_mkTree (Succ Zero) = Node (Leaf Zero) (Succ Zero) (Leaf (Succ Zero)) ;; __plfh_mkTree (Succ (Succ k)) = Node (__plfh_mkTree k) (Succ k) (Leaf k) ;; __plfh_refFold :: (a -> c) -> (c -> b -> c -> c) -> Tree a b -> c ;; __plfh_refFold fl _ (Leaf x) = fl x ;; __plfh_refFold fl fn (Node l y r) = fn (__plfh_refFold fl fn l) y (__plfh_refFold fl fn r) ;; __plfh_refMap :: (a -> c) -> (b -> d) -> Tree a b -> Tree c d ;; __plfh_refMap fa fb (Leaf x) = Leaf (fa x) ;; __plfh_refMap fa fb (Node l y r) = Node (__plfh_refMap fa fb l) (fb y) (__plfh_refMap fa fb r) ;; __plfh_evalUser :: Nat -> Nat ;; __plfh_evalUser n = foldTree (\\x -> x) (\\l y r -> plus l (plus y r)) (mapTree Succ (plus 2) (__plfh_mkTree n)) ;; __plfh_evalRef :: Nat -> Nat ;; __plfh_evalRef n = __plfh_refFold (\\x -> x) (\\l y r -> plus l (plus y r)) (__plfh_refMap Succ (plus 2) (__plfh_mkTree n)) ;; __plfh_check :: foreach (n :: Nat) -> __plfh_evalUser n :~: __plfh_evalRef n ;; __plfh_check _ = checkObsEq __plfh_cfg" data-verify-hint="Define mapTree and foldTree structurally on Leaf and Node (checked with ObsEq)."}
+data Tree a b = Leaf a | Node (Tree a b) b (Tree a b)
+
+mapTree :: (a -> c) -> (b -> d) -> Tree a b -> Tree c d
+mapTree = _
+
+foldTree :: (a -> c) -> (c -> b -> c -> c) -> Tree a b -> c
+foldTree = _
+```
+
+```{.haskell .solution}
+data Tree a b = Leaf a | Node (Tree a b) b (Tree a b)
+
+mapTree :: (a -> c) -> (b -> d) -> Tree a b -> Tree c d
+mapTree fa _  (Leaf x)     = Leaf (fa x)
+mapTree fa fb (Node l y r) = Node (mapTree fa fb l) (fb y) (mapTree fa fb r)
+
+foldTree :: (a -> c) -> (c -> b -> c -> c) -> Tree a b -> c
+foldTree fl _  (Leaf x)     = fl x
+foldTree fl fn (Node l y r) = fn (foldTree fl fn l) y (foldTree fl fn r)
+```
+
 ### Exercise `sum-downFrom` (recommended)
 
 Define `sumList = foldr plus Zero` and prove
 `times 2 (sumList (downFrom n)) :~: times n (monus n 1)` by induction on `n`.
 
+```{.haskell .exercise data-verify="__plfh_c :: (foreach (n :: Nat) -> times 2 (sumList (downFrom n)) :~: times n (monus n 1)) -> Bool ;; __plfh_c f = case f 0 of Refl -> case f 1 of Refl -> case f 3 of Refl -> True ;; __plfh_use = __plfh_c sumDownFrom" data-verify-eval="__plfh_use" data-verify-hint="Define sumList structurally and prove sumDownFrom by induction on n."}
+import PLFH.Part1.Naturals (monus)
+
+sumList :: List Nat -> Nat
+sumList []       = Zero
+sumList (x : xs) = plus x (sumList xs)
+
+sumDownFrom :: foreach (n :: Nat)
+            -> times 2 (sumList (downFrom n)) :~: times n (monus n 1)
+sumDownFrom = _
+```
+
+```{.haskell .solution}
+import PLFH.Part1.Induction (plusComm, timesSuccR)
+import PLFH.Part1.Naturals (monus)
+
+sumList :: List Nat -> Nat
+sumList []       = Zero
+sumList (x : xs) = plus x (sumList xs)
+
+doublePlus :: foreach (m n :: Nat)
+           -> times 2 (plus m n) :~: plus (times 2 m) (times 2 n)
+doublePlus m n =
+  rewrite (plusZero (plus m n))
+    (rewrite (plusZero m)
+      (rewrite (plusZero n)
+        (plusAssoc m n (plus m n)
+          `trans` cong (plus m)
+            (sym (plusAssoc n m n)
+              `trans` cong (\x -> plus x n) (plusComm n m)
+              `trans` plusAssoc m n n)
+          `trans` sym (plusAssoc m m (plus n n)))))
+
+sumDownFrom :: foreach (n :: Nat)
+            -> times 2 (sumList (downFrom n)) :~: times n (monus n 1)
+sumDownFrom Zero        = Refl
+sumDownFrom (Succ Zero) = Refl
+sumDownFrom (Succ (Succ k)) =
+  doublePlus (Succ k) (sumList (downFrom (Succ k)))
+    `trans` rewrite (sumDownFrom (Succ k))
+      (rewrite (plusZero (Succ k))
+        (plusAssoc (Succ k) (Succ k) (times (Succ k) k)
+          `trans` rewrite (timesSuccR (Succ k) k) Refl))
+```
+
 ### Exercise `All-++-≃` (recommended)
 
-Prove an isomorphism `Iso (All p (xs ++ ys)) (All p xs, All p ys)` by structural
-induction on `xs`.
+Prove an equivalence `Iff (All p (xs ++ ys)) (Tuple2 (All p xs) (All p ys))` by structural
+induction on `xs` (and upgrade it to `Iso` by proving the two round-trip laws).
+
+```{.haskell .exercise data-verify="data PlfhP (x :: Nat) = PlfhMkP ;; __plfh_use = case allAppendIff @Nat @PlfhP [] [] of Iff g h -> case g AllNil of (AllNil, AllNil) -> case h (AllNil, AllNil) of AllNil -> True" data-verify-eval="__plfh_use" data-verify-hint="Define allAppendIff by structural induction on xs using Iff."}
+allAppendIff :: forall a (p :: a -> Type).
+                foreach (xs ys :: List a)
+             -> Iff (All p (xs ++ ys)) (Tuple2 (All p xs) (All p ys))
+allAppendIff = _
+```
+
+```{.haskell .solution}
+splitAll :: forall a (p :: a -> Type).
+            foreach (xs ys :: List a)
+         -> All p (xs ++ ys) -> Tuple2 (All p xs) (All p ys)
+splitAll []       _  pys                = (AllNil, pys)
+splitAll (_ : xs) ys (AllCons px pxsys) = case splitAll xs ys pxsys of
+  (pxs, pys) -> (AllCons px pxs, pys)
+
+joinAll :: forall a (p :: a -> Type).
+           foreach (xs ys :: List a)
+        -> Tuple2 (All p xs) (All p ys) -> All p (xs ++ ys)
+joinAll []       _  (AllNil, pys)         = pys
+joinAll (_ : xs) ys (AllCons px pxs, pys) = AllCons px (joinAll xs ys (pxs, pys))
+
+allAppendIff :: forall a (p :: a -> Type).
+                foreach (xs ys :: List a)
+             -> Iff (All p (xs ++ ys)) (Tuple2 (All p xs) (All p ys))
+allAppendIff xs ys = Iff (splitAll xs ys) (joinAll xs ys)
+```
 
 ### Exercise `split` (stretch)
 

@@ -349,11 +349,38 @@ varEquiv wv = (\ (MkDen d) -> varInv wv d, \vd -> MkDen (varDenToDen vd))
 Using `appCong` and `denEqTrans`, prove that if `DenEq (Den l) (Den l')` and
 `DenEq (Den m) (Den m')`, then `DenEq (Den (UApp l m)) (Den (UApp l' m'))`.
 
+```{.haskell .exercise data-verify-imports="import PLFH.Part2.Untyped (IdTerm)" data-verify="__plfh_use = case fst (appCongBoth @IdTerm @IdTerm @IdTerm @IdTerm denEqRefl denEqRefl (MkValW Bot)) (MkDen DBot) of MkDen _ -> True" data-verify-eval="__plfh_use" data-verify-hint="Define appCongBoth :: DenEq (Den l) (Den l') -> DenEq (Den m) (Den m') -> DenEq (Den (UApp l m)) (Den (UApp l' m')) using appCong."}
+appCongBoth :: DenEq (Den l) (Den l') -> DenEq (Den m) (Den m')
+            -> DenEq (Den (UApp l m)) (Den (UApp l' m'))
+appCongBoth = _
+```
+
+```{.haskell .solution}
+appCongBoth :: DenEq (Den l) (Den l') -> DenEq (Den m) (Den m')
+            -> DenEq (Den (UApp l m)) (Den (UApp l' m'))
+appCongBoth = appCong
+```
+
 ### Exercise `lam-inv-app` (practice)
 
 Use `lamInversion` on `denotDelta` from [Denotational](/denotational/) to
 extract a direct derivation of
 `Denotes (VCons VNil (Join (Arr v w) v)) (UApp (UVar FZ) (UVar FZ)) w`.
+
+```{.haskell .exercise data-verify="__plfh_use = deltaBodyDenotes (MkValW Bot) (MkValW Bot) `seq` True" data-verify-eval="__plfh_use" data-verify-hint="Apply lamInversion to denotDelta wv ww."}
+deltaBodyDenotes :: ValW v -> ValW w
+                 -> Denotes (VCons VNil (Join (Arr v w) v)) (UApp (UVar FZ) (UVar FZ)) w
+deltaBodyDenotes = _
+```
+
+```{.haskell .solution}
+import PLFH.Part3.Denotational (denotDelta)
+
+deltaBodyDenotes :: ValW v -> ValW w
+                 -> Denotes (VCons VNil (Join (Arr v w) v)) (UApp (UVar FZ) (UVar FZ)) w
+deltaBodyDenotes wv@(MkValW v) ww@(MkValW w) =
+  lamInversion (MkValW (Arr (Join (Arr v w) v) w)) (denotDelta wv ww)
+```
 
 ## Changes from PLFA
 

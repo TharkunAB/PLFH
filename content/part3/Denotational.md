@@ -683,6 +683,22 @@ Observe that `Sub` is a **preorder**, not a partial order: exhibit two
 syntactically distinct `Value`s (such as `Join Bot Bot` and `Bot`) that
 approximate each other in both directions (`Sub u v` and `Sub v u`).
 
+```{.haskell .exercise data-verify="__plfh_use = subBoth1 `seq` subBoth2 `seq` True" data-verify-eval="__plfh_use" data-verify-hint="Define subBoth1 :: Sub (Join Bot Bot) Bot and subBoth2 :: Sub Bot (Join Bot Bot) using SubBot, SubJoinL, and SubJoinR1."}
+subBoth1 :: Sub (Join Bot Bot) Bot
+subBoth1 = _
+
+subBoth2 :: Sub Bot (Join Bot Bot)
+subBoth2 = _
+```
+
+```{.haskell .solution}
+subBoth1 :: Sub (Join Bot Bot) Bot
+subBoth1 = SubJoinL SubBot SubBot
+
+subBoth2 :: Sub Bot (Join Bot Bot)
+subBoth2 = SubBot
+```
+
 ## Changes from PLFA
 
 - Defines `Value`, `Sub` (including a primitive `SubRefl` constructor alongside inductive `subRefl`), `ValEnv`, and `Denotes` directly in GADT syntax, with ordinary recursive `dom` and `cod`.

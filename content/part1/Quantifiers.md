@@ -384,6 +384,29 @@ Show constructively that:
    conjunctions implies a conjunction of existentials). Why does the converse
    fail? (Think of `p = Even` and `q = Odd`)
 
+```{.haskell .exercise data-verify="data PlfhQ (x :: Nat) = PlfhMkQ ;; __plfh_c1 :: (forall a (p :: a -> Type) (q :: a -> Type). Either (Forall p) (Forall q) -> Forall (SumPred p q)) -> Bool ;; __plfh_c1 f = f `seq` True ;; __plfh_c2 :: (forall a (p :: a -> Type) (q :: a -> Type). Exists (ProdPred p q) -> (Exists p, Exists q)) -> Bool ;; __plfh_c2 g = case g @Nat @PlfhQ @PlfhQ (Pack (type Zero) (MkProdPred (PlfhMkQ, PlfhMkQ))) of (e1, e2) -> withExists e1 (\\(type _) _ -> withExists e2 (\\(type _) _ -> True)) ;; __plfh_use = __plfh_c1 sumForallToForallSum && __plfh_c2 existsProdToProdExists" data-verify-eval="__plfh_use" data-verify-hint="Define sumForallToForallSum and existsProdToProdExists using MkForall, SumPred, withExists, and Pack."}
+sumForallToForallSum :: Either (Forall p) (Forall q) -> Forall (SumPred p q)
+sumForallToForallSum = _
+
+existsProdToProdExists :: Exists (ProdPred p q) -> (Exists p, Exists q)
+existsProdToProdExists = _
+```
+
+```{.haskell .solution}
+sumForallToForallSum :: Either (Forall p) (Forall q) -> Forall (SumPred p q)
+sumForallToForallSum (Left  (MkForall f)) = MkForall (InL f)
+sumForallToForallSum (Right (MkForall g)) = MkForall (InR g)
+
+existsProdToProdExists :: forall a (p :: a -> Type) (q :: a -> Type).
+                          Exists (ProdPred p q) -> (Exists p, Exists q)
+existsProdToProdExists e = (withExists e proj1, withExists e proj2)
+  where
+    proj1 :: forall (x :: a) -> ProdPred p q x -> Exists p
+    proj1 (type x) (MkProdPred (px, _)) = Pack (type x) px
+    proj2 :: forall (x :: a) -> ProdPred p q x -> Exists q
+    proj2 (type x) (MkProdPred (_, qx)) = Pack (type x) qx
+```
+
 ### Exercise `∀-×` and `∃-⊎` on `Tri` (practice)
 
 Given a 3-element datatype `data Tri = AA | BB | CC` and an indexed predicate

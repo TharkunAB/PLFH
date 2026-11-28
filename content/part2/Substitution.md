@@ -720,6 +720,16 @@ equals substituting `w [ σ ]` into `b [ exts σ ]`.
 Combine `renSubst`, `congSubst`, and `subId` to prove that renaming by the
 identity renaming (`idFin x = x`) leaves every `UTerm m` unchanged.
 
+```{.haskell .exercise data-verify="__plfh_use = case substIdEx (ULam (UVar FZ)) of Refl -> True" data-verify-eval="__plfh_use" data-verify-hint="Prove substIdEx :: foreach (t :: UTerm m) -> substU ids t :~: t using subId."}
+substIdEx :: foreach (t :: UTerm m) -> substU ids t :~: t
+substIdEx = _
+```
+
+```{.haskell .solution}
+substIdEx :: foreach (t :: UTerm m) -> substU ids t :~: t
+substIdEx t = subId t
+```
+
 ## Changes from PLFA
 
 - Upstream PLFA postulates function extensionality to lift pointwise σ-algebra laws to function equalities `s1 :~: s2`. Dependent Haskell avoids axioms by stating the σ-algebra laws pointwise (`RenEq` / `SubEq`) and proving every term-level theorem (`subId`, `subSub`, `substCommute`, Barendregt's `substitution`) as `(:~:)` on `UTerm`.

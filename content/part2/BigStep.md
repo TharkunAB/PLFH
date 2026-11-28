@@ -466,6 +466,19 @@ Prove the converse of `toEvalFun`:
 `fromEvalFun :: EvalFun e t v -> EvalBig e t v` (hint: prove a helper
 `lookupEnvToRel :: foreach (e :: Env n) -> foreach (x :: Fin n) -> EnvLookup e x (lookupEnv e x)`).
 
+```{.haskell .exercise data-verify="__plfh_use = case lookupEnvToRel (ECons (MkClos (ULam (UVar FZ)) ENil) ENil) FZ of ELZ -> True" data-verify-eval="__plfh_use" data-verify-hint="Define lookupEnvToRel :: foreach (e :: Env n) -> foreach (x :: Fin n) -> EnvLookup e x (lookupEnv e x) using ELZ and ELS."}
+lookupEnvToRel :: foreach (e :: Env n) -> foreach (x :: Fin n)
+               -> EnvLookup e x (lookupEnv e x)
+lookupEnvToRel = _
+```
+
+```{.haskell .solution}
+lookupEnvToRel :: foreach (e :: Env n) -> foreach (x :: Fin n)
+               -> EnvLookup e x (lookupEnv e x)
+lookupEnvToRel (ECons _ _) FZ     = ELZ
+lookupEnvToRel (ECons _ e) (FS x) = ELS (lookupEnvToRel e x)
+```
+
 ### Exercise `big-alt-implies-multi` (recommended)
 
 Define a substitution-based big-step relation `EvalSub :: UTerm Zero -> UTerm Zero -> Type`

@@ -201,6 +201,29 @@ betaCtxEquiv m n steps = betaCtxEquivW (mkTermW m) (mkTermW n) steps
 Prove that `CtxEquiv` is an equivalence relation on `UTerm k`:
 write `ctxEquivRefl`, `ctxEquivSym`, and `ctxEquivTrans`.
 
+```{.haskell .exercise data-verify-imports="import PLFH.Part2.Untyped (IdTerm)" data-verify="__plfh_use = case fst (ctxEquivRefl @IdTerm C.CHole) terminatesLam of MkTerminates _ -> case snd (ctxEquivSym @IdTerm @IdTerm (ctxEquivRefl @IdTerm) C.CHole) terminatesLam of MkTerminates _ -> case fst (ctxEquivTrans @IdTerm @IdTerm @IdTerm (ctxEquivRefl @IdTerm) (ctxEquivRefl @IdTerm) C.CHole) terminatesLam of MkTerminates _ -> True" data-verify-eval="__plfh_use" data-verify-hint="Define ctxEquivRefl, ctxEquivSym, and ctxEquivTrans over foreach (c :: UCtx k Zero)."}
+ctxEquivRefl :: CtxEquiv m m
+ctxEquivRefl = _
+
+ctxEquivSym :: CtxEquiv m n -> CtxEquiv n m
+ctxEquivSym = _
+
+ctxEquivTrans :: CtxEquiv m k -> CtxEquiv k n -> CtxEquiv m n
+ctxEquivTrans = _
+```
+
+```{.haskell .solution}
+ctxEquivRefl :: CtxEquiv m m
+ctxEquivRefl _ = (id, id)
+
+ctxEquivSym :: CtxEquiv m n -> CtxEquiv n m
+ctxEquivSym eq c = case eq c of (f, g) -> (g, f)
+
+ctxEquivTrans :: CtxEquiv m k -> CtxEquiv k n -> CtxEquiv m n
+ctxEquivTrans eq1 eq2 c = case (eq1 c, eq2 c) of
+  ((f1, g1), (f2, g2)) -> (\t -> f2 (f1 t), \t -> g1 (g2 t))
+```
+
 ### Exercise `full-abstraction` (stretch)
 
 Our theorem proves *soundness* of denotational equality for contextual

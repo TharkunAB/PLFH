@@ -532,17 +532,53 @@ closed term `m` that nevertheless satisfies `Progress m` (for instance,
 `Lam Zero (App TZero TZero)` is already a value `VLam`, even though its body is
 ill-typed).
 
+```{.haskell .exercise data-verify="__plfh_c :: Progress (Lam Zero (App TZero TZero)) -> Bool ;; __plfh_c (PDone VLam) = True ;; __plfh_use = __plfh_c illTypedProgress" data-verify-eval="__plfh_use" data-verify-hint="Construct illTypedProgress :: Progress (Lam Zero (App TZero TZero)) using PDone and VLam."}
+illTypedProgress :: Progress (Lam Zero (App TZero TZero))
+illTypedProgress = _
+```
+
+```{.haskell .solution}
+illTypedProgress :: Progress (Lam Zero (App TZero TZero))
+illTypedProgress = PDone VLam
+```
+
 ### Exercise `Preservation-¬` (practice)
 
 Show that a closed term can take a step to a well-typed term without itself
 being well-typed (for instance, `TCase TZero TZero Zero (App TZero TZero)`
 steps via `BetaZero` to `TZero`).
 
+```{.haskell .exercise data-verify="__plfh_c :: Step (TCase TZero TZero Zero (App TZero TZero)) TZero -> Bool ;; __plfh_c BetaZero = True ;; __plfh_use = __plfh_c illTypedStep" data-verify-eval="__plfh_use" data-verify-hint="Construct illTypedStep :: Step (TCase TZero TZero Zero (App TZero TZero)) TZero using BetaZero."}
+illTypedStep :: Step (TCase TZero TZero Zero (App TZero TZero)) TZero
+illTypedStep = _
+```
+
+```{.haskell .solution}
+illTypedStep :: Step (TCase TZero TZero Zero (App TZero TZero)) TZero
+illTypedStep = BetaZero
+```
+
 ### Exercise `eval-example` (practice)
 
 Using `eval` with gas `5`, evaluate `App (Lam Zero (Var Zero)) TZero` and
 `TCase (TSuc TZero) TZero Zero (Var Zero)`, verifying both return `Done` with
 `VZero`.
+
+```{.haskell .exercise data-verify="__plfh_isVZero :: EvalResult m -> Bool ;; __plfh_isVZero (Done _ VZero) = True ;; __plfh_isVZero _ = False ;; __plfh_use = __plfh_isVZero evalEx1 && __plfh_isVZero evalEx2" data-verify-eval="__plfh_use" data-verify-hint="Define evalEx1 and evalEx2 using eval 5 (MkTermW ...) so both finish with Done _ VZero."}
+evalEx1 :: EvalResult (App (Lam Zero (Var Zero)) TZero)
+evalEx1 = _
+
+evalEx2 :: EvalResult (TCase (TSuc TZero) TZero Zero (Var Zero))
+evalEx2 = _
+```
+
+```{.haskell .solution}
+evalEx1 :: EvalResult (App (Lam Zero (Var Zero)) TZero)
+evalEx1 = eval 5 (MkTermW (App (Lam Zero (Var Zero)) TZero)) (TApp (TLam (TVar LZ)) TZeroT)
+
+evalEx2 :: EvalResult (TCase (TSuc TZero) TZero Zero (Var Zero))
+evalEx2 = eval 5 (MkTermW (TCase (TSuc TZero) TZero Zero (Var Zero))) (TCaseT (TSucT TZeroT) TZeroT (TVar LZ))
+```
 
 ## Changes from PLFA
 

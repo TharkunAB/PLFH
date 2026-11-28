@@ -758,11 +758,36 @@ tr:nth-child(even) td {
 .plfh-agda-editor[hidden],
 .plfh-wasm-repl[hidden],
 .plfh-hole-panel[hidden],
+.plfh-solution-panel[hidden],
 .plfh-wasm-output[hidden],
 .plfh-chapter-drawer[hidden],
 .plfh-wasm-btn[hidden],
 div.sourceCode[hidden] {
   display: none !important;
+}
+
+.plfh-solution-panel {
+  margin: 6px 0;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #6366f1;
+  border-radius: 3px;
+  background-color: #f8fafc;
+}
+
+.plfh-solution-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.plfh-solution-panel div.sourceCode {
+  margin: 0;
 }
 
 /* Agda-mode highlight-on-compile editor & verified block accents */

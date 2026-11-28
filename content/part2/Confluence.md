@@ -535,6 +535,16 @@ common reduct `z z`.
 Using `parRefl` and `parSubst`, show that parallel reduction is closed under
 arbitrary multi-variable substitution without re-proving renaming.
 
+```{.haskell .exercise data-verify-imports="import PLFH.Part2.Substitution (idsW)" data-verify="__plfh_use = case parUnderSubst (idsW @Zero) (ULam (UVar FZ)) (parRefl (ULam (UVar FZ))) of PLam _ -> True" data-verify-eval="__plfh_use" data-verify-hint="Define parUnderSubst using parSubst, mkTermW, and parRefl (extracting terms from sw via MkHasTerm)."}
+parUnderSubst :: SubW @m @n s -> foreach (t :: UTerm m) -> Par t t' -> Par (substU s t) (substU s t')
+parUnderSubst = _
+```
+
+```{.haskell .solution}
+parUnderSubst :: SubW @m @n s -> foreach (t :: UTerm m) -> Par t t' -> Par (substU s t) (substU s t')
+parUnderSubst sw t p = parSubst sw sw (\x -> case sw x of MkHasTerm u -> parRefl u) (mkTermW t) p
+```
+
 ## Changes from PLFA
 
 - Reuses the substitution infrastructure from [Substitution](/substitution/) to prove Tait and Martin-Löf's Diamond Property (`parDiamond`), the Strip Lemma (`strip`), Church-Rosser confluence (`churchRosser`), and uniqueness of normal forms (`uniqueNormalForm`).

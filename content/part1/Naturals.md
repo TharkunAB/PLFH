@@ -131,9 +131,14 @@ bottoms, holes, or circular bindings.
 Write out `7` in longhand using `Zero` and `Succ`. The suggestion below
 typechecks but is, of course, incorrect:
 
-```{.haskell .exercise}
+```{.haskell .exercise data-verify="__plfh_natEq :: Nat -> Nat -> Bool ;; __plfh_natEq Zero Zero = True ;; __plfh_natEq (Succ a) (Succ b) = __plfh_natEq a b ;; __plfh_natEq _ _ = False ;; __plfh_use = __plfh_natEq seven 7" data-verify-eval="__plfh_use" data-verify-hint="Expected seven to equal 7 (write 7 in longhand with Succ and Zero)."}
 seven :: Nat
 seven = Zero
+```
+
+```{.haskell .solution}
+seven :: Nat
+seven = Succ (Succ (Succ (Succ (Succ (Succ (Succ Zero))))))
 ```
 
 ## Unpacking the inference rules
@@ -429,8 +434,14 @@ reused directly from <code>Data.Nat.Dependent</code>.
 Compute `3 + 4`, writing out the reduction steps using the equations for
 `plus`, and confirm `plus 3 4 :~: 7` with `Refl`.
 
-```{.haskell .exercise}
--- Your code goes here
+```{.haskell .exercise data-verify="__plfh_check :: (plus 3 4 :~: 7) -> Bool ;; __plfh_check Refl = True ;; __plfh_use = __plfh_check threePlusFour" data-verify-eval="__plfh_use" data-verify-hint="Define threePlusFour :: plus 3 4 :~: 7 using Refl (no holes or undefined)."}
+threePlusFour :: plus 3 4 :~: 7
+threePlusFour = _
+```
+
+```{.haskell .solution}
+threePlusFour :: plus 3 4 :~: 7
+threePlusFour = Refl
 ```
 
 ## Multiplication
@@ -493,8 +504,14 @@ twoTimesThree = Refl
 Compute `3 * 4`, writing out the reduction steps using the equations for
 `times`, and verify `times 3 4 :~: 12`.
 
-```{.haskell .exercise}
--- Your code goes here
+```{.haskell .exercise data-verify="__plfh_check :: (times 3 4 :~: 12) -> Bool ;; __plfh_check Refl = True ;; __plfh_use = __plfh_check threeTimesFour" data-verify-eval="__plfh_use" data-verify-hint="Define threeTimesFour :: times 3 4 :~: 12 using Refl (no holes or undefined)."}
+threeTimesFour :: times 3 4 :~: 12
+threeTimesFour = _
+```
+
+```{.haskell .solution}
+threeTimesFour :: times 3 4 :~: 12
+threeTimesFour = Refl
 ```
 
 ## Exponentiation (`_^_`) {#power}
@@ -577,8 +594,20 @@ disjoint clauses make the defining equations unambiguous in any order).
 Compute `5 ∸ 3` and `3 ∸ 5`, and verify `monus 5 3 :~: 2` and
 `monus 3 5 :~: 0`.
 
-```{.haskell .exercise}
--- Your code goes here
+```{.haskell .exercise data-verify="__plfh_c1 :: (monus 5 3 :~: 2) -> Bool ;; __plfh_c1 Refl = True ;; __plfh_c2 :: (monus 3 5 :~: 0) -> Bool ;; __plfh_c2 Refl = True ;; __plfh_use = __plfh_c1 fiveMonusThree && __plfh_c2 threeMonusFive" data-verify-eval="__plfh_use" data-verify-hint="Define fiveMonusThree :: monus 5 3 :~: 2 and threeMonusFive :: monus 3 5 :~: 0 using Refl."}
+fiveMonusThree :: monus 5 3 :~: 2
+fiveMonusThree = _
+
+threeMonusFive :: monus 3 5 :~: 0
+threeMonusFive = _
+```
+
+```{.haskell .solution}
+fiveMonusThree :: monus 5 3 :~: 2
+fiveMonusThree = Refl
+
+threeMonusFive :: monus 3 5 :~: 0
+threeMonusFive = Refl
 ```
 
 ## Precedence and Currying

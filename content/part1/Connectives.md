@@ -587,6 +587,25 @@ directions (`Iff` and `Embed`) yet fail to form an `Iso` (try counting
 inhabitants), and why is there no general equivalence
 `Iff (a -> Either b c) (Either (a -> b) (a -> c))`?
 
+```{.haskell .exercise data-verify-flags="-fno-enable-rewrite-rules -fplugin=Dependent.Plugin.ObsEq -fplugin-opt=Dependent.Plugin.ObsEq:tests=30" data-verify-imports="import Dependent.ObsEq (ObsConfig, checkObsEq, setMaxSize, setTests, totalObsConfig)" data-verify="__plfh_cfg :: ObsConfig ;; __plfh_cfg = setMaxSize 8 (setTests 30 totalObsConfig) ;; __plfh_refTo :: Either (Bool, Bool) Bool -> (Either Bool Bool, Either Bool Bool) ;; __plfh_refTo (Left (a, b)) = (Left a, Left b) ;; __plfh_refTo (Right c) = (Right c, Right c) ;; __plfh_checkTo :: foreach (x :: Either (Bool, Bool) Bool) -> distribSumTo x :~: __plfh_refTo x ;; __plfh_checkTo _ = checkObsEq __plfh_cfg ;; __plfh_checkFrom :: foreach (x :: Either (Bool, Bool) Bool) -> distribSumFrom (distribSumTo x) :~: x ;; __plfh_checkFrom _ = checkObsEq __plfh_cfg" data-verify-hint="Define distribSumTo :: Either (a, b) c -> (Either a c, Either b c) and its left inverse distribSumFrom :: (Either a c, Either b c) -> Either (a, b) c (checked with ObsEq)."}
+distribSumTo :: Either (a, b) c -> (Either a c, Either b c)
+distribSumTo = _
+
+distribSumFrom :: (Either a c, Either b c) -> Either (a, b) c
+distribSumFrom = _
+```
+
+```{.haskell .solution}
+distribSumTo :: Either (a, b) c -> (Either a c, Either b c)
+distribSumTo (Left (a, b)) = (Left a, Left b)
+distribSumTo (Right c)     = (Right c, Right c)
+
+distribSumFrom :: (Either a c, Either b c) -> Either (a, b) c
+distribSumFrom (Left a,  Left b) = Left (a, b)
+distribSumFrom (Right c, _)      = Right c
+distribSumFrom (_,       Right c) = Right c
+```
+
 ### Exercise `implication-from-⊤-and-⊥` (practice)
 
 Check by hand that for any finite type `a` with `n` inhabitants,

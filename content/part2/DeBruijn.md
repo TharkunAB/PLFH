@@ -483,10 +483,44 @@ and `plusC :: Term g (TArr (Ch a) (TArr (Ch a) (Ch a)))`, and evaluate
 Prove that no intrinsically-typed value can take a step:
 `valueCannotStep :: Value m -> Step m n -> Void`.
 
+```{.haskell .exercise data-verify="__plfh_c :: (forall (g :: Ctx) (a :: Ty) (m n :: Term g a). Value m -> Step m n -> Void) -> Bool ;; __plfh_c f = f `seq` True ;; __plfh_use = __plfh_c valueCannotStep" data-verify-eval="__plfh_use" data-verify-hint="Define valueCannotStep :: Value m -> Step m n -> Void by pattern matching on Value and Step."}
+import Data.Void (Void)
+
+valueCannotStep :: Value m -> Step m n -> Void
+valueCannotStep = _
+```
+
+```{.haskell .solution}
+import Data.Void (Void)
+
+valueCannotStep :: Value m -> Step m n -> Void
+valueCannotStep (VSuc v) (XiSuc s) = valueCannotStep v s
+```
+
 ### Exercise `mul-eval` (practice)
 
 Run `eval` with sufficient fuel on `App (App mulTerm twoTerm) (Suc twoTerm)`
 and confirm that it evaluates to `6` (`Suc` applied six times to `Zero`).
+
+```{.haskell .exercise data-verify="__plfh_use = mulTwoThree == 6" data-verify-eval="__plfh_use" data-verify-hint="Evaluate App (App mulTerm termTwo) (Suc termTwo) with eval (MkGas 200) and convert the resulting Done value to Int (expected 6)."}
+mulTwoThree :: Int
+mulTwoThree = _
+```
+
+```{.haskell .solution}
+termToInt :: Term CEmpty TNat -> Int
+termToInt Zero    = 0
+termToInt (Suc n) = 1 + termToInt n
+termToInt _       = -1
+
+mulTwoThree :: Int
+mulTwoThree =
+  let t :: Term CEmpty TNat
+      t = App (App mulTerm termTwo) (Suc termTwo)
+  in case eval (MkGas 200) t of
+       Done v _ _   -> termToInt v
+       OutOfGas _ _ -> -1
+```
 
 ## Changes from PLFA
 

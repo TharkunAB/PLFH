@@ -297,11 +297,50 @@ for it: `type Stable a = Not (Not a) -> a`. Show constructively that:
 1. Every negated proposition `Not a` is stable (hint: `tripleNegElim`).
 2. The conjunction `(a, b)` of two stable propositions is stable.
 
+```{.haskell .exercise data-verify="__plfh_c1 :: (forall a. Stable (Not a)) -> Bool ;; __plfh_c1 f = f @Void (\\k -> k (\\v -> v)) `seq` True ;; __plfh_c2 :: (forall a b. Stable a -> Stable b -> Stable (a, b)) -> Bool ;; __plfh_c2 g = case g (\\_ -> True) (\\_ -> True) (\\k -> k (True, True)) of (True, True) -> True; _ -> False ;; __plfh_use = __plfh_c1 stableNot && __plfh_c2 stableProd" data-verify-eval="__plfh_use" data-verify-hint="Define stableNot :: Stable (Not a) and stableProd :: Stable a -> Stable b -> Stable (a, b) without holes or undefined."}
+type Stable a = Not (Not a) -> a
+
+stableNot :: Stable (Not a)
+stableNot = _
+
+stableProd :: Stable a -> Stable b -> Stable (a, b)
+stableProd = _
+```
+
+```{.haskell .solution}
+type Stable a = Not (Not a) -> a
+
+stableNot :: Stable (Not a)
+stableNot = tripleNegElim
+
+stableProd :: Stable a -> Stable b -> Stable (a, b)
+stableProd sa sb nnp =
+  ( sa (\na -> nnp (\(a, _) -> na a))
+  , sb (\nb -> nnp (\(_, b) -> nb b))
+  )
+```
+
 ### Exercise `trichotomy-exclusive` (practice)
 
 Using `ltIrrefl` and `ltAsym` above, verify that the three branches of
 `Trichotomy m n` from [Relations](/relations/) are mutually exclusive: no
 pair `(m, n)` can satisfy more than one of `LT' m n`, `m :~: n`, and `LT' n m`.
+
+```{.haskell .exercise data-verify="__plfh_c1 :: (forall (m n :: Nat). LT' m n -> m :~: n -> Void) -> Bool ;; __plfh_c1 f = f `seq` True ;; __plfh_c2 :: (forall (m n :: Nat). LT' m n -> LT' n m -> Void) -> Bool ;; __plfh_c2 g = g `seq` True ;; __plfh_use = __plfh_c1 ltAndEqAbsurd && __plfh_c2 ltAndGtAbsurd" data-verify-eval="__plfh_use" data-verify-hint="Define ltAndEqAbsurd :: LT' m n -> m :~: n -> Void and ltAndGtAbsurd :: LT' m n -> LT' n m -> Void using ltIrrefl and ltAsym."}
+ltAndEqAbsurd :: LT' m n -> m :~: n -> Void
+ltAndEqAbsurd = _
+
+ltAndGtAbsurd :: LT' m n -> LT' n m -> Void
+ltAndGtAbsurd = _
+```
+
+```{.haskell .solution}
+ltAndEqAbsurd :: LT' m n -> m :~: n -> Void
+ltAndEqAbsurd p Refl = ltIrrefl p
+
+ltAndGtAbsurd :: LT' m n -> LT' n m -> Void
+ltAndGtAbsurd = ltAsym
+```
 
 ## Changes from PLFA
 

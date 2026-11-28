@@ -66,4 +66,5 @@ compiler bug or unexpected type-checker behavior, please
 - [`dependent-base` Reference](/dependent-base/): Exported API (`Prelude.Dependent`, `Data.*.Dependent`) and GHCi tips
 - [Source Browser](/source/): Syntax-highlighted `.hs` source for all 25 chapters and `dependent-base` modules
 - [Chapter Coverage](/status/): Chapter-by-chapter mapping from PLFA to PLFH
+- [Changelog](/changelog/): Compiler fixes, Wasm bundle updates, and site changes since launch
 - [How to Cite & License](/citing/): CC BY 4.0 license and attribution to upstream PLFA

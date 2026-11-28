@@ -484,6 +484,19 @@ derivation of type `TArr TNat (TArr TNat TNat)`.
 Prove that context lookup is functional: if `Lookup g x a` and `Lookup g x b`,
 then `a :~: b`. Where does the `Not (x :~: y)` premise in `LS` enter the proof?
 
+```{.haskell .exercise data-verify="__plfh_c :: (forall (g :: Ctx) (x :: Id) (a b :: Ty). Lookup g x a -> Lookup g x b -> a :~: b) -> Bool ;; __plfh_c f = case f (LZ @CEmpty @Zero @TNat) (LZ @CEmpty @Zero @TNat) of Refl -> True ;; __plfh_use = __plfh_c lookupFunctional" data-verify-eval="__plfh_use" data-verify-hint="Define lookupFunctional :: Lookup g x a -> Lookup g x b -> a :~: b by pattern matching on LZ and LS."}
+lookupFunctional :: Lookup g x a -> Lookup g x b -> a :~: b
+lookupFunctional = _
+```
+
+```{.haskell .solution}
+lookupFunctional :: Lookup g x a -> Lookup g x b -> a :~: b
+lookupFunctional LZ        LZ        = Refl
+lookupFunctional LZ        (LS ne _) = case ne Refl of {}
+lookupFunctional (LS ne _) LZ        = case ne Refl of {}
+lookupFunctional (LS _ p)  (LS _ q)  = lookupFunctional p q
+```
+
 ### Exercise `Context-≃` (stretch)
 
 Define an alternative multi-step reduction relation that appends steps on the

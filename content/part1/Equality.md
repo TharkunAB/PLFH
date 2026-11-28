@@ -338,11 +338,35 @@ termination and zero `undefined`/`unsafeCoerce`)
 Use `beginLE`, `stepLE`, and `qedLE` to build a three-step chain proving
 `LE 0 3` via intermediate steps `1` and `2`.
 
+```{.haskell .exercise data-verify="__plfh_check :: LE 0 3 -> Bool ;; __plfh_check ZleN = True ;; __plfh_use = __plfh_check zeroLeThree" data-verify-eval="__plfh_use" data-verify-hint="Define zeroLeThree :: LE 0 3 using beginLE, stepLE, and qedLE (no holes or undefined)."}
+zeroLeThree :: LE 0 3
+zeroLeThree = _
+```
+
+```{.haskell .solution}
+zeroLeThree :: LE 0 3
+zeroLeThree =
+  beginLE 0 3
+    (stepLE 0 1 3 ZleN
+      (stepLE 1 2 3 (SleS ZleN)
+        (stepLE 2 3 3 (SleS (SleS ZleN)) (qedLE 3))))
+```
+
 ### Exercise `Leibniz` reflexivity, symmetry, and transitivity (practice)
 
 Show that `leibnizTrans` is associative and has `leibnizRefl` as both left
 and right identity, and verify that `eqToLeibniz . leibnizToEq` and
 `leibnizToEq . eqToLeibniz` round-trip on `ReflP`.
+
+```{.haskell .exercise data-verify="__plfh_check :: EqP @Nat Zero Zero -> Bool ;; __plfh_check ReflP = True ;; __plfh_use = __plfh_check leibnizRoundTrip" data-verify-eval="__plfh_use" data-verify-hint="Define leibnizRoundTrip :: EqP @Nat Zero Zero using leibnizToEq (eqToLeibniz ReflP)."}
+leibnizRoundTrip :: EqP @Nat Zero Zero
+leibnizRoundTrip = _
+```
+
+```{.haskell .solution}
+leibnizRoundTrip :: EqP @Nat Zero Zero
+leibnizRoundTrip = leibnizToEq (eqToLeibniz (ReflP @Zero))
+```
 
 ## Changes from PLFA
 

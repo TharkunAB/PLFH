@@ -688,6 +688,34 @@ Define a total recursive translation `desugar :: M.Term g a -> M.Term g a` that
 replaces every `M.Let m n` with `M.App (M.Lam n) m` across all 19 constructors
 of [More](/more/), and prove `desugarSim :: M.Term g a -> SimRel m (desugar m)`.
 
+```{.haskell .exercise data-verify="__plfh_ok :: Bool ;; __plfh_ok = case desugar (M.Let (M.Zero @M.CEmpty) (M.Var M.Z)) of M.App (M.Lam (M.Var M.Z)) M.Zero -> True; _ -> False ;; __plfh_use = __plfh_ok" data-verify-eval="__plfh_use" data-verify-hint="Define desugar :: M.Term g a -> M.Term g a translating M.Let m n to M.App (M.Lam (desugar n)) (desugar m)."}
+desugar :: M.Term g a -> M.Term g a
+desugar = _
+```
+
+```{.haskell .solution}
+desugar :: M.Term g a -> M.Term g a
+desugar (M.Var x)            = M.Var x
+desugar (M.Lam n)            = M.Lam (desugar n)
+desugar (M.App l m)          = M.App (desugar l) (desugar m)
+desugar M.Zero               = M.Zero
+desugar (M.Suc n)            = M.Suc (desugar n)
+desugar (M.CaseNat l m n)    = M.CaseNat (desugar l) (desugar m) (desugar n)
+desugar (M.Mu n)             = M.Mu (desugar n)
+desugar (M.Let m n)          = M.App (M.Lam (desugar n)) (desugar m)
+desugar M.TT                 = M.TT
+desugar (M.Pair l m)         = M.Pair (desugar l) (desugar m)
+desugar (M.Fst p)            = M.Fst (desugar p)
+desugar (M.Snd p)            = M.Snd (desugar p)
+desugar (M.Inl m)            = M.Inl (desugar m)
+desugar (M.Inr m)            = M.Inr (desugar m)
+desugar (M.CaseSum l m n)    = M.CaseSum (desugar l) (desugar m) (desugar n)
+desugar (M.Absurd m)         = M.Absurd (desugar m)
+desugar M.Nil                = M.Nil
+desugar (M.Cons h t)         = M.Cons (desugar h) (desugar t)
+desugar (M.CaseLst l m n)    = M.CaseLst (desugar l) (desugar m) (desugar n)
+```
+
 ### Exercise `products` (practice) {#products-bisim}
 
 In [More](/more/), products can be formulated either with projections

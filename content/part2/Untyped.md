@@ -464,10 +464,44 @@ Using the Scott numerals (`sZero`, `sSuc`, `sCase`), fixpoint `sMu`, and
 verify with `evalNormal` that `UApp (UApp sMul sTwo) sTwo` normalizes to
 `sFour`.
 
+```{.haskell .exercise data-verify="__plfh_eqF :: Fin n -> Fin n -> Bool ;; __plfh_eqF FZ FZ = True ;; __plfh_eqF (FS a) (FS b) = __plfh_eqF a b ;; __plfh_eqF _ _ = False ;; __plfh_eqT :: UTerm n -> UTerm n -> Bool ;; __plfh_eqT (UVar x) (UVar y) = __plfh_eqF x y ;; __plfh_eqT (ULam a) (ULam b) = __plfh_eqT a b ;; __plfh_eqT (UApp a b) (UApp c d) = __plfh_eqT a c && __plfh_eqT b d ;; __plfh_eqT _ _ = False ;; __plfh_eqM :: Maybe (UTerm n) -> UTerm n -> Bool ;; __plfh_eqM (Just x) y = __plfh_eqT x y ;; __plfh_eqM Nothing _ = False ;; __plfh_use = __plfh_eqM (evalNormalTerm 200 (UApp (UApp sMul sTwo) sTwo)) sFour && __plfh_eqM (evalNormalTerm 100 (UApp (UApp sMul sZero) sTwo)) sZero" data-verify-eval="__plfh_use" data-verify-hint="Define sMul :: UTerm Zero so evalNormalTerm normalizes (sMul sTwo sTwo) to Just sFour and (sMul sZero sTwo) to Just sZero."}
+sMul :: UTerm Zero
+sMul = _
+```
+
+```{.haskell .solution}
+sMul :: UTerm Zero
+sMul =
+  UApp sMu
+    (ULam (ULam (ULam
+      (UApp
+        (UApp
+          (UApp (weakenClosed (weakenClosed (weakenClosed sCase))) (UVar (FS FZ)))
+          (weakenClosed (weakenClosed (weakenClosed sZero))))
+        (ULam
+          (UApp
+            (UApp (weakenClosed (weakenClosed (weakenClosed (weakenClosed sPlus)))) (UVar (FS FZ)))
+            (UApp (UApp (UVar (FS (FS (FS FZ)))) (UVar FZ)) (UVar (FS FZ)))))))))
+```
+
 ### Exercise `Church-plus` (practice)
 
 Define Church addition `cPlus :: UTerm Zero` (`λ m n s z. m s (n s z)`) and use
 `evalNormal` to check that `UApp (UApp cPlus cOne) cOne` reduces to `cTwo`.
+
+```{.haskell .exercise data-verify="__plfh_eqF :: Fin n -> Fin n -> Bool ;; __plfh_eqF FZ FZ = True ;; __plfh_eqF (FS a) (FS b) = __plfh_eqF a b ;; __plfh_eqF _ _ = False ;; __plfh_eqT :: UTerm n -> UTerm n -> Bool ;; __plfh_eqT (UVar x) (UVar y) = __plfh_eqF x y ;; __plfh_eqT (ULam a) (ULam b) = __plfh_eqT a b ;; __plfh_eqT (UApp a b) (UApp c d) = __plfh_eqT a c && __plfh_eqT b d ;; __plfh_eqT _ _ = False ;; __plfh_cOne :: UTerm Zero ;; __plfh_cOne = ULam (ULam (UApp (UVar (FS FZ)) (UVar FZ))) ;; __plfh_cTwo :: UTerm Zero ;; __plfh_cTwo = ULam (ULam (UApp (UVar (FS FZ)) (UApp (UVar (FS FZ)) (UVar FZ)))) ;; __plfh_use = case evalNormalTerm 40 (UApp (UApp cPlus __plfh_cOne) __plfh_cOne) of { Just x -> __plfh_eqT x __plfh_cTwo; Nothing -> False }" data-verify-eval="__plfh_use" data-verify-hint="Define cPlus :: UTerm Zero (\\m n s z -> m s (n s z)) using de Bruijn indices."}
+cPlus :: UTerm Zero
+cPlus = _
+```
+
+```{.haskell .solution}
+cPlus :: UTerm Zero
+cPlus =
+  ULam (ULam (ULam (ULam
+    (UApp
+      (UApp (UVar (FS (FS (FS FZ)))) (UVar (FS FZ)))
+      (UApp (UApp (UVar (FS (FS FZ))) (UVar (FS FZ))) (UVar FZ))))))
+```
 
 ### Exercise `encode-more` (stretch)
 
