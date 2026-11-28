@@ -19,12 +19,12 @@ PLFH_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
 GHC_REPO=${PLFH_GHC_REPO:-/home/tritlo/Code/ghc}
 
 # Prefer the consolidated verified Stage 1 build under _build/current/
-# requiring at least the promoted compiler revision (`98d1e295b0`).
+# requiring at least the promoted compiler revision (`154d529ba1`).
 CURRENT_PASS="$GHC_REPO/_build/current/verified.pass"
 CURRENT_GHC="$GHC_REPO/_build/current/source/_build/stage1/bin/ghc"
 CURRENT_LIB="$GHC_REPO/_build/current/source/_build/stage1/lib"
 CURRENT_SRC="$GHC_REPO/_build/current/compiler.source"
-WAVE18_REV="98d1e295b0b9a38b39a8d713bd194a1c935d4b70"
+WAVE18_REV="154d529ba11bd154221f26eb900d9357a1fceeb5"
 
 DEFAULT_COMPILER=""
 DEFAULT_LIBDIR=""
@@ -53,8 +53,8 @@ elif [[ -x "$GHC_REPO/docs/dependent-haskell/tools/ghc-build-job" ]]; then
 fi
 
 if [[ "${PLFH_NO_PUEUE:-0}" != "1" ]] && [[ -n "$GHC_BUILD_JOB" ]]; then
-  jid=$(cd "$GHC_REPO" && CAPPED_MEM=5G "$GHC_BUILD_JOB" plfh-suite \
-    /usr/bin/env "PLFH_NO_PUEUE=1" "PLFH_GHC=$COMPILER" "PLFH_GHC_LIBDIR=$GHC_LIBDIR" "PLFH_GHC_REPO=$GHC_REPO" "PLFH_DEPENDENT_BASE=${PLFH_DEPENDENT_BASE:-}" \
+  jid=$(cd "$GHC_REPO" && CAPPED_MEM=8G "$GHC_BUILD_JOB" plfh-suite \
+    /usr/bin/env "PLFH_NO_PUEUE=1" "PLFH_JOBS=${PLFH_JOBS:-8}" "PLFH_GHC=$COMPILER" "PLFH_GHC_LIBDIR=$GHC_LIBDIR" "PLFH_GHC_REPO=$GHC_REPO" "PLFH_DEPENDENT_BASE=${PLFH_DEPENDENT_BASE:-}" \
     bash "$SCRIPT_DIR/check_plfh.sh" "$@")
   echo "Submitted PLFH verification suite as pueue job $jid"
   env -u XDG_RUNTIME_DIR pueue wait -q "$jid"
@@ -129,64 +129,118 @@ INCLUDES=(
 BUILD_DIR="$WORK/build"
 mkdir -p "$BUILD_DIR"
 
+JOBS=${PLFH_JOBS:-8}
 PASS=0
 FAIL=0
 
-echo "--- Checked Modules (native + Core/STG Lint) ---"
+echo "--- Checked Modules (native + Core/STG Lint, -j${JOBS}) ---"
 mapfile -t MODULES < <(find "$PLFH_ROOT/hs/PLFH" -name '*.hs' 2>/dev/null | sort)
-for mod in "${MODULES[@]}"; do
-  rel=${mod#"$PLFH_ROOT/"}
-  slug=$(echo "$rel" | tr '/.' '__')
-  if "${GHC_CMD[@]}" --make -v0 \
+if [[ ${#MODULES[@]} -gt 0 ]]; then
+  if "${GHC_CMD[@]}" --make -j"$JOBS" -v0 \
     -dcore-lint -dstg-lint -package-env - "${INCLUDES[@]}" \
-    -outputdir "$BUILD_DIR" "$mod" >"$WORK/$slug.log" 2>&1; then
-    echo "  [PASS] $rel"
-    PASS=$((PASS + 1))
+    -outputdir "$BUILD_DIR" "${MODULES[@]}" >"$WORK/modules.log" 2>&1; then
+    for mod in "${MODULES[@]}"; do
+      rel=${mod#"$PLFH_ROOT/"}
+      echo "  [PASS] $rel"
+      PASS=$((PASS + 1))
+    done
   else
-    echo "  [FAIL] $rel"
-    cat "$WORK/$slug.log"
+    echo "  [FAIL] Parallel --make -j${JOBS} failed:"
+    cat "$WORK/modules.log"
     FAIL=$((FAIL + 1))
   fi
-done
-
-echo ""
-echo "--- Interface Soundness Audit (.hi files: no silent function tyvars) ---"
-if runhaskell --ghc-arg=-package-env=- "$SCRIPT_DIR/audit_ifaces.hs" "$COMPILER" "$BUILD_DIR"; then
-  PASS=$((PASS + 1))
-else
-  FAIL=$((FAIL + 1))
 fi
 
-echo ""
-echo "--- Negative Controls (must fail with expected diagnostic) ---"
+# Run interface audit, negative controls, and runtime smoke test in parallel.
+PLFH_JOBS="$JOBS" runhaskell --ghc-arg=-package-env=- "$SCRIPT_DIR/audit_ifaces.hs" "$COMPILER" "$BUILD_DIR" >"$WORK/audit.log" 2>&1 &
+AUDIT_PID=$!
+
 mapfile -t NEGS < <(find "$PLFH_ROOT/hs/negative" -name '*.hs' 2>/dev/null | sort)
+neg_pids=()
+neg_slugs=()
+neg_rels=()
+neg_expects=()
+active_negs=0
 for neg in "${NEGS[@]}"; do
   rel=${neg#"$PLFH_ROOT/"}
   slug=$(echo "$rel" | tr '/.' '__')
   expect=$(awk '/^-- EXPECT-ERROR:/{print $3; exit}' "$neg")
-  if "${GHC_CMD[@]}" --make -v0 \
-    -package-env - "${INCLUDES[@]}" -outputdir "$BUILD_DIR" "$neg" >"$WORK/$slug.log" 2>&1; then
-    echo "  [UNEXPECTED PASS] $rel — expected $expect"
-    FAIL=$((FAIL + 1))
-  elif [[ -n "$expect" ]] && ! grep -q "$expect" "$WORK/$slug.log"; then
-    echo "  [WRONG DIAGNOSTIC] $rel — expected $expect, got:"
-    cat "$WORK/$slug.log"
-    FAIL=$((FAIL + 1))
-  else
-    echo "  [PASS-NEG] $rel rejected with ${expect:-error}"
-    PASS=$((PASS + 1))
+  neg_rels+=("$rel")
+  neg_slugs+=("$slug")
+  neg_expects+=("$expect")
+  (
+    mkdir -p "$WORK/neg-$slug"
+    if "${GHC_CMD[@]}" --make -v0 -fno-code \
+      -package-env - "${INCLUDES[@]}" \
+      -hidir "$BUILD_DIR" -odir "$WORK/neg-$slug" \
+      "$neg" >"$WORK/$slug.log" 2>&1; then
+      echo "UNEXPECTED_PASS" >"$WORK/$slug.res"
+    elif [[ -n "$expect" ]] && ! grep -q "$expect" "$WORK/$slug.log"; then
+      echo "WRONG_DIAG" >"$WORK/$slug.res"
+    else
+      echo "PASS_NEG" >"$WORK/$slug.res"
+    fi
+  ) &
+  neg_pids+=($!)
+  active_negs=$((active_negs + 1))
+  if [[ "$active_negs" -ge "$JOBS" ]]; then
+    wait "${neg_pids[$((${#neg_pids[@]} - active_negs))]}" || true
+    active_negs=$((active_negs - 1))
   fi
 done
 
+SMOKE_PID=""
 if [[ -f "$PLFH_ROOT/hs/PLFH/RuntimeSmokeTest.hs" ]]; then
+  SMOKE_BIN="$WORK/plfh-smoke"
+  (
+    "${GHC_CMD[@]}" --make -v0 \
+      -dcore-lint -dstg-lint -package-env - "${INCLUDES[@]}" \
+      -outputdir "$BUILD_DIR" -main-is PLFH.RuntimeSmokeTest.main \
+      -o "$SMOKE_BIN" "$PLFH_ROOT/hs/PLFH/RuntimeSmokeTest.hs" >"$WORK/smoke_build.log" 2>&1 \
+      && "$SMOKE_BIN" >"$WORK/smoke_run.log" 2>&1
+  ) &
+  SMOKE_PID=$!
+fi
+
+echo ""
+echo "--- Interface Soundness Audit (.hi files: no silent function tyvars) ---"
+if wait "$AUDIT_PID"; then
+  cat "$WORK/audit.log"
+  PASS=$((PASS + 1))
+else
+  cat "$WORK/audit.log"
+  FAIL=$((FAIL + 1))
+fi
+
+echo ""
+echo "--- Negative Controls (must fail with expected diagnostic, -j${JOBS}) ---"
+for i in "${!neg_pids[@]}"; do
+  wait "${neg_pids[$i]}" || true
+  rel="${neg_rels[$i]}"
+  slug="${neg_slugs[$i]}"
+  expect="${neg_expects[$i]}"
+  res=$(cat "$WORK/$slug.res" 2>/dev/null || echo "ERROR")
+  case "$res" in
+    PASS_NEG)
+      echo "  [PASS-NEG] $rel rejected with ${expect:-error}"
+      PASS=$((PASS + 1))
+      ;;
+    UNEXPECTED_PASS)
+      echo "  [UNEXPECTED PASS] $rel -- expected $expect"
+      FAIL=$((FAIL + 1))
+      ;;
+    *)
+      echo "  [WRONG DIAGNOSTIC] $rel -- expected $expect, got:"
+      cat "$WORK/$slug.log"
+      FAIL=$((FAIL + 1))
+      ;;
+  esac
+done
+
+if [[ -n "$SMOKE_PID" ]]; then
   echo ""
   echo "--- Runtime Smoke Test Execution ---"
-  SMOKE_BIN="$WORK/plfh-smoke"
-  if "${GHC_CMD[@]}" --make -v0 \
-    -dcore-lint -dstg-lint -package-env - "${INCLUDES[@]}" \
-    -outputdir "$BUILD_DIR" -main-is PLFH.RuntimeSmokeTest.main \
-    -o "$SMOKE_BIN" "$PLFH_ROOT/hs/PLFH/RuntimeSmokeTest.hs" >"$WORK/smoke_build.log" 2>&1 \
-    && "$SMOKE_BIN" >"$WORK/smoke_run.log" 2>&1; then
+  if wait "$SMOKE_PID"; then
     cat "$WORK/smoke_run.log"
     PASS=$((PASS + 1))
   else

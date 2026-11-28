@@ -9,9 +9,24 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`98d1e295b0`](https://github.com/TharkunAB/ghc/commit/98d1e295b0). Report
+[`154d529ba1`](https://github.com/TharkunAB/ghc/commit/154d529ba1). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `154d529ba1`: Source-family type applications and `deepSubstTy` fixpoint
+
+- **Compiler:**
+  - Avoid generic `TyCon` lookup for uncertified local source families on
+    visible type applications (such as `f @Type Int`), reporting `GHC-20967`
+    instead of panicking with `GHC-76329`
+    ([`154d529ba1`](https://github.com/TharkunAB/ghc/commit/154d529ba1)).
+  - Update local `TermVarTy` types and multiplicities in `deepSubstTy` so
+    `niFixSubst` terminates when a substitution maps a type variable inside a
+    local term variable's type
+    ([`725af0aa0d`](https://github.com/TharkunAB/ghc/commit/725af0aa0d)).
+- **Tooling:**
+  - Parallelized `scripts/check_plfh.sh` and `scripts/audit_ifaces.hs` for
+    faster native chapter, interface, and negative-control verification.
 
 ## `98d1e295b0`: Visible type applications on source calls and changelog
 

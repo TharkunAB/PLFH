@@ -12,15 +12,20 @@ a fresh type variable in a GADT constructor).
 -}
 module Main (main) where
 
+import Control.Concurrent (forkIO)
+import Control.Concurrent.MVar (newEmptyMVar, putMVar, takeMVar)
+import Control.Concurrent.QSem (newQSem, signalQSem, waitQSem)
+import Control.Exception (SomeException, bracket_, throwIO, try)
 import Data.Char (isAlphaNum, isAsciiLower, isSpace)
 import Data.List (isInfixOf, isPrefixOf, sort)
 import Data.Set qualified as Set
 import System.Directory (doesDirectoryExist, listDirectory)
-import System.Environment (getArgs, getProgName)
+import System.Environment (getArgs, getProgName, lookupEnv)
 import System.Exit (ExitCode (..), exitWith)
 import System.FilePath (makeRelative, splitDirectories, (</>))
 import System.IO (hPutStrLn, stderr)
 import System.Process (readProcessWithExitCode)
+import Text.Read (readMaybe)
 
 {- | Explicit allowlist of intentional higher-order type parameters
 (predicates, binary relations, type constructors, and reduction relations).
@@ -193,11 +198,28 @@ auditOneIface ghc buildDir hiPath = do
                 (revFinds, seenAllowed) = foldl step ([], Set.empty) binders
             pure (reverse revFinds, seenAllowed)
 
+-- | Run an IO action over a list with bounded concurrency, preserving order.
+mapConcurrentlyN :: Int -> (a -> IO b) -> [a] -> IO [b]
+mapConcurrentlyN maxJobs f xs = do
+    sem <- newQSem (max 1 maxJobs)
+    vars <- mapM (spawn sem) xs
+    results <- mapM takeMVar vars
+    mapM (either throwIO pure) results
+  where
+    spawn sem x = do
+        var <- newEmptyMVar
+        _ <- forkIO $ do
+            res <- try @SomeException (bracket_ (waitQSem sem) (signalQSem sem) (f x))
+            putMVar var res
+        pure var
+
 -- | Entry point: @audit_ifaces.hs <ghc> <build-dir>@.
 main :: IO ()
 main = do
     args <- getArgs
     prog <- getProgName
+    jobsEnv <- lookupEnv "PLFH_JOBS"
+    let jobs = maybe 8 (max 1) (jobsEnv >>= readMaybe)
     case args of
         [ghc, buildDir] -> do
             let plfhDir = buildDir </> "PLFH"
@@ -208,7 +230,7 @@ main = do
                     exitWith (ExitFailure 2)
                 else do
                     his <- findHiFiles plfhDir
-                    results <- mapM (auditOneIface ghc buildDir) his
+                    results <- mapConcurrentlyN jobs (auditOneIface ghc buildDir) his
                     let findings = concatMap fst results
                         seenAllowed = Set.unions (map snd results)
                     if not (null findings)
