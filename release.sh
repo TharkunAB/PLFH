@@ -87,18 +87,30 @@ echo "CDN URL: $PUBLIC_URL"
 # 1. Refresh vendored GHC Wasm runtime shims when releasing from a bundle directory.
 if [[ -n "$BUNDLE_DIR" && "$SYNC_SHIMS" -eq 1 ]]; then
   updated_shims=()
+  tmp_shim=$(mktemp)
+  trap 'rm -f "$tmp_shim"' EXIT
   for shim in browser_wasi_shim.mjs dyld.mjs post-link.mjs prelude.mjs; do
     src="$BUNDLE_DIR/$shim"
     dst="$SCRIPT_DIR/wasm/$shim"
-    if [[ -f "$src" ]] && ! cmp -s "$src" "$dst" 2>/dev/null; then
-      if [[ "$DRY_RUN" -eq 1 ]]; then
-        echo "[dry-run] cp -f $src $dst"
-      else
-        cp -f "$src" "$dst"
+    if [[ -f "$src" ]]; then
+      cmp_src="$src"
+      # Keep browser_wasi_shim vendored locally rather than fetching from esm.sh.
+      if [[ "$shim" == "dyld.mjs" ]]; then
+        sed 's|https://esm\.sh/gh/haskell-wasm/browser_wasi_shim|./browser_wasi_shim.mjs|g' "$src" > "$tmp_shim"
+        cmp_src="$tmp_shim"
       fi
-      updated_shims+=("$shim")
+      if ! cmp -s "$cmp_src" "$dst" 2>/dev/null; then
+        if [[ "$DRY_RUN" -eq 1 ]]; then
+          echo "[dry-run] install patched $src -> $dst"
+        else
+          cp -f "$cmp_src" "$dst"
+        fi
+        updated_shims+=("$shim")
+      fi
     fi
   done
+  rm -f "$tmp_shim"
+  trap - EXIT
   if [[ ${#updated_shims[@]} -gt 0 ]]; then
     echo "Updated shims in wasm/: ${updated_shims[*]} (remember to commit them)."
   fi
