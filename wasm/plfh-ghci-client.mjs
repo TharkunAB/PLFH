@@ -117,8 +117,67 @@ export class PlfhGhciClient {
     });
   }
 
-  repl(line, chapterModule = null) {
-    return this.#call({ type: "repl", line, chapterModule });
+  resetWorker(reason = "WebAssembly GHCi worker reset.") {
+    if (this.#worker) {
+      try {
+        this.#worker.terminate();
+      } catch {}
+      this.#worker = null;
+    }
+    this.booted = false;
+    this.fromCache = false;
+    this.liquidLoaded = false;
+    this.liquidFromCache = false;
+    for (const [id, waiter] of this.#pending) {
+      this.#pending.delete(id);
+      waiter({
+        id,
+        ok: false,
+        status: "ERR:timeout",
+        stdout: "",
+        stderr: reason,
+        elapsedMs: 0,
+      });
+    }
+  }
+
+  repl(line, chapterModule = null, { timeoutMs = 8000 } = {}) {
+    if (!timeoutMs || timeoutMs <= 0) {
+      return this.#call({ type: "repl", line, chapterModule });
+    }
+    const t0 = performance.now();
+    let timer = null;
+    let unsub = null;
+    const armTimer = () => {
+      if (timer !== null) return;
+      timer = setTimeout(() => {
+        const secs = Math.round(timeoutMs / 1000);
+        this.resetWorker(
+          `Evaluation aborted after ${secs} s (non-terminating loop or divergence).\n` +
+            "GHCi worker restarted cleanly: System FC preserves runtime type safety by diverging rather than producing an invalid Refl witness.\n" +
+            'Click "Check & Load in GHCi" to reload your module.'
+        );
+      }, timeoutMs);
+    };
+    if (this.booted) {
+      armTimer();
+    } else {
+      unsub = this.onProgress((p) => {
+        if (p.type === "ready") {
+          armTimer();
+          unsub?.();
+          unsub = null;
+        }
+      });
+    }
+    return this.#call({ type: "repl", line, chapterModule }).then((res) => {
+      if (timer !== null) clearTimeout(timer);
+      unsub?.();
+      if (res.status === "ERR:timeout" && !res.elapsedMs) {
+        return { ...res, elapsedMs: Math.round(performance.now() - t0) };
+      }
+      return res;
+    });
   }
 
   raw(mode, arg1 = "", arg2 = "") {
@@ -914,9 +973,16 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;");
 }
 
+const GHC_WARNING_RE =
+  /(?:^|\n)[^\n]*?(?::\d+:\d+(?:-\d+)?|:\(\d+,\d+\)-\(\d+,\d+\)|<no location info>):\s*warning:/;
+
+function hasGhcWarnings(diagText) {
+  return Boolean(diagText && GHC_WARNING_RE.test(diagText));
+}
+
 // Parse GHC diagnostic locations (`path:line:col:`, `path:line:col-end:`, or
 // `path:(l1,c1)-(l2,c2):`) into 0-based line indices & 0-based half-open column spans.
-function parseErrorSpans(diagText, lineOffset = null) {
+function parseDiagnosticSpans(diagText, lineOffset = null, severity = "error") {
   if (!diagText) return [];
   const off = lineOffset ?? 0;
   const spans = [];
@@ -925,7 +991,7 @@ function parseErrorSpans(diagText, lineOffset = null) {
   const rangeRe = /^[^\n]*?:(\d+):(\d+)(?:-(\d+))?:\s*(error|warning):/gm;
   let m;
   while ((m = rangeRe.exec(diagText)) !== null) {
-    if (m[4] !== "error") continue;
+    if (m[4] !== severity) continue;
     const lineIdx = Number(m[1]) - 1 - off;
     const startCol = Math.max(0, Number(m[2]) - 1);
     const endCol = m[3] ? Math.max(startCol + 1, Number(m[3])) : null;
@@ -937,7 +1003,10 @@ function parseErrorSpans(diagText, lineOffset = null) {
     }
   }
 
-  const multiRe = /^[^\n]*?:\((\d+),(\d+)\)-\((\d+),(\d+)\):\s*error:/gm;
+  const multiRe = new RegExp(
+    `^[^\\n]*?:\\((\\d+),(\\d+)\\)-\\((\\d+),(\\d+)\\):\\s*${severity}:`,
+    "gm"
+  );
   while ((m = multiRe.exec(diagText)) !== null) {
     const l1 = Number(m[1]) - 1 - off;
     const c1 = Math.max(0, Number(m[2]) - 1);
@@ -955,6 +1024,14 @@ function parseErrorSpans(diagText, lineOffset = null) {
     }
   }
   return spans;
+}
+
+function parseErrorSpans(diagText, lineOffset = null) {
+  return parseDiagnosticSpans(diagText, lineOffset, "error");
+}
+
+function parseWarningSpans(diagText, lineOffset = null) {
+  return parseDiagnosticSpans(diagText, lineOffset, "warning");
 }
 
 const AGDA_KEYWORDS = new Set([
@@ -1314,6 +1391,7 @@ function highlightDependentHaskell(
     state = "unverified",
     holes = [],
     errors = [],
+    warnings = [],
     lineOffset = null,
     semanticTokens = null,
   } = {}
@@ -1336,6 +1414,8 @@ function highlightDependentHaskell(
     );
   }
 
+  const warnLines = new Set((warnings || []).map((sp) => sp.lineIdx));
+
   // Group GHC RenamedSource semantic tokens by 0-based line index when available.
   const ghcByLine = new Map();
   if (Array.isArray(semanticTokens)) {
@@ -1345,7 +1425,7 @@ function highlightDependentHaskell(
     }
   }
 
-  // Verified ("ok") or verified-with-holes ("holes"): compute exact hole spans.
+  // Verified ("ok"), warning ("warn"), or verified-with-holes ("holes"): compute exact hole spans.
   const holeSpans = [];
   for (const h of holes || []) {
     const lineIdx = findHoleLineIndex(lines, h, lineOffset);
@@ -1389,7 +1469,9 @@ function highlightDependentHaskell(
     inBlockComment = res.inBlockComment;
     prevWasSigCont =
       startsSig && trimmed.length > 0 && !trimmed.includes(" = ");
-    return res.html;
+    return warnLines.has(idx)
+      ? `<span class="plfh-agda-warn-line">${res.html}</span>`
+      : res.html;
   });
 
   return rendered.join("\n") + "\n";
@@ -1399,6 +1481,7 @@ const AGDA_BADGE_LABELS = {
   unverified: "Unverified · Ctrl+Enter",
   checking: "Checking…",
   ok: "Verified ✓",
+  warn: "Warning ⚠",
   holes: "Holes (Agda-mode)",
   err: "Type Error",
 };
@@ -1440,7 +1523,7 @@ function createAgdaEditor({
     const hasGhcTokens =
       Array.isArray(lastMeta.semanticTokens) && lastMeta.semanticTokens.length > 0;
     root.dataset.semanticSource =
-      state === "ok" || state === "holes"
+      state === "ok" || state === "warn" || state === "holes"
         ? hasGhcTokens
           ? "ghc"
           : "lexer"
@@ -1492,9 +1575,20 @@ function createAgdaEditor({
       lastMeta = {};
       render();
     },
-    setVerified({ holes = [], lineOffset = null, semanticTokens = null } = {}) {
-      state = holes && holes.length > 0 ? "holes" : "ok";
-      lastMeta = { holes, lineOffset, semanticTokens };
+    setVerified({
+      holes = [],
+      warnings = [],
+      hasWarnings = false,
+      lineOffset = null,
+      semanticTokens = null,
+    } = {}) {
+      state =
+        holes && holes.length > 0
+          ? "holes"
+          : hasWarnings || (warnings && warnings.length > 0)
+            ? "warn"
+            : "ok";
+      lastMeta = { holes, warnings, lineOffset, semanticTokens };
       render();
     },
     setErrors({ errors = [], lineOffset = null } = {}) {
@@ -1680,10 +1774,19 @@ function mountChapterBar(mountEl, client, chapterModule, ctx, uiState) {
     output.hidden = false;
     const combined = [res.stdout, res.stderr].filter(Boolean).join("\n");
     const hasHoles = !res.ok && combined.includes("Found hole:");
+    const hasWarnings = res.ok && hasGhcWarnings(combined);
     const lineOffset = res.lineOffset ?? null;
-    output.dataset.state = res.ok ? "ok" : hasHoles ? "warn" : "err";
+    output.dataset.state = res.ok
+      ? hasWarnings
+        ? "warn"
+        : "ok"
+      : hasHoles
+        ? "warn"
+        : "err";
     statusSpan.textContent = res.ok
-      ? `Scratchpad checked (${res.elapsedMs} ms)`
+      ? hasWarnings
+        ? `Warning ⚠ (${res.elapsedMs} ms)`
+        : `Scratchpad checked (${res.elapsedMs} ms)`
       : hasHoles
         ? `Typed hole(s) found (${res.elapsedMs} ms)`
         : `Type error (${res.elapsedMs} ms)`;
@@ -1695,6 +1798,8 @@ function mountChapterBar(mountEl, client, chapterModule, ctx, uiState) {
     if (res.ok) {
       scratchEditor.setVerified({
         holes: [],
+        warnings: hasWarnings ? parseWarningSpans(combined, lineOffset) : [],
+        hasWarnings,
         lineOffset,
         semanticTokens: res.semanticTokens ?? null,
       });
@@ -1738,7 +1843,11 @@ function mountChapterBar(mountEl, client, chapterModule, ctx, uiState) {
     replBtn.disabled = false;
     output.hidden = false;
     output.dataset.state = res.ok ? "ok" : "err";
-    statusSpan.textContent = `${res.ok ? "Done" : "Error"} (${res.elapsedMs} ms)`;
+    statusSpan.textContent = res.ok
+      ? `Done (${res.elapsedMs} ms)`
+      : res.status === "ERR:timeout"
+        ? `Diverged / timed out (${res.elapsedMs} ms)`
+        : `Error (${res.elapsedMs} ms)`;
     const text = [res.stdout, res.stderr].filter(Boolean).join("\n");
     output.textContent = `ghci> ${line}\n${text}`;
   });
@@ -2781,11 +2890,51 @@ bogus :: plus 2 2 :~: 5
 bogus = Refl
 `,
   },
+  {
+    id: "curry-paradox",
+    label: "Totality Warning (Curry's Paradox)",
+    replHint: "twoPlusTwoIsFive",
+    code: `{-# LANGUAGE DependentTypes #-}
+{-# OPTIONS_GHC -Wtotality #-}
+module Playground where
+
+import Data.Nat.Dependent (Nat (..), type (+))
+import Data.Type.Equality.Dependent ((:~:) (Refl))
+import Data.Void (Void, absurd)
+
+-- Curry's paradox (TharkunAB/ghc#4): a non-strictly-positive datatype inhabits
+-- Void without explicit recursion. GHC flags this with -Wnon-positive-datatypes
+-- and -Wnon-total-bindings (change -Wtotality to -Werror=totality to reject it).
+data Bad = MkBad (Bad -> Void)
+
+{-# NOINLINE selfApp #-}
+selfApp :: Bad -> Void
+selfApp b = case b of MkBad f -> f b
+
+boom :: Void
+boom = selfApp (MkBad selfApp)
+
+twoPlusTwoIsFive :: (2 + 2 :: Nat) :~: 5
+twoPlusTwoIsFive = absurd boom
+
+-- The true negation also checks, yet System FC stays type-safe at runtime:
+-- ignore the warning and evaluate \`twoPlusTwoIsFive\` (or \`boom\`) at ghci>
+-- below to watch it diverge instead of ever fabricating a bogus Refl!
+twoPlusTwoIsNotFive :: ((2 + 2 :: Nat) :~: 5) -> Void
+twoPlusTwoIsNotFive r = case r of {}
+`,
+  },
 ];
 
 function mountStandalonePlayground(mountEl, client, uiState) {
   mountEl.innerHTML = "";
-  let activePreset = PLAYGROUND_PRESETS[0];
+  const urlPreset =
+    new URLSearchParams(window.location.search).get("preset") ||
+    (window.location.hash.startsWith("#preset=")
+      ? window.location.hash.slice("#preset=".length)
+      : null);
+  let activePreset =
+    PLAYGROUND_PRESETS.find((p) => p.id === urlPreset) || PLAYGROUND_PRESETS[0];
 
   const presetBar = document.createElement("div");
   presetBar.className = "plfh-preset-bar";
@@ -2916,10 +3065,19 @@ function mountStandalonePlayground(mountEl, client, uiState) {
     output.hidden = false;
     const combined = [res.stderr, res.stdout].filter(Boolean).join("\n");
     const hasHoles = !res.ok && combined.includes("Found hole:");
+    const hasWarnings = res.ok && hasGhcWarnings(combined);
     const lineOffset = res.lineOffset ?? null;
-    output.dataset.state = res.ok ? "ok" : hasHoles ? "warn" : "err";
+    output.dataset.state = res.ok
+      ? hasWarnings
+        ? "warn"
+        : "ok"
+      : hasHoles
+        ? "warn"
+        : "err";
     statusSpan.textContent = res.ok
-      ? `Checked & loaded (${res.elapsedMs} ms)`
+      ? hasWarnings
+        ? `Warning ⚠ (${res.elapsedMs} ms)`
+        : `Checked & loaded (${res.elapsedMs} ms)`
       : hasHoles
         ? `Typed hole(s) found (${res.elapsedMs} ms)`
         : `Type error (${res.elapsedMs} ms)`;
@@ -2931,6 +3089,8 @@ function mountStandalonePlayground(mountEl, client, uiState) {
     if (res.ok) {
       editor.setVerified({
         holes: [],
+        warnings: hasWarnings ? parseWarningSpans(combined, lineOffset) : [],
+        hasWarnings,
         lineOffset,
         semanticTokens: res.semanticTokens ?? null,
       });
@@ -2974,7 +3134,11 @@ function mountStandalonePlayground(mountEl, client, uiState) {
     replBtn.disabled = false;
     output.hidden = false;
     output.dataset.state = res.ok ? "ok" : "err";
-    statusSpan.textContent = `${res.ok ? "Done" : "Error"} (${res.elapsedMs} ms)`;
+    statusSpan.textContent = res.ok
+      ? `Done (${res.elapsedMs} ms)`
+      : res.status === "ERR:timeout"
+        ? `Diverged / timed out (${res.elapsedMs} ms)`
+        : `Error (${res.elapsedMs} ms)`;
     const text = [res.stdout, res.stderr].filter(Boolean).join("\n");
     output.textContent = `ghci> ${line}\n${text}`;
   });
@@ -3377,7 +3541,12 @@ export function enhancePlfhPage({
     container.insertAdjacentElement("afterend", wrapper);
 
     const setContainerState = (st) => {
-      container.classList.remove("plfh-block--ok", "plfh-block--holes", "plfh-block--err");
+      container.classList.remove(
+        "plfh-block--ok",
+        "plfh-block--warn",
+        "plfh-block--holes",
+        "plfh-block--err"
+      );
       if (st) container.classList.add(`plfh-block--${st}`);
     };
 
@@ -3458,15 +3627,20 @@ export function enhancePlfhPage({
       }
 
       if (res.ok) {
+        const hasWarnings = hasGhcWarnings(combined);
         replRow.hidden = false;
-        statusSpan.textContent = `Checked (${res.elapsedMs} ms)`;
-        output.dataset.state = "ok";
+        statusSpan.textContent = hasWarnings
+          ? `Warning ⚠ (${res.elapsedMs} ms)`
+          : `Checked (${res.elapsedMs} ms)`;
+        output.dataset.state = hasWarnings ? "warn" : "ok";
         output.textContent =
           [res.stdout, res.stderr].filter(Boolean).join("\n") ||
           "Ok, module typechecked and loaded into GHCi (-XDependentTypes).";
-        setContainerState("ok");
+        setContainerState(hasWarnings ? "warn" : "ok");
         editor.setVerified({
           holes: [],
+          warnings: hasWarnings ? parseWarningSpans(combined, lineOffset) : [],
+          hasWarnings,
           lineOffset,
           semanticTokens: res.semanticTokens ?? null,
         });
@@ -3642,13 +3816,20 @@ export function enhancePlfhPage({
           }
 
           const totalMs = Math.round(performance.now() - tStart);
+          const hasWarnings = hasGhcWarnings(combined);
           replRow.hidden = false;
-          statusSpan.textContent = `Answer passed (${totalMs} ms)`;
-          output.dataset.state = "ok";
-          output.textContent = "Answer passed: solution satisfies the exercise specification.";
-          setContainerState("ok");
+          statusSpan.textContent = hasWarnings
+            ? `Answer passed with warnings ⚠ (${totalMs} ms)`
+            : `Answer passed (${totalMs} ms)`;
+          output.dataset.state = hasWarnings ? "warn" : "ok";
+          output.textContent = hasWarnings
+            ? `Answer passed, with compiler warnings:\n\n${combined}`
+            : "Answer passed: solution satisfies the exercise specification.";
+          setContainerState(hasWarnings ? "warn" : "ok");
           editor.setVerified({
             holes: [],
+            warnings: hasWarnings ? parseWarningSpans(combined, lineOffset) : [],
+            hasWarnings,
             lineOffset,
             semanticTokens: res.semanticTokens ?? null,
           });
@@ -3700,7 +3881,11 @@ export function enhancePlfhPage({
       replBtn.disabled = false;
       output.hidden = false;
       output.dataset.state = res.ok ? "ok" : "err";
-      statusSpan.textContent = `${res.ok ? "Done" : "Error"} (${res.elapsedMs} ms)`;
+      statusSpan.textContent = res.ok
+        ? `Done (${res.elapsedMs} ms)`
+        : res.status === "ERR:timeout"
+          ? `Diverged / timed out (${res.elapsedMs} ms)`
+          : `Error (${res.elapsedMs} ms)`;
       const text = [res.stdout, res.stderr].filter(Boolean).join("\n");
       output.textContent = `ghci> ${line}\n${text}`;
     });

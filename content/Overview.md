@@ -1796,9 +1796,12 @@ sampleVecComm =
   <div class="decision-card">
     <h3>3. Type safety without forced totality</h3>
     <p>Following Weirich et al. (ICFP 2017), System FC stays type-safe even with
-    general recursion and non-termination. Structural totality diagnostics are opt-in
-    (<code>-freport-totality</code>), while proof search and observational equality
-    live in external GHC plugins.</p>
+    general recursion and non-termination. Structural totality warnings are opt-in
+    (<code>-Wtotality</code>: <code>-Wnon-positive-datatypes</code> and
+    <code>-Wnon-total-bindings</code>, upgradeable with
+    <code>-Werror=totality</code>; try the
+    <a href="/playground/?preset=curry-paradox">Curry's Paradox preset</a>),
+    while proof search and observational equality live in external GHC plugins.</p>
   </div>
   <div class="decision-card">
     <h3>4. Predictable boundaries</h3>

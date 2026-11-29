@@ -9,9 +9,31 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`154d529ba1`](https://github.com/TharkunAB/ghc/commit/154d529ba1). Report
+[`f818a0f112`](https://github.com/TharkunAB/ghc/commit/f818a0f112). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `f818a0f112`: `-Wtotality` warnings, yellow Playground warning badge, and Curry's Paradox preset
+
+- **Compiler:**
+  - Replaced `-freport-totality` with standard GHC warning and dump controls:
+    `-Wnon-positive-datatypes` (`GHC-92841`), `-Wnon-total-bindings`
+    (`GHC-92842`), the `-Wtotality` warning group (supporting
+    `-Werror=totality` and `-Wno-totality`), and `-ddump-totality`
+    ([`f818a0f112`](https://github.com/TharkunAB/ghc/commit/f818a0f112),
+    motivated by [`TharkunAB/ghc#4`](https://github.com/TharkunAB/ghc/issues/4)).
+- **Playground and site:**
+  - Captured compiler warnings across the Playground, chapter scratchpads,
+    inline blocks, and checked exercises so modules with warnings show a yellow
+    **Warning ⚠** badge and highlighted lines instead of green **Verified ✓**.
+  - Enabled `-Wnon-positive-datatypes` by default in browser WebAssembly checks
+    and added the **Totality Warning (Curry's Paradox)** preset
+    ([`/playground/?preset=curry-paradox`](/playground/?preset=curry-paradox))
+    with an 8-second REPL divergence watchdog that resets the worker cleanly
+    when forcing a non-total proof.
+  - Updated [Setup](/setup/), [Preface](/preface/), [Overview](/overview/), and
+    [Playground](/playground/) documentation from `-freport-totality` to
+    `-Wtotality`.
 
 ## `154d529ba1`: Source-family type applications and `deepSubstTy` fixpoint
 

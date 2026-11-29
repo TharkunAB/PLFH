@@ -141,7 +141,9 @@ without leading ticks; modules that write `(a, b)` or `[a]` in types add
 
 Useful optional flags:
 
-- `-freport-totality`: opt-in advisory structural totality checking.
+- `-Wtotality`: opt-in structural totality warnings, split into
+  `-Wnon-positive-datatypes` and `-Wnon-total-bindings` (upgrade to errors with
+  `-Werror=totality`; use `-ddump-totality` for a full per-binding dump).
 - `-frefinement-level-hole-fits=2 -fabstract-refinement-hole-fits`: refinement
   hole fits for interactive typed-hole proofs.
 - `-fplugin=Dependent.Plugin.ProofSearch`: bounded proof search and subgoal

@@ -20,9 +20,16 @@ The WebAssembly session preloads [`dependent-base`](/dependent-base/),
 [`dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search),
 `transformers`, `mtl`, and all 25 `PLFH.*` chapter modules.
 
-- **Agda-mode highlighting:** Edited code dims until GHC checks it, then lights
-  up with `RenamedSource` semantic colors, green typed-hole goal boxes, and red
-  error spans.
+- **Agda-mode highlighting and warnings:** Edited code dims until GHC checks it,
+  then lights up with `RenamedSource` semantic colors, green typed-hole goal
+  boxes, yellow warning badges (`Warning ⚠`) on compiler warnings such as
+  `-Wnon-positive-datatypes`, and red error spans.
+- **Totality Warning (Curry's Paradox):** Select
+  **Totality Warning (Curry's Paradox)** to see `-Wtotality`
+  (`-Wnon-positive-datatypes` and `-Wnon-total-bindings`) flag a non-positive
+  proof of `2 + 2 = 5`, change `-Wtotality` to `-Werror=totality` to reject it
+  at compile time, or ignore the warning and force `twoPlusTwoIsFive` at `ghci>`
+  to see divergence preserve runtime type safety.
 - **Typed holes & ProofSearch:** Select **Agda-mode & ProofSearch** (or replace
   any proof with `_`) to split stuck equations across constructors, refine
   subgoals (`cong Succ _`), or synthesize proofs with

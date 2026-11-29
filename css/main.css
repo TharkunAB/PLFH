@@ -814,6 +814,12 @@ div.sourceCode[hidden] {
   background-color: #fafffb;
 }
 
+.plfh-agda-editor[data-state="warn"] {
+  border-color: #facc15;
+  border-left-color: #ca8a04;
+  background-color: #fefce8;
+}
+
 .plfh-agda-editor[data-state="holes"] {
   border-color: #86efac;
   border-left-color: #16a34a;
@@ -865,6 +871,7 @@ div.sourceCode[hidden] {
 }
 
 .plfh-agda-editor[data-state="ok"] .plfh-agda-backdrop,
+.plfh-agda-editor[data-state="warn"] .plfh-agda-backdrop,
 .plfh-agda-editor[data-state="holes"] .plfh-agda-backdrop {
   color: #111827;
 }
@@ -920,6 +927,11 @@ div.sourceCode[hidden] {
   color: #15803d;
 }
 
+.plfh-agda-editor[data-state="warn"] .plfh-agda-badge {
+  background-color: #fef08a;
+  color: #854d0e;
+}
+
 .plfh-agda-editor[data-state="holes"] .plfh-agda-badge {
   background-color: #d1fae5;
   color: #065f46;
@@ -952,6 +964,10 @@ div.sourceCode[hidden] {
   box-shadow: 0 0 0 1px #22c55e;
 }
 
+.plfh-agda-warn-line {
+  background-color: rgba(254, 240, 138, 0.45);
+}
+
 .plfh-agda-err-line {
   background-color: rgba(254, 202, 202, 0.35);
 }
@@ -968,6 +984,12 @@ div.sourceCode.plfh-block--ok > pre,
 pre.plfh-block--ok {
   border-left: 4px solid #16a34a;
   background-color: #f1fbf4;
+}
+
+div.sourceCode.plfh-block--warn > pre,
+pre.plfh-block--warn {
+  border-left: 4px solid #eab308;
+  background-color: #fefce8;
 }
 
 div.sourceCode.plfh-block--holes > pre,
