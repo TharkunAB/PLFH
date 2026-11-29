@@ -9,9 +9,19 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`f818a0f112`](https://github.com/TharkunAB/ghc/commit/f818a0f112). Report
+[`6ba70ae659`](https://github.com/TharkunAB/ghc/commit/6ba70ae659). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `6ba70ae659`: Lambda-bound and variable-only large eliminations
+
+- **Compiler:**
+  - Certify single-clause lambda-bound, `\case`/`\cases`, and variable-only
+    `Type`-returning definitions (such as `finSucc = \x -> Fin (Succ x)`,
+    `finSucc x = Fin (Succ x)`, and `Type -> Type` identities) in
+    `SourceTable` outside `-XStrict`, while rejecting self-recursive
+    variable-only clauses
+    ([`6ba70ae659`](https://github.com/TharkunAB/ghc/commit/6ba70ae659)).
 
 ## `f818a0f112`: `-Wtotality` warnings, yellow Playground warning badge, and Curry's Paradox preset
 
