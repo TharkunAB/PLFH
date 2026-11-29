@@ -6,7 +6,7 @@
 module PLFH.Part2.BigStep
   ( Env (..)
   , Clos (..)
-  , lookupEnv
+  , lookupEnv (..)
   , EnvLookup (..)
   , EvalBig (..)
   , IsLamClos (..)

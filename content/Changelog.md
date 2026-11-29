@@ -9,9 +9,105 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`6ba70ae659`](https://github.com/TharkunAB/ghc/commit/6ba70ae659). Report
+[`1bf5e5c152`](https://github.com/TharkunAB/ghc/commit/1bf5e5c152). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `1bf5e5c152`: Proposal #378 erratum resolution, `f (..)` body exports, Pmc retained coverage, and compiler sweep
+
+- **Specification finding (GHC Proposal #378 erratum, [`c732071094`](https://github.com/TharkunAB/ghc/commit/c732071094)):**
+  - Two sections of GHC Proposal #378 contradict each other on implicit
+    quantification under an outermost invisible `foreach .`:
+    - §4.8 gives `vReplicateImplicit :: foreach (n :: Nat). a -> Vec n a` with
+      `vReplicateImplicit @Zero _ = Nil`, which requires `@Zero` to skip the
+      implicit `a`.
+    - §4.14 states for
+      `quickLength :: forall (a :: Type). foreach (n :: Nat). Vec a n -> Nat`:
+      *"The `forall a.` is necessary in `quickLength` is necessary because of
+      the forall-or-nothing rule"*, which makes the §4.8 signature ill-formed.
+  - Following accepted proposals #99, #155, #448, and #378 §4.4, `TharkunAB/ghc`
+    settles the conflict in favour of §4.14: an outermost invisible `foreach .`
+    follows the forall-or-nothing rule just like `forall .` and rejects
+    implicit `a` with a hint to write
+    `forall {a}. foreach (n :: Nat). a -> Vec n a` (or bind `a` explicitly).
+    An outermost visible `foreach ->` keeps implicit variables first and
+    specified, matching `forall ->`. See the full note on
+    [Dependent Haskell in GHC](/overview/#proposal-378-erratum).
+- **Breaking syntax & library change (`f (..)` function-body exports):**
+  - Export lists in `-XDependentTypes` modules now follow Eisenberg's thesis
+    §4.4.6: `f` exports only the name and type of `f`, while `f (..)` also
+    exports its certified equations for type-level reduction in importers
+    ([`c94aea96fe`](https://github.com/TharkunAB/ghc/commit/c94aea96fe),
+    [`d0a2948fec`](https://github.com/TharkunAB/ghc/commit/d0a2948fec)).
+    Modules without an export list still export all bodies.
+  - Updated `GHC.Sigma` (`first (..)`), `GHC.Internal.Data.Tuple` (`fst (..)`,
+    `snd (..)`, `swap (..)`), `GHC.Internal.Unicode`, `dependent-base`
+    (`f06435f`), `dependent-obs-eq` (`eabd40e`), and all PLFH textbook chapter
+    export lists to use `f (..)` on certified type-level functions.
+- **Compiler improvements (`6ba70ae659..1bf5e5c152`):**
+  - Support `Int` numerals in types and as retained indices
+    ([`6d9c8e0817`](https://github.com/TharkunAB/ghc/commit/6d9c8e0817),
+    [`6d988021fb`](https://github.com/TharkunAB/ghc/commit/6d988021fb)).
+  - Use retained Givens for congruence of source-table calls (including nested
+    calls), lift retained Givens through checked equations and constructor
+    terms with retained fields, refine `case` alternatives on calls of
+    functions with checked equations, allow changed accumulators in recursive
+    indexed source equations, and publish equations for non-recursive functions
+    over indexed types
+    ([`27ee0581ce`](https://github.com/TharkunAB/ghc/commit/27ee0581ce),
+    [`9dec9f8d8b`](https://github.com/TharkunAB/ghc/commit/9dec9f8d8b),
+    [`52ade43805`](https://github.com/TharkunAB/ghc/commit/52ade43805),
+    [`b32b12ec7e`](https://github.com/TharkunAB/ghc/commit/b32b12ec7e),
+    [`9a81579d29`](https://github.com/TharkunAB/ghc/commit/9a81579d29),
+    [`5da5d4872f`](https://github.com/TharkunAB/ghc/commit/5da5d4872f),
+    [`7f96a87ecd`](https://github.com/TharkunAB/ghc/commit/7f96a87ecd)).
+  - Let GHC's pattern-match checker decide coverage of retained matches with
+    flat patterns using known constructor values of retained arguments,
+    reporting missing rows as `-Wincomplete-patterns` (`GHC-62161`) instead of
+    `GHC-83605`
+    ([`45d9df5f16`](https://github.com/TharkunAB/ghc/commit/45d9df5f16),
+    [`cd757b0026`](https://github.com/TharkunAB/ghc/commit/cd757b0026)).
+  - Extend type-level `let` and `where` syntax (parameterized synonyms,
+    parenthesized product patterns, lower-case local synonyms, upper-case
+    binders, and `where` blocks of type declarations), infer implicit
+    existential function results, and pack qualified pairs against `c /\ t`
+    ([`8c8551b753`](https://github.com/TharkunAB/ghc/commit/8c8551b753),
+    [`faeef78acf`](https://github.com/TharkunAB/ghc/commit/faeef78acf),
+    [`e51fe87a51`](https://github.com/TharkunAB/ghc/commit/e51fe87a51),
+    [`6dc0ced919`](https://github.com/TharkunAB/ghc/commit/6dc0ced919),
+    [`0921aa0f21`](https://github.com/TharkunAB/ghc/commit/0921aa0f21),
+    [`e0494b9660`](https://github.com/TharkunAB/ghc/commit/e0494b9660)).
+  - Infer invisible retained arguments from expected result types, support
+    erased `forall` between invisible retained binders, check `let`/`where`
+    bodies in `Type`-valued functions as equation RHSs, eta-expand promoted
+    constructors and eta-reduced `Type`-valued definitions, make unreduced
+    calls opaque in types, and reject `newtype` domains for `foreach` /
+    retained constructor fields
+    ([`d8952a56fc`](https://github.com/TharkunAB/ghc/commit/d8952a56fc),
+    [`7e18ccb6e6`](https://github.com/TharkunAB/ghc/commit/7e18ccb6e6),
+    [`8682e6aded`](https://github.com/TharkunAB/ghc/commit/8682e6aded),
+    [`02c0ce8ee9`](https://github.com/TharkunAB/ghc/commit/02c0ce8ee9),
+    [`a09d4bc3fa`](https://github.com/TharkunAB/ghc/commit/a09d4bc3fa),
+    [`91e5a72358`](https://github.com/TharkunAB/ghc/commit/91e5a72358),
+    [`97a152d1af`](https://github.com/TharkunAB/ghc/commit/97a152d1af)).
+  - Let matchability-polymorphic family callback arguments take their
+    matchability from the argument (#242), accept retained nested-list result
+    indices, and report stock `GHC-27346` with an extension hint when a module
+    without `UnsaturatedTypeFamilies` partially applies a type family
+    ([`fd4f7e27eb`](https://github.com/TharkunAB/ghc/commit/fd4f7e27eb),
+    [`d0ab5e4996`](https://github.com/TharkunAB/ghc/commit/d0ab5e4996),
+    [`d90d0386c5`](https://github.com/TharkunAB/ghc/commit/d90d0386c5)).
+  - Performance and incremental builds: run whole-program Core Lint of native
+    dependent modules only on request (`-dcore-lint`), cache unloaded interface
+    rule heads, skip unnecessary annotation and private-dictionary scans (~10%
+    less compile-time allocation on PLFH), and write closed-call dependency
+    byte code to `.gbc` files so no-change `ghc --make` rebuilds avoid
+    recompiling them
+    ([`adb2eb9e01`](https://github.com/TharkunAB/ghc/commit/adb2eb9e01),
+    [`04c4b40fdc`](https://github.com/TharkunAB/ghc/commit/04c4b40fdc),
+    [`3c90f6ba25`](https://github.com/TharkunAB/ghc/commit/3c90f6ba25),
+    [`d930202329`](https://github.com/TharkunAB/ghc/commit/d930202329),
+    [`aa14566604`](https://github.com/TharkunAB/ghc/commit/aa14566604)).
 
 ## `6ba70ae659`: Lambda-bound and variable-only large eliminations
 

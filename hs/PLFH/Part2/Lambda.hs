@@ -5,12 +5,12 @@
 {-# LINE 32 "content/part2/Lambda.md" #-}
 module PLFH.Part2.Lambda
   ( Id
-  , eqId
+  , eqId (..)
   , Term (..)
   , Ty (..)
   , Ctx (..)
   , Value (..)
-  , substTerm
+  , substTerm (..)
   , Step (..)
   , Steps (..)
   , Lookup (..)

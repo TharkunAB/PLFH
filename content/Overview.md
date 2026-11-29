@@ -1829,6 +1829,42 @@ sampleVecComm =
 | [`#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) & [`#523`](https://github.com/ghc-proposals/ghc-proposals/pull/523) | *Type-Level Functions* & *Extended `let`* | Promoting ordinary functions across `.hi` interfaces and local `type` synonyms in `let`/`where` |
 | [`#581`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0581-namespace-specified-imports.html) & [`#765`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0765-pun-warnings.html) | *Namespace-Specified Imports* & *Pun Warnings* | Disambiguating `type (+)` and `data Pack` across imports and diagnosing puns |
 
+### Erratum in GHC Proposal #378: implicit quantification under `foreach .` {#proposal-378-erratum}
+
+While implementing [`#378`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0378-dependent-type-design.html),
+we found a contradiction between two sections of the proposal on implicit
+quantification under an outermost invisible `foreach`:
+
+- **Section 4.8** gives the signature and equations:
+
+  ```{.haskell .spec}
+  vReplicateImplicit :: foreach (n :: Nat). a -> Vec n a
+  vReplicateImplicit @Zero     _ = Nil
+  vReplicateImplicit @(Succ _) x = x :> vReplicateImplicit x
+  ```
+
+  For `@Zero` to bind `n`, the implicit variable `a` must be skipped by `@`.
+- **Section 4.14** gives
+  `quickLength :: forall (a :: Type). foreach (n :: Nat). Vec a n -> Nat` and
+  states: *"The `forall a.` is necessary in `quickLength` is necessary because
+  of the forall-or-nothing rule"*. Under that rule, the §4.8 signature (with an
+  explicit outermost `foreach` and an unbound `a`) is ill-formed.
+
+**Resolution in `TharkunAB/ghc` ([`c732071094`](https://github.com/TharkunAB/ghc/commit/c732071094)):**
+accepted GHC proposals settle the conflict in favour of §4.14. Proposal #99
+makes implicitly quantified type variables *specified* (only braces `{a}` make
+a binder inferred), Proposal #448 places implicit variables at the top of the
+signature, Proposal #155 binds only specified variables with `@`, and Proposal
+#378 §4.4 classifies `foreach .` as invisible (so the forall-or-nothing rule
+applies to an outermost explicit invisible quantifier).
+
+The fork therefore treats an outermost invisible `foreach .` like an outermost
+invisible `forall .`: it quantifies no variables implicitly and rejects the
+§4.8 signature with a hint to write `forall {a}. foreach (n :: Nat). a -> Vec n a`
+(or bind `a` explicitly with `forall a.`). An outermost visible `foreach ->`
+keeps implicit variables first and specified, matching stock GHC for
+`forall ->`. The §4.8 example is an erratum in the proposal.
+
 ### Foundational literature
 
 - **Adam Gundry (2013).** *Type Inference, Haskell and Dependent Types.* PhD

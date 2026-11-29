@@ -36,7 +36,7 @@ Part 3 ([Denotational Semantics](/denotational/) and [Adequacy](/adequacy/)):
 module PLFH.Part2.BigStep
   ( Env (..)
   , Clos (..)
-  , lookupEnv
+  , lookupEnv (..)
   , EnvLookup (..)
   , EvalBig (..)
   , IsLamClos (..)

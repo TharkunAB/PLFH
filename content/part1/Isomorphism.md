@@ -39,7 +39,7 @@ module PLFH.Part1.Isomorphism
   , iffSym
   , iffTrans
   , FunExt
-  , plus'
+  , plus' (..)
   , sameApp
   , samePlus
   , Iso (..)

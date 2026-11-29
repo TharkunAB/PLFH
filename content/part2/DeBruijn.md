@@ -43,11 +43,11 @@ module PLFH.Part2.DeBruijn
   , Ctx (..)
   , Lookup (..)
   , Term (..)
-  , ext
-  , rename
-  , exts
-  , subst
-  , substSingle
+  , ext (..)
+  , rename (..)
+  , exts (..)
+  , subst (..)
+  , substSingle (..)
   , termTwo
   , plusTerm
   , mulTerm

@@ -42,15 +42,15 @@ module PLFH.Part1.Lists
   , mapAppend
   , mapCompose
   , mapId
-  , shunt
+  , shunt (..)
   , shuntAppend
-  , rev
+  , rev (..)
   , revAppend
   , revInvolutive
   , shuntRev
   , reverses
-  , downFrom
-  , zeros
+  , downFrom (..)
+  , zeros (..)
   , lengthDownFrom
   , lengthZeros
   , MonoidLaws (..)
@@ -78,8 +78,8 @@ module PLFH.Part1.Lists
   , allToIn
   , inToAll
   , AnyWitness (..)
-  , anyToWitness
-  , witnessToAny
+  , anyToWitness (..)
+  , witnessToAny (..)
   , anyIffWitness
   , memberValue
   , decAll

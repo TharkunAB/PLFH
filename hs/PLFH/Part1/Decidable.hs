@@ -5,12 +5,12 @@
 {-# LINE 31 "content/part1/Decidable.md" #-}
 module PLFH.Part1.Decidable
   ( Not
-  , leBool
-  , tBool
+  , leBool (..)
+  , tBool (..)
   , leBoolToLE
   , leToLeBool
   , Dec (..)
-  , eraseDec
+  , eraseDec (..)
   , toWitness
   , fromWitness
   , decNot

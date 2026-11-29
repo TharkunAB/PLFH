@@ -55,7 +55,7 @@ module PLFH.Part3.Compositional
   , appCong
   , congChain
   , UCtx (..)
-  , plug
+  , plug (..)
   , compositionality
   , VarDen (..)
   , valLookupDeterm

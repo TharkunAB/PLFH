@@ -7,11 +7,11 @@
 module PLFH.Part2.Substitution
   ( Rename
   , Subst
-  , ids
-  , shift
-  , ren
-  , consSubst
-  , seqSubst
+  , ids (..)
+  , shift (..)
+  , ren (..)
+  , consSubst (..)
+  , seqSubst (..)
   , HasTerm (..)
   , HasFin (..)
   , finWToHas

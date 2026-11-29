@@ -137,7 +137,11 @@ implies `GADTs`, `DataKinds`, `PolyKinds`, `TypeOperators`, `RankNTypes`,
 `StandaloneKindSignatures`, `EmptyCase`, `Modifiers`, `RequiredTypeArguments`,
 `ExplicitNamespaces`, and `NoListTuplePuns` (so `[]` and `:` work in types
 without leading ticks; modules that write `(a, b)` or `[a]` in types add
-`ListTuplePuns` after `DependentTypes`).
+`ListTuplePuns` after `DependentTypes`). When a `-XDependentTypes` module has
+an explicit export list, an item `f` exports only the name and type of `f`,
+while `f (..)` also exports its certified equations for type-level reduction in
+importers (Eisenberg's thesis, §4.4.6; modules without an export list export
+all certified bodies).
 
 Useful optional flags:
 

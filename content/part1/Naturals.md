@@ -11,15 +11,15 @@ plfaChapter: https://plfa.inf.ed.ac.uk/Naturals/
 {-# LANGUAGE DependentTypes #-}
 module PLFH.Part1.Naturals
   ( Nat (..)
-  , plus
+  , plus (..)
   , type (+)
-  , times
-  , monus
-  , pow
+  , times (..)
+  , monus (..)
+  , pow (..)
   , Bin (..)
-  , inc
-  , toBin
-  , fromBin
+  , inc (..)
+  , toBin (..)
+  , fromBin (..)
   , twoPlusThree
   , twoPlusThreeInfix
   , fiveAtRuntime
@@ -32,6 +32,11 @@ module PLFH.Part1.Naturals
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Nat.Dependent (Nat (..), plus, type (+))
 ```
+
+In a module with `-XDependentTypes` and an explicit export list, writing
+`times (..)` exports both the function `times` and its certified equations so
+importing chapters can reduce calls like `times 2 3` inside types; a plain
+export `times` exposes only the name and type (Eisenberg's thesis, §4.4.6).
 
 The night sky holds more stars than I can count, though fewer than five
 thousand are visible to the naked eye. The observable universe contains

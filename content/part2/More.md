@@ -37,15 +37,15 @@ module PLFH.Part2.More
   , Ctx (..)
   , Lookup (..)
   , Term (..)
-  , weakenLookup
-  , ext
-  , rename
-  , exts
-  , subst
-  , singleSubst
-  , doubleSubst
-  , substSingle
-  , substDouble
+  , weakenLookup (..)
+  , ext (..)
+  , rename (..)
+  , exts (..)
+  , subst (..)
+  , singleSubst (..)
+  , doubleSubst (..)
+  , substSingle (..)
+  , substDouble (..)
   , Value (..)
   , swapPair
   , mapMaybeNat

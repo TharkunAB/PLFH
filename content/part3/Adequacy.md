@@ -60,7 +60,7 @@ module PLFH.Part3.Adequacy
   , HaltsV (..)
   , LogE
   , LogArr (..)
-  , logVLam
+  , logVLam (..)
   , logVBotLam
   , logVJoinLam
   , notAboveFunLogV

@@ -31,12 +31,12 @@ We import propositional equality `(:~:)`, Peano naturals `Nat` from
 {-# LANGUAGE DependentTypes, LambdaCase #-}
 module PLFH.Part2.Lambda
   ( Id
-  , eqId
+  , eqId (..)
   , Term (..)
   , Ty (..)
   , Ctx (..)
   , Value (..)
-  , substTerm
+  , substTerm (..)
   , Step (..)
   , Steps (..)
   , Lookup (..)

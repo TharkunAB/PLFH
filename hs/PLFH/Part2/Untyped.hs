@@ -10,13 +10,13 @@ module PLFH.Part2.Untyped
   , TermW (..)
   , mkFinW
   , mkTermW
-  , shiftFin
-  , extU
-  , renameU
-  , extsU
-  , substU
-  , singleSubstU
-  , substSingleU
+  , shiftFin (..)
+  , extU (..)
+  , renameU (..)
+  , extsU (..)
+  , substU (..)
+  , singleSubstU (..)
+  , substSingleU (..)
   , Neutral (..)
   , Normal (..)
   , BetaStep (..)
