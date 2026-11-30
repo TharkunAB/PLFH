@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/syntax.css">
 </head>
-<body$if(module)$ data-plfh-module="$module$"$endif$$if(wasmInteractive)$$if(wasmRootfsUrl)$ data-plfh-rootfs="$wasmRootfsUrl$"$endif$$if(wasmLiquidRootfsUrl)$ data-plfh-liquid-rootfs="$wasmLiquidRootfsUrl$"$endif$$endif$>
+<body$if(module)$ data-plfh-module="$module$"$endif$$if(wasmInteractive)$$if(wasmRootfsUrl)$ data-plfh-rootfs="$wasmRootfsUrl$"$endif$$if(wasmLiquidRootfsUrl)$ data-plfh-liquid-rootfs="$wasmLiquidRootfsUrl$"$endif$$if(wasmGhcRev)$ data-plfh-ghc-rev="$wasmGhcRev$"$endif$$endif$>
   <header class="site-header" role="banner">
     <div class="wrapper">
       <a class="site-title" href="/">$siteTitle$</a>
@@ -71,7 +71,7 @@
       <p class="footer-license">
         &copy; 2026 <a href="https://tharkun.se/">Tharkun AB</a>. Licensed under a
         <a rel="license" href="$licenseUrl$">$licenseName$</a>.
-        See <a href="/changelog/">Changelog</a>, <a href="/status/">Coverage</a>, and <a href="/citing/">Citing &amp; License</a> for updates and attribution.
+        See <a href="/changelog/">Changelog</a>, <a href="/ambiguities/">Ambiguities &amp; Errata</a>, <a href="/status/">Coverage</a>, and <a href="/citing/">Citing &amp; License</a> for updates and attribution.
       </p>
       <div class="footer-brand">
         <a href="https://tharkun.se/" class="footer-brand-link" rel="noopener">

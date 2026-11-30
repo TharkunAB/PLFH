@@ -43,11 +43,11 @@ module PLFH.Part1.Induction
   , twoTimesThree
   ) where
 
-import Data.Nat.Dependent (Nat (..), plus, type (+))
+import Data.Nat.Dependent (Nat (..), plus (..), type (+))
 import Data.Nat.Dependent.Properties (congFirst)
 import Data.Type.Equality.Dependent (Matchability, rewrite)
 import Data.Type.Equality ((:~:) (Refl), sym, trans)
-import PLFH.Part1.Naturals (Bin (..), fromBin, inc, monus, pow, times, toBin)
+import PLFH.Part1.Naturals (Bin (..), fromBin (..), inc (..), monus (..), pow (..), times (..), toBin (..))
 ```
 
 > Induction makes you feel guilty for getting something out of nothing

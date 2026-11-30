@@ -13,10 +13,11 @@ let liveDyld = null;
 let liquidLoaded = false;
 let liquidLoadPromise = null;
 let hsSearchDir = null;
+let bundleGhcRev = null;
 let currentChapter = null;
 let interactiveMode = false;
 const defaultFlags =
-  "-package-env - -package dependent-base -package dependent-obs-eq -package plfh-book -package transformers -package mtl -fno-ignore-interface-pragmas -Wnon-positive-datatypes -i/tmp/work -outputdir /tmp/out";
+  "-package-env - -package ghc-experimental -package dependent-base -package dependent-obs-eq -package plfh-book -package transformers -package mtl -fno-ignore-interface-pragmas -Wnon-positive-datatypes -i/tmp/work -outputdir /tmp/out";
 const liquidPkgFlags =
   "-package-db /tmp/liquid/pkgdb -package liquidhaskell -package liquid-prelude -package dependent-liquid-haskell-plugin";
 const replFlags = `-XDependentTypes ${defaultFlags}`;
@@ -260,11 +261,18 @@ async function extractTarGzIntoMap(
 
 async function fetchAndExtractTarGz(rootfsUrl, onProgress) {
   const rootDir = new Directory([]);
+  bundleGhcRev = null;
   const { fromCache } = await extractTarGzIntoMap(
     rootfsUrl,
     rootDir.contents,
     CACHE_NAME,
-    onProgress
+    onProgress,
+    (fullPath, payload) => {
+      if (fullPath.replace(/^\.?\//, "") === "tmp/ghc-rev.txt") {
+        bundleGhcRev = new TextDecoder("utf-8").decode(payload).trim() || null;
+      }
+      return false;
+    }
   );
   insertEntry(rootDir.contents, "tmp/work", true, null);
   insertEntry(rootDir.contents, "tmp/out", true, null);
@@ -408,7 +416,7 @@ async function bootSession({ rootfsUrl, chapterModule }) {
     drainOutput();
     runCmd = runner;
     const bootMs = Math.round(performance.now() - t0);
-    self.postMessage({ type: "ready", bootMs, fromCache });
+    self.postMessage({ type: "ready", bootMs, fromCache, ghcRev: bundleGhcRev });
   }
 
   const targetCtx = chapterModule || "__default__";

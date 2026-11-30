@@ -1,7 +1,7 @@
 ---
 title: "Chapter Coverage"
 description: "Chapter-by-chapter mapping of all 25 PLFA chapters to their checked Dependent Haskell modules in PLFH."
-prev: /source/
+prev: /ambiguities/
 next: /citing/
 src: content/Status.md
 ---

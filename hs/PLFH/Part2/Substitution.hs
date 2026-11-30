@@ -72,14 +72,14 @@ import PLFH.Part2.Untyped
   , FinW (..)
   , TermW (..)
   , UTerm (..)
-  , extU
-  , extsU
+  , extU (..)
+  , extsU (..)
   , mkTermW
-  , renameU
-  , shiftFin
-  , singleSubstU
-  , substSingleU
-  , substU
+  , renameU (..)
+  , shiftFin (..)
+  , singleSubstU (..)
+  , substSingleU (..)
+  , substU (..)
   )
 
 {-# LINE 142 "content/part2/Substitution.md" #-}

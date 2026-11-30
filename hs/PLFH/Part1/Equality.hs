@@ -31,7 +31,7 @@ module PLFH.Part1.Equality
   ) where
 
 import Data.Kind (Type)
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Type.Equality.Dependent (Matchability, rewrite)
 import GHC.Exts (U)

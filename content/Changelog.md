@@ -2,16 +2,65 @@
 title: "Changelog: Fixes Since Launch"
 description: "Compiler fixes, WebAssembly bundle updates, and site improvements for Dependent Haskell in GHC since launch."
 prev: /overview/
-next: /status/
+next: /ambiguities/
 src: content/Changelog.md
 ---
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`1bf5e5c152`](https://github.com/TharkunAB/ghc/commit/1bf5e5c152). Report
+[`06c5df8c9a`](https://github.com/TharkunAB/ghc/commit/06c5df8c9a). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `06c5df8c9a`: Body-export warnings, `ghc-experimental` move, Implementation Notes page, and Playground issue reporter
+
+- **Compiler (`1bf5e5c152..06c5df8c9a`):**
+  - Added default-on `-Wmissing-body-imports` (`GHC-52962`) warning when a
+    `-XDependentTypes` module uses the body of a function imported without
+    `(..)` (`-Werror=missing-body-imports` enforces the thesis import rule;
+    [`a34f8f4fda`](https://github.com/TharkunAB/ghc/commit/a34f8f4fda)).
+  - Added default-on `-Wexported-body-uses-withheld` (`GHC-52961`) warning when
+    an exported body or instance method calls a function whose body is withheld
+    ([`544e9d83af`](https://github.com/TharkunAB/ghc/commit/544e9d83af)).
+  - Blocked closed type-level evaluation of withheld functions via
+    `WithheldBodyId` in `.hi` interfaces so opaque exports stay stuck on both
+    open and closed calls
+    ([`d6fb06cb38`](https://github.com/TharkunAB/ghc/commit/d6fb06cb38)).
+  - Moved `GHC.Sigma`, `GHC.Sigma.Projection`, and `GHC.Exists` from `base` to
+    `ghc-experimental` and stopped compiling boot library modules with
+    `-XDependentTypes`
+    ([`141ca5e6da`](https://github.com/TharkunAB/ghc/commit/141ca5e6da),
+    [`8592955804`](https://github.com/TharkunAB/ghc/commit/8592955804)).
+  - Fixed issue #7: a Given about a call of a retained function variable
+    (`EQ ~ cmp x x`) now rewrites that call and `subst` over such calls no
+    longer panics
+    ([`4d6c64bead`](https://github.com/TharkunAB/ghc/commit/4d6c64bead),
+    [`4fc1b4dcf2`](https://github.com/TharkunAB/ghc/commit/4fc1b4dcf2)).
+  - Wrote closed-call `.gbc` byte code under `-fno-code -fwrite-interface`
+    ([`26e31082ed`](https://github.com/TharkunAB/ghc/commit/26e31082ed))
+    and skipped pattern-match checks during certification desugaring
+    ([`95905a2d3e`](https://github.com/TharkunAB/ghc/commit/95905a2d3e)).
+  - Renamed `docs/dependent-haskell/AMBIGUITIES.md` to
+    `docs/dependent-haskell/IMPLEMENTATION-NOTES.md` and recorded known
+    limitations L1 and L2
+    ([`06c5df8c9a`](https://github.com/TharkunAB/ghc/commit/06c5df8c9a)).
+- **`dependent-base` (`64ca5a8`):**
+  - Added `Data.Char.Dependent` (certified case mappings replacing the
+    removed `ghc-internal` tables), `Data.Ord.Dependent` (Peano `compareNat`
+    laws), and `Data.Type.Ord.Dependent.Axioms` (audited `CmpNat`/`CmpSymbol`
+    laws), and updated imports to `f (..)`.
+- **Site and Playground:**
+  - Added the live [Implementation Notes, Ambiguities, and Errata](/ambiguities/)
+    page with runnable WebAssembly GHCi demonstrations for Proposal #378 A1,
+    body-export rules B1-B5, and known limitations L1-L2.
+  - Added a **Report issue** button in the [Playground](/playground/) that
+    copies the current code, compiler/GHCi output, and exact Wasm GHC commit
+    hash (`tmp/ghc-rev.txt` / `PLFH_WASM_GHC_REV`) and opens a pre-filled issue
+    on `TharkunAB/ghc`.
+  - Updated all PLFH chapter, Overview, and Playground import lists to `f (..)`
+    for zero `-Wmissing-body-imports` warnings and added `-package ghc-experimental`
+    to the Wasm GHCi worker flags.
 
 ## `1bf5e5c152`: Proposal #378 erratum resolution, `f (..)` body exports, Pmc retained coverage, and compiler sweep
 
@@ -31,8 +80,9 @@ compiler bugs or regressions on the
     implicit `a` with a hint to write
     `forall {a}. foreach (n :: Nat). a -> Vec n a` (or bind `a` explicitly).
     An outermost visible `foreach ->` keeps implicit variables first and
-    specified, matching `forall ->`. See the full note on
-    [Dependent Haskell in GHC](/overview/#proposal-378-erratum).
+    specified, matching `forall ->`. See the full note and live WebAssembly
+    examples on [Design Ambiguities and Errata](/ambiguities/#erratum-378-foreach)
+    and [Dependent Haskell in GHC](/overview/#proposal-378-erratum).
 - **Breaking syntax & library change (`f (..)` function-body exports):**
   - Export lists in `-XDependentTypes` modules now follow Eisenberg's thesis
     §4.4.6: `f` exports only the name and type of `f`, while `f (..)` also

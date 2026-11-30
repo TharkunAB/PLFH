@@ -30,13 +30,14 @@ module PLFH.Part1.Naturals
   ) where
 
 import Data.Type.Equality ((:~:) (Refl))
-import Data.Nat.Dependent (Nat (..), plus, type (+))
+import Data.Nat.Dependent (Nat (..), plus (..), type (+))
 ```
 
-In a module with `-XDependentTypes` and an explicit export list, writing
-`times (..)` exports both the function `times` and its certified equations so
-importing chapters can reduce calls like `times 2 3` inside types; a plain
-export `times` exposes only the name and type (Eisenberg's thesis, §4.4.6).
+In a module with `-XDependentTypes` and an explicit export or import list,
+writing `times (..)` or `plus (..)` includes both the function and its
+certified equations so calls like `times 2 3` reduce inside types without
+triggering `-Wmissing-body-imports`; a plain export `times` exposes only the
+name and type (Eisenberg's thesis, §4.4.6).
 
 The night sky holds more stars than I can count, though fewer than five
 thousand are visible to the naked eye. The observable universe contains

@@ -148,13 +148,33 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
   grep -iE '^(HTTP/|content-type:|content-length:|access-control-allow-origin:|etag:)' <<<"$headers" | sed 's/^/  /'
 fi
 
-# 4. Update GitHub Actions repository variable.
+# 4. Update GitHub Actions repository variable(s).
 if [[ "$SET_GH_VAR" -eq 1 ]]; then
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] gh variable set \"$GH_VAR_NAME\" --body \"$PUBLIC_URL\" -R \"$GH_REPO\""
   else
     gh variable set "$GH_VAR_NAME" --body "$PUBLIC_URL" -R "$GH_REPO"
     echo "Updated $GH_REPO variable ${GH_VAR_NAME}=$PUBLIC_URL"
+  fi
+  if [[ "$LIQUID" -eq 0 && -n "$BUNDLE_DIR" ]]; then
+    GHC_REV=""
+    if [[ -f "$BUNDLE_DIR/ghc-rev.txt" ]]; then
+      GHC_REV=$(tr -d '[:space:]' < "$BUNDLE_DIR/ghc-rev.txt")
+    else
+      bundle_base=$(basename "$BUNDLE_DIR")
+      if [[ "$bundle_base" =~ ^plfh-browser-bundle-([0-9a-f]{7,40})$ ]]; then
+        rev_cand="${BASH_REMATCH[1]}"
+        GHC_REV=$(git -C /home/tritlo/Code/ghc rev-parse "$rev_cand" 2>/dev/null || printf '%s' "$rev_cand")
+      fi
+    fi
+    if [[ -n "$GHC_REV" ]]; then
+      if [[ "$DRY_RUN" -eq 1 ]]; then
+        echo "[dry-run] gh variable set \"PLFH_WASM_GHC_REV\" --body \"$GHC_REV\" -R \"$GH_REPO\""
+      else
+        gh variable set "PLFH_WASM_GHC_REV" --body "$GHC_REV" -R "$GH_REPO"
+        echo "Updated $GH_REPO variable PLFH_WASM_GHC_REV=$GHC_REV"
+      fi
+    fi
   fi
 fi
 

@@ -91,9 +91,9 @@ module PLFH.Part1.Lists
 
 import Prelude hiding (foldr)
 import Data.Kind (Type)
-import Data.List.Dependent (foldr, size)
+import Data.List.Dependent (foldr (..), size (..))
 import Data.List.Dependent.Properties (lengthReverse)
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Nat.Dependent.Properties (plusZero)
 import Data.Type.Equality ((:~:) (Refl), gcastWith, sym, trans)
 import Data.Type.Equality.Dependent (Matchability, rewrite)
@@ -104,7 +104,7 @@ import GHC.Types (List)
 import PLFH.Part1.Decidable (Dec (..), Not)
 import PLFH.Part1.Induction (cong, plusAssoc, timesAssoc, timesZeroR)
 import PLFH.Part1.Isomorphism (Iff (..), Iso (MkIso))
-import PLFH.Part1.Naturals (times)
+import PLFH.Part1.Naturals (times (..))
 ```
 
 ## Lists and Append (`++`)
@@ -625,7 +625,7 @@ Define `sumList = foldr plus Zero` and prove
 `times 2 (sumList (downFrom n)) :~: times n (monus n 1)` by induction on `n`.
 
 ```{.haskell .exercise data-verify="__plfh_c :: (foreach (n :: Nat) -> times 2 (sumList (downFrom n)) :~: times n (monus n 1)) -> Bool ;; __plfh_c f = case f 0 of Refl -> case f 1 of Refl -> case f 3 of Refl -> True ;; __plfh_use = __plfh_c sumDownFrom" data-verify-eval="__plfh_use" data-verify-hint="Define sumList structurally and prove sumDownFrom by induction on n."}
-import PLFH.Part1.Naturals (monus)
+import PLFH.Part1.Naturals (monus (..))
 
 sumList :: List Nat -> Nat
 sumList []       = Zero
@@ -638,7 +638,7 @@ sumDownFrom = _
 
 ```{.haskell .solution}
 import PLFH.Part1.Induction (plusComm, timesSuccR)
-import PLFH.Part1.Naturals (monus)
+import PLFH.Part1.Naturals (monus (..))
 
 sumList :: List Nat -> Nat
 sumList []       = Zero

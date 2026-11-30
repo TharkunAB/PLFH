@@ -78,8 +78,8 @@ import PLFH.Part2.Lambda
   , Term (..)
   , Ty (..)
   , Value (..)
-  , eqId
-  , substTerm
+  , eqId (..)
+  , substTerm (..)
   )
 ```
 

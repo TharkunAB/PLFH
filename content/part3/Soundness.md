@@ -82,15 +82,15 @@ import PLFH.Part2.Untyped
   , FinW (..)
   , TermW (..)
   , UTerm (..)
-  , extU
-  , extsU
+  , extU (..)
+  , extsU (..)
   , mkFinW
   , mkTermW
-  , renameU
-  , shiftFin
-  , singleSubstU
-  , substSingleU
-  , substU
+  , renameU (..)
+  , shiftFin (..)
+  , singleSubstU (..)
+  , substSingleU (..)
+  , substU (..)
   )
 import PLFH.Part3.Compositional (lamInversion)
 import PLFH.Part3.Denotational

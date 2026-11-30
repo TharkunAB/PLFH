@@ -14,15 +14,18 @@ export class PlfhGhciClient {
   fromCache = false;
   liquidLoaded = false;
   liquidFromCache = false;
+  ghcRev = null;
 
   constructor({
     workerUrl = new URL("./plfh-ghci-worker.mjs", import.meta.url).href,
     rootfsUrl = new URL("./rootfs.tar.gz", import.meta.url).href,
     liquidRootfsUrl = null,
+    ghcRev = null,
   } = {}) {
     this.#workerUrl = workerUrl;
     this.#rootfsUrl = rootfsUrl;
     this.#liquidRootfsUrl = liquidRootfsUrl;
+    this.ghcRev = ghcRev || null;
   }
 
   get rootfsUrl() {
@@ -52,6 +55,7 @@ export class PlfhGhciClient {
         if (msg.type === "ready") {
           this.booted = true;
           this.fromCache = Boolean(msg.fromCache);
+          if (msg.ghcRev) this.ghcRev = msg.ghcRev;
         } else if (msg.type === "liquid-ready") {
           this.liquidLoaded = true;
           this.liquidFromCache = Boolean(msg.fromCache);
@@ -1861,7 +1865,7 @@ const PLAYGROUND_PRESETS = [
     code: `{-# LANGUAGE DependentTypes #-}
 module Playground where
 
-import Data.Nat.Dependent (Nat (..), natToInt, plus, type (+))
+import Data.Nat.Dependent (Nat (..), natToInt, plus (..), type (+))
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong, trans)
 
 twoPlusThree :: (2 + 3 :: Nat) :~: 5
@@ -2024,7 +2028,7 @@ demo =
     code: `{-# LANGUAGE DependentTypes #-}
 module Playground where
 
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 
 -- Interactive Agda-mode proof in 3 clicks (powered by Dependent.Plugin.ProofSearch):
@@ -2046,7 +2050,7 @@ module Playground where
 
 import Prelude hiding ((.))
 import Data.Function.Dependent ((.))
-import Data.Nat.Dependent (Nat (..), natToInt, plus)
+import Data.Nat.Dependent (Nat (..), natToInt, plus (..))
 import Data.Nat.Dependent.Properties (plusZero)
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 import Data.Vec.Dependent (Vec (..), toListVec)
@@ -2078,8 +2082,8 @@ composeDemo = map natToInt (toListVec (zerosPlus1 2))
 {-# OPTIONS_GHC -fno-enable-rewrite-rules #-}
 module Playground where
 
-import Data.List.Dependent (size)
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.List.Dependent (size (..))
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 import GHC.Types (List)
 
@@ -2101,7 +2105,7 @@ lengthMap f (_ : xs) = cong Succ (lengthMap f xs)
     code: `{-# LANGUAGE DependentTypes, UndecidableInstances #-}
 module Playground where
 
-import Data.Nat.Dependent (Nat (..), natToInt, plus)
+import Data.Nat.Dependent (Nat (..), natToInt, plus (..))
 import Data.Sigma.Dependent (Sigma (Pair))
 import Data.Type.Equality ((:~:) (Refl))
 
@@ -2378,7 +2382,7 @@ effDemo = runStack [EEnv, ECount, ELog] "prod"
     code: `{-# LANGUAGE DependentTypes, ListTuplePuns #-}
 module Playground where
 
-import Data.Nat.Dependent (Nat (..), mul)
+import Data.Nat.Dependent (Nat (..), mul (..))
 import Data.Nat.Dependent.Properties (mulComm)
 import Data.Type.Equality.Dependent (rewrite)
 import Data.Vec.Dependent (Vec (..), appendVec, foldrVec, mapVec, toListVec, zipWithVec)
@@ -2497,7 +2501,7 @@ codecDemo =
     code: `{-# LANGUAGE DependentTypes, ListTuplePuns #-}
 module Playground where
 
-import Data.Nat.Dependent (Nat (..), minus, plus)
+import Data.Nat.Dependent (Nat (..), minus (..), plus (..))
 import Data.Nat.Dependent.Properties (minusDiag, plusComm)
 import Data.Type.Equality.Dependent (rewrite)
 
@@ -2647,7 +2651,7 @@ evalTwoPlusTwo =
 {-# OPTIONS_GHC -fno-enable-rewrite-rules -fplugin=Dependent.Plugin.ObsEq -fplugin-opt=Dependent.Plugin.ObsEq:tests=30 #-}
 module Playground where
 
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Vec.Dependent (Vec (..), toListVec)
 import Dependent.ObsEq
@@ -2882,7 +2886,7 @@ sampleVecComm =
     code: `{-# LANGUAGE DependentTypes #-}
 module Playground where
 
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality ((:~:) (Refl))
 
 -- GHC rejects this false proof with [GHC-83865] (4 /= 5):
@@ -2925,6 +2929,138 @@ twoPlusTwoIsNotFive r = case r of {}
 `,
   },
 ];
+
+const GHC_ISSUE_NEW_URL = "https://github.com/TharkunAB/ghc/issues/new";
+const MAX_GH_ISSUE_URL_LEN = 7200;
+
+function markdownFenceFor(text) {
+  let maxRun = 2;
+  const matches = String(text || "").match(/`+/g);
+  if (matches) {
+    for (const m of matches) {
+      if (m.length > maxRun) maxRun = m.length;
+    }
+  }
+  return "`".repeat(maxRun + 1);
+}
+
+function copyTextToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => copyTextFallback(text));
+  }
+  return Promise.resolve(copyTextFallback(text));
+}
+
+function copyTextFallback(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  } catch {
+    // Ignore clipboard failure in restricted contexts.
+  }
+}
+
+function buildGhcIssueReport({
+  code,
+  outputText,
+  statusText,
+  ghcRev,
+  rootfsUrl,
+  pageUrl,
+  presetLabel,
+  flags,
+}) {
+  const cleanCode = String(code || "").replace(/\s+$/, "");
+  const cleanOut = String(outputText || "").trim();
+  const rev = ghcRev ? String(ghcRev).trim() : "";
+  const rootfsName = rootfsUrl
+    ? String(rootfsUrl).split("?")[0].split("/").pop() || rootfsUrl
+    : "unknown";
+
+  // Build a concise default title from the diagnostic or panic if present.
+  let title = presetLabel
+    ? `Playground issue (${presetLabel})`
+    : "Dependent Haskell Playground issue";
+  const panicMatch = cleanOut.match(/(?:panic!|the 'impossible' happened)[^\n]*/i);
+  const codeMatch = cleanOut.match(/\[(GHC-\d+)\]/);
+  if (panicMatch) {
+    title = `Wasm GHC panic: ${panicMatch[0].trim()}`;
+  } else if (codeMatch) {
+    const firstMsgLine = cleanOut
+      .split("\n")
+      .map((l) => l.trim())
+      .find((l) => l && !l.startsWith("/tmp/") && !l.startsWith("|") && !/^\d+\s*\|/.test(l));
+    title = firstMsgLine
+      ? `${codeMatch[1]}: ${firstMsgLine.replace(/^•\s*/, "")}`
+      : `Unexpected ${codeMatch[1]} in Playground`;
+  }
+  if (title.length > 90) title = `${title.slice(0, 87)}...`;
+
+  const revLine = rev
+    ? `\`${rev}\` (https://github.com/TharkunAB/ghc/commit/${rev})`
+    : "unknown";
+  const metaLines = [
+    `- **GHC commit (\`current\`):** ${revLine}`,
+    `- **Wasm rootfs:** \`${rootfsName}\``,
+    `- **Playground URL:** ${pageUrl}`,
+    ...(flags ? [`- **Flags:** \`${flags}\``] : []),
+    ...(statusText ? [`- **Status:** ${statusText}`] : []),
+  ];
+
+  const formatBody = (c, o, truncatedNote = "") => {
+    const cFence = markdownFenceFor(c);
+    const oFence = markdownFenceFor(o);
+    return [
+      "### Compiler / Wasm build",
+      ...metaLines,
+      "",
+      "### Code",
+      `${cFence}haskell`,
+      c || "-- (empty)",
+      cFence,
+      "",
+      "### Error / output",
+      oFence,
+      o || "(not run yet)",
+      oFence,
+      ...(truncatedNote ? ["", truncatedNote] : []),
+      "",
+      "### Expected behavior",
+      "<!-- Describe what you expected GHC to do instead. -->",
+    ].join("\n");
+  };
+
+  const markdown = formatBody(cleanCode, cleanOut);
+  const makeUrl = (bodyStr) =>
+    `${GHC_ISSUE_NEW_URL}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(bodyStr)}`;
+
+  let url = makeUrl(markdown);
+  if (url.length > MAX_GH_ISSUE_URL_LEN) {
+    const truncNote =
+      "*(Code or output was truncated to fit GitHub's URL limit; the full report has been copied to your clipboard -- paste it here.)*";
+    let cLim = Math.min(cleanCode.length, 1800);
+    let oLim = Math.min(cleanOut.length, 1400);
+    for (let i = 0; i < 6; i++) {
+      const cShort =
+        cleanCode.length > cLim ? `${cleanCode.slice(0, cLim)}\n-- ... (truncated)` : cleanCode;
+      const oShort =
+        cleanOut.length > oLim ? `${cleanOut.slice(0, oLim)}\n... (truncated)` : cleanOut;
+      url = makeUrl(formatBody(cShort, oShort, truncNote));
+      if (url.length <= MAX_GH_ISSUE_URL_LEN) break;
+      cLim = Math.floor(cLim * 0.65);
+      oLim = Math.floor(oLim * 0.65);
+    }
+  }
+
+  return { title, markdown, url };
+}
 
 function mountStandalonePlayground(mountEl, client, uiState) {
   mountEl.innerHTML = "";
@@ -3016,7 +3152,16 @@ function mountStandalonePlayground(mountEl, client, uiState) {
   statusSpan.className = "plfh-wasm-status";
   statusSpan.textContent = "Loads Dependent GHCi (Wasm) on first run";
 
-  toolbar.append(checkBtn, resetBtn, refineLabel, proofLabel, statusSpan);
+  const reportBtn = document.createElement("a");
+  reportBtn.className = "plfh-wasm-btn plfh-wasm-report";
+  reportBtn.href = GHC_ISSUE_NEW_URL;
+  reportBtn.target = "_blank";
+  reportBtn.rel = "noopener noreferrer";
+  reportBtn.textContent = "Report issue";
+  reportBtn.title =
+    "Copy the current code, compiler output, and Wasm GHC commit hash, and open a pre-filled issue on TharkunAB/ghc";
+
+  toolbar.append(checkBtn, resetBtn, reportBtn, refineLabel, proofLabel, statusSpan);
 
   const holePanel = document.createElement("div");
   holePanel.className = "plfh-hole-panel";
@@ -3025,6 +3170,37 @@ function mountStandalonePlayground(mountEl, client, uiState) {
   const output = document.createElement("pre");
   output.className = "plfh-wasm-output";
   output.hidden = true;
+
+  let reportFeedbackTimer = null;
+  const buildCurrentIssue = () =>
+    buildGhcIssueReport({
+      code: editor.value,
+      outputText: output.hidden ? "" : output.textContent,
+      statusText: output.hidden ? "" : statusSpan.textContent,
+      ghcRev: client.ghcRev,
+      rootfsUrl: client.rootfsUrl,
+      pageUrl: window.location.href,
+      presetLabel: activePreset?.label || null,
+      flags: refinementExtraGhcArgs(uiState),
+    });
+
+  const syncReportHref = () => {
+    const report = buildCurrentIssue();
+    reportBtn.href = report.url;
+    return report;
+  };
+  reportBtn.addEventListener("mouseenter", syncReportHref);
+  reportBtn.addEventListener("focus", syncReportHref);
+  reportBtn.addEventListener("click", () => {
+    const report = syncReportHref();
+    copyTextToClipboard(report.markdown);
+    reportBtn.textContent = "Copied & opening...";
+    if (reportFeedbackTimer) clearTimeout(reportFeedbackTimer);
+    reportFeedbackTimer = setTimeout(() => {
+      reportBtn.textContent = "Report issue";
+      reportFeedbackTimer = null;
+    }, 2500);
+  });
 
   const replRow = document.createElement("form");
   replRow.className = "plfh-wasm-repl";
@@ -3347,10 +3523,11 @@ export function enhancePlfhPage({
   workerUrl,
   rootfsUrl,
   liquidRootfsUrl = null,
+  ghcRev = document.body?.dataset?.plfhGhcRev || null,
   chapterModule = document.body?.dataset?.plfhModule || null,
   selector = "div.sourceCode pre.sourceCode.haskell, pre.plfh-interactive",
 } = {}) {
-  const client = new PlfhGhciClient({ workerUrl, rootfsUrl, liquidRootfsUrl });
+  const client = new PlfhGhciClient({ workerUrl, rootfsUrl, liquidRootfsUrl, ghcRev });
   const blocks = [...document.querySelectorAll(selector)];
   const chapterCtx = scrapeChapterContext(blocks);
 

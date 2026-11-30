@@ -137,11 +137,18 @@ implies `GADTs`, `DataKinds`, `PolyKinds`, `TypeOperators`, `RankNTypes`,
 `StandaloneKindSignatures`, `EmptyCase`, `Modifiers`, `RequiredTypeArguments`,
 `ExplicitNamespaces`, and `NoListTuplePuns` (so `[]` and `:` work in types
 without leading ticks; modules that write `(a, b)` or `[a]` in types add
-`ListTuplePuns` after `DependentTypes`). When a `-XDependentTypes` module has
-an explicit export list, an item `f` exports only the name and type of `f`,
-while `f (..)` also exports its certified equations for type-level reduction in
-importers (Eisenberg's thesis, §4.4.6; modules without an export list export
-all certified bodies).
+`ListTuplePuns` after `DependentTypes`). When a `-XDependentTypes` module has an explicit export list, an item `f`
+exports only the name and type of `f`, while `f (..)` also exports its
+certified equations for type-level reduction in importers (Eisenberg's thesis,
+§4.4.6; modules without an export list export all certified bodies). Importers
+write `import M (f (..))` when using `f`'s body in types; importing `f` without
+`(..)` warns with `-Wmissing-body-imports` (`GHC-52962`, on by default), and
+exporting `f (..)` when `f` calls a withheld function warns with
+`-Wexported-body-uses-withheld` (`GHC-52961`, on by default). `GHC.Sigma` and
+`GHC.Exists` live in `ghc-experimental` (exposed by default in `ghc`; Cabal
+packages using dependent-sum or existential syntax list `ghc-experimental` in
+`build-depends`). See [Implementation Notes, Ambiguities, and Errata](/ambiguities/)
+for details and live examples.
 
 Useful optional flags:
 

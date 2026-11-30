@@ -44,8 +44,8 @@ import PLFH.Part2.Lambda
   , Term (..)
   , Ty (..)
   , Value (..)
-  , eqId
-  , substTerm
+  , eqId (..)
+  , substTerm (..)
   )
 
 {-# LINE 97 "content/part2/Properties.md" #-}

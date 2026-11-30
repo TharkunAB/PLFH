@@ -64,7 +64,7 @@ import Data.Kind (Type)
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Void (Void, absurd)
 import GHC.Sigma (Sigma (Pair))
-import Data.Nat.Dependent (Nat (..), minus, plus)
+import Data.Nat.Dependent (Nat (..), minus (..), plus (..))
 import PLFH.Part1.Induction (cong)
 import PLFH.Part1.Isomorphism (Iff (..))
 import PLFH.Part1.Naturals (Bin (..))
@@ -378,7 +378,7 @@ Using `LE n m`, define a guarded subtraction function
 that subtracts `n` from `m` only when given evidence that `n ≤ m`, with an
 absurd `case p of {}` in the impossible `Zero` / `Succ` branch.
 
-```{.haskell .exercise data-verify-flags="-fno-enable-rewrite-rules -fplugin=Dependent.Plugin.ObsEq -fplugin-opt=Dependent.Plugin.ObsEq:tests=30" data-verify-imports="import Dependent.ObsEq (ObsConfig, checkObsEq, setMaxSize, setTests, totalObsConfig) ;; import PLFH.Part1.Naturals (monus)" data-verify="__plfh_cfg :: ObsConfig ;; __plfh_cfg = setMaxSize 8 (setTests 30 totalObsConfig) ;; __plfh_run :: Nat -> Nat -> Nat ;; __plfh_run m n = case decLeNat n m of { Yes p -> guardedMinus m n p; No _ -> Zero } ;; __plfh_ref :: Nat -> Nat -> Nat ;; __plfh_ref m n = case decLeNat n m of { Yes _ -> monus m n; No _ -> Zero } ;; __plfh_check :: foreach (m n :: Nat) -> __plfh_run m n :~: __plfh_ref m n ;; __plfh_check _ _ = checkObsEq __plfh_cfg" data-verify-hint="Define guardedMinus :: foreach (m :: Nat) -> foreach (n :: Nat) -> LE n m -> Nat matching monus m n (checked with ObsEq)."}
+```{.haskell .exercise data-verify-flags="-fno-enable-rewrite-rules -fplugin=Dependent.Plugin.ObsEq -fplugin-opt=Dependent.Plugin.ObsEq:tests=30" data-verify-imports="import Dependent.ObsEq (ObsConfig, checkObsEq, setMaxSize, setTests, totalObsConfig) ;; import PLFH.Part1.Naturals (monus (..))" data-verify="__plfh_cfg :: ObsConfig ;; __plfh_cfg = setMaxSize 8 (setTests 30 totalObsConfig) ;; __plfh_run :: Nat -> Nat -> Nat ;; __plfh_run m n = case decLeNat n m of { Yes p -> guardedMinus m n p; No _ -> Zero } ;; __plfh_ref :: Nat -> Nat -> Nat ;; __plfh_ref m n = case decLeNat n m of { Yes _ -> monus m n; No _ -> Zero } ;; __plfh_check :: foreach (m n :: Nat) -> __plfh_run m n :~: __plfh_ref m n ;; __plfh_check _ _ = checkObsEq __plfh_cfg" data-verify-hint="Define guardedMinus :: foreach (m :: Nat) -> foreach (n :: Nat) -> LE n m -> Nat matching monus m n (checked with ObsEq)."}
 guardedMinus :: foreach (m :: Nat) -> foreach (n :: Nat) -> LE n m -> Nat
 guardedMinus = _
 ```

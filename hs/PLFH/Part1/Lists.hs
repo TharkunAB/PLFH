@@ -62,9 +62,9 @@ module PLFH.Part1.Lists
 
 import Prelude hiding (foldr)
 import Data.Kind (Type)
-import Data.List.Dependent (foldr, size)
+import Data.List.Dependent (foldr (..), size (..))
 import Data.List.Dependent.Properties (lengthReverse)
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Nat.Dependent.Properties (plusZero)
 import Data.Type.Equality ((:~:) (Refl), gcastWith, sym, trans)
 import Data.Type.Equality.Dependent (Matchability, rewrite)
@@ -75,7 +75,7 @@ import GHC.Types (List)
 import PLFH.Part1.Decidable (Dec (..), Not)
 import PLFH.Part1.Induction (cong, plusAssoc, timesAssoc, timesZeroR)
 import PLFH.Part1.Isomorphism (Iff (..), Iso (MkIso))
-import PLFH.Part1.Naturals (times)
+import PLFH.Part1.Naturals (times (..))
 
 {-# LINE 133 "content/part1/Lists.md" #-}
 -- | Associativity of Prelude list append: (xs ++ ys) ++ zs = xs ++ (ys ++ zs).

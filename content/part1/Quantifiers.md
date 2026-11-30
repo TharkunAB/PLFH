@@ -82,7 +82,7 @@ module PLFH.Part1.Quantifiers
 
 import Data.Exists.Dependent (data Pack, mapExists, withExists)
 import Data.Kind (Type)
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Nat.Dependent.Properties (plusSucc)
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Type.Equality.Dependent (rewrite)

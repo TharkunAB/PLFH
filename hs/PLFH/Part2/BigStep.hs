@@ -43,7 +43,7 @@ import PLFH.Part2.Substitution
   ( HasTerm (..)
   , SubW
   , Subst
-  , consSubst
+  , consSubst (..)
   , consW
   , evalSubst
   , extsSingleBeta
@@ -65,7 +65,7 @@ import PLFH.Part2.Untyped
   , bsTrans
   , extsU
   , mkTermW
-  , substU
+  , substU (..)
   )
 
 {-# LINE 115 "content/part2/BigStep.md" #-}

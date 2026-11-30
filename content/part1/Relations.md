@@ -75,13 +75,13 @@ module PLFH.Part1.Relations
   , toFromCan
   ) where
 
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Nat.Dependent.Properties (plusSucc, plusZero)
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Type.Equality.Dependent (rewrite)
 import Data.Void (Void)
 import PLFH.Part1.Induction (cong, timesComm)
-import PLFH.Part1.Naturals (Bin (..), fromBin, inc, times, toBin)
+import PLFH.Part1.Naturals (Bin (..), fromBin (..), inc (..), times (..), toBin (..))
 ```
 
 ## Defining relations

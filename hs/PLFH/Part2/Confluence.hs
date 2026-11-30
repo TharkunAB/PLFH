@@ -84,14 +84,14 @@ import PLFH.Part2.Untyped
   , bsLam
   , bsTrans
   , extU
-  , extsU
+  , extsU (..)
   , mkFinW
   , mkTermW
-  , renameU
+  , renameU (..)
   , shiftFin
-  , singleSubstU
-  , substSingleU
-  , substU
+  , singleSubstU (..)
+  , substSingleU (..)
+  , substU (..)
   )
 
 {-# LINE 205 "content/part2/Confluence.md" #-}

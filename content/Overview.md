@@ -17,6 +17,7 @@ with existing Haskell code.
   <a class="hero-btn hero-btn--primary" href="/playground/">Open Playground</a>
   <a class="hero-btn" href="/">Read the Book (25 Chapters)</a>
   <a class="hero-btn" href="/changelog/">Fixes Since Launch</a>
+  <a class="hero-btn" href="/ambiguities/">Ambiguities &amp; Errata</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/ghc/tree/dependent-haskell">GHC Fork</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/dependent-proof-search">ProofSearch</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/dependent-obs-eq">ObsEq</a>
@@ -533,7 +534,7 @@ bespoke `ghc-typelits` solver plugin. Evaluate `netDemo` at the `ghci>` prompt.
 {-# LANGUAGE DependentTypes, ListTuplePuns #-}
 module TypedNet where
 
-import Data.Nat.Dependent (Nat (..), mul)
+import Data.Nat.Dependent (Nat (..), mul (..))
 import Data.Nat.Dependent.Properties (mulComm)
 import Data.Type.Equality.Dependent (rewrite)
 import Data.Vec.Dependent (Vec (..), appendVec, foldrVec, mapVec, toListVec, zipWithVec)
@@ -690,7 +691,7 @@ prompt.
 {-# LANGUAGE DependentTypes, ListTuplePuns #-}
 module UnitsOfMeasure where
 
-import Data.Nat.Dependent (Nat (..), minus, plus)
+import Data.Nat.Dependent (Nat (..), minus (..), plus (..))
 import Data.Nat.Dependent.Properties (minusDiag, plusComm)
 import Data.Type.Equality.Dependent (rewrite)
 
@@ -829,7 +830,7 @@ separate `type family` or singleton copy.
 {-# LANGUAGE DependentTypes #-}
 module Peano where
 
-import Data.Nat.Dependent (Nat (..), natToInt, plus, type (+))
+import Data.Nat.Dependent (Nat (..), natToInt, plus (..), type (+))
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 
 -- Decimal numerals and (+) reduce directly at the type level:
@@ -873,7 +874,7 @@ type `Vec a (first p)`.
 {-# LANGUAGE DependentTypes, ListTuplePuns, OverloadedRecordDot, UndecidableInstances #-}
 module DependentPairs where
 
-import Data.Nat.Dependent (Nat (..), natToInt, plus)
+import Data.Nat.Dependent (Nat (..), natToInt, plus (..))
 import Data.Sigma.Dependent (Sigma (Pair), first)
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Vec.Dependent (SomeVec, Vec (..), toListVec)
@@ -1044,8 +1045,8 @@ ticks.
 {-# OPTIONS_GHC -fno-enable-rewrite-rules #-}
 module ListLaws where
 
-import Data.List.Dependent (size)
-import Data.Nat.Dependent (Nat (..), natToInt, plus)
+import Data.List.Dependent (size (..))
+import Data.Nat.Dependent (Nat (..), natToInt, plus (..))
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 import GHC.Types (List)
 
@@ -1156,7 +1157,7 @@ type-level lambdas directly, `Prelude.map (plus 1)` promotes without a
 module FormValidation where
 
 import Data.Kind (Type)
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 import GHC.Matchability (M, U)
 import GHC.Types (List)
@@ -1316,7 +1317,7 @@ module DepCompose where
 
 import Prelude hiding ((.))
 import Data.Function.Dependent ((.))
-import Data.Nat.Dependent (Nat (..), natToInt, plus)
+import Data.Nat.Dependent (Nat (..), natToInt, plus (..))
 import Data.Nat.Dependent.Properties (plusZero)
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 import Data.Vec.Dependent (Vec (..), toListVec)
@@ -1438,7 +1439,7 @@ suggests splitting on `m` to unblock `plus`, and uses
 {-# LANGUAGE DependentTypes #-}
 module TypedHoles where
 
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 
 -- Solve in 3 clicks:
@@ -1482,7 +1483,7 @@ shrunk counterexample (`m = Zero, n = Zero`).
 {-# OPTIONS_GHC -fno-enable-rewrite-rules -fplugin=Dependent.Plugin.ObsEq -fplugin-opt=Dependent.Plugin.ObsEq:tests=30 #-}
 module ObsEqDemo where
 
-import Data.Nat.Dependent (Nat (..), plus)
+import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Vec.Dependent (Vec (..), toListVec)
 import Dependent.ObsEq
@@ -1863,7 +1864,9 @@ invisible `forall .`: it quantifies no variables implicitly and rejects the
 §4.8 signature with a hint to write `forall {a}. foreach (n :: Nat). a -> Vec n a`
 (or bind `a` explicitly with `forall a.`). An outermost visible `foreach ->`
 keeps implicit variables first and specified, matching stock GHC for
-`forall ->`. The §4.8 example is an erratum in the proposal.
+`forall ->`. The §4.8 example is an erratum in the proposal. Try the live
+failing and fixed examples, along with function-body export design ambiguities
+(B1-B5), on the [Design Ambiguities and Errata](/ambiguities/) page.
 
 ### Foundational literature
 

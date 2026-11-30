@@ -154,14 +154,14 @@ import PLFH.Part2.Untyped
   , bsLam
   , bsTrans
   , extU
-  , extsU
+  , extsU (..)
   , mkFinW
   , mkTermW
-  , renameU
+  , renameU (..)
   , shiftFin
-  , singleSubstU
-  , substSingleU
-  , substU
+  , singleSubstU (..)
+  , substSingleU (..)
+  , substU (..)
   )
 ```
 

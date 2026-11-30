@@ -22,5 +22,6 @@ window.plfhClient = enhancePlfhPage({
   workerUrl,
   rootfsUrl,
   liquidRootfsUrl,
+  ghcRev: ds.plfhGhcRev || null,
   chapterModule: ds.plfhModule || null,
 });

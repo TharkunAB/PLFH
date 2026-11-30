@@ -52,6 +52,7 @@ jobs:
           PLFH_BASEURL: ""
           PLFH_WASM_ROOTFS_URL: ${{ vars.PLFH_WASM_ROOTFS_URL }}
           PLFH_WASM_LIQUID_ROOTFS_URL: ${{ vars.PLFH_WASM_LIQUID_ROOTFS_URL }}
+          PLFH_WASM_GHC_REV: ${{ vars.PLFH_WASM_GHC_REV }}
           PLFH_EMIT_CASE_REDIRECTS: "1"
         run: |
           cabal run plfh-site -- rebuild
