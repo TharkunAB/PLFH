@@ -1,7 +1,7 @@
 -- Generated from content/part1/Lists.md by scripts/extract_and_sync.hs
 -- Do not edit directly; edit the literate Markdown chapter instead.
 
-{-# LANGUAGE AllowAmbiguousTypes, DependentTypes #-}
+{-# LANGUAGE AllowAmbiguousTypes, DependentTypes, NoListTuplePuns #-}
 {-# OPTIONS_GHC -fno-enable-rewrite-rules #-}
 {-# LINE 36 "content/part1/Lists.md" #-}
 module PLFH.Part1.Lists

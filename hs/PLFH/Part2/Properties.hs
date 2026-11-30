@@ -183,15 +183,7 @@ substTyping y term replacement typed = case term of
         Same Refl Refl -> TMuT (dropTyping tt)
         Different neq Refl -> TMuT (substTyping y t replacement (swapTyping (\Refl -> neq Refl) tt))
 
-{-# LINE 309 "content/part2/Properties.md" #-}
--- | Shape witness recording that a term is a lambda abstraction.
-data IsLam (m :: Term) where
-    IsLam :: IsLam (Lam x body)
-
--- | Shape witness recording that a term is a successor.
-data IsSuc (m :: Term) where
-    IsSuc :: IsSuc (TSuc v)
-
+{-# LINE 308 "content/part2/Properties.md" #-}
 -- | Preservation theorem: a step preserves the type of a closed term.
 preserve :: foreach (m :: Term) -> HasType CEmpty m a -> Step m n -> HasType CEmpty n a
 preserve source typed step = case source of
@@ -202,17 +194,8 @@ preserve source typed step = case source of
       TApp tl tr -> case step of
         XiApp1 sl -> TApp (preserve l tl sl) tr
         XiApp2 _ sr -> TApp tl (preserve r tr sr)
-        BetaLam @_ @binder @bodyIndex _ ->
-          let shape :: IsLam l
-              shape = IsLam @binder @bodyIndex
-          in case l of
-            Lam x body -> substLam x body tr tl
-            Var _ -> case shape of {}
-            App _ _ -> case shape of {}
-            TZero -> case shape of {}
-            TSuc _ -> case shape of {}
-            TCase _ _ _ _ -> case shape of {}
-            TMu _ _ -> case shape of {}
+        BetaLam _ -> case l of
+          Lam x body -> substLam x body tr tl
     TSuc m -> case typed of
       TSucT tm -> case step of
         XiSuc sm -> TSucT (preserve m tm sm)
@@ -220,17 +203,8 @@ preserve source typed step = case source of
       TCaseT tl tz tn -> case step of
         XiCase sl -> TCaseT (preserve l tl sl) tz tn
         BetaZero -> tz
-        BetaSuc @value _ ->
-          let shape :: IsSuc l
-              shape = IsSuc @value
-          in case l of
-            TSuc v -> substSuc v x n tl tn
-            Var _ -> case shape of {}
-            Lam _ _ -> case shape of {}
-            App _ _ -> case shape of {}
-            TZero -> case shape of {}
-            TCase _ _ _ _ -> case shape of {}
-            TMu _ _ -> case shape of {}
+        BetaSuc _ -> case l of
+          TSuc v -> substSuc v x n tl tn
     TMu x m -> case typed of
       TMuT tm -> case step of
         BetaMu -> substTyping x m typed tm
@@ -247,7 +221,7 @@ substSuc :: foreach (v :: Term) -> foreach (x :: Id) -> foreach (body :: Term)
          -> HasType CEmpty (substTerm body x v) a
 substSuc _ x body (TSucT tv) tn = substTyping x body tv tn
 
-{-# LINE 382 "content/part2/Properties.md" #-}
+{-# LINE 355 "content/part2/Properties.md" #-}
 -- | Values do not reduce (`V-¬—→`).
 valueCannotStep :: Value m -> Not (Step m n)
 valueCannotStep VLam     s         = case s of {}
@@ -275,7 +249,7 @@ stepDeterm (BetaSuc v)  (XiCase s2)  = absurd (valueCannotStep (VSuc v) s2)
 stepDeterm (BetaSuc _)  (BetaSuc _)  = Refl
 stepDeterm BetaMu       BetaMu       = Refl
 
-{-# LINE 425 "content/part2/Properties.md" #-}
+{-# LINE 398 "content/part2/Properties.md" #-}
 -- | Retained runtime witness for a promoted `Term`.
 data TermW (t :: Term) where
   MkTermW :: foreach (t :: Term) -> TermW t
@@ -291,17 +265,8 @@ stepTarget source step = case source of
       MkTermW l' -> MkTermW (App l' r)
     XiApp2 _ sr -> case stepTarget r sr of
       MkTermW r' -> MkTermW (App l r')
-    BetaLam @_ @binder @bodyIndex _ ->
-      let shape :: IsLam l
-          shape = IsLam @binder @bodyIndex
-      in case l of
-        Lam x body    -> MkTermW (substTerm body x r)
-        Var _         -> case shape of {}
-        App _ _       -> case shape of {}
-        TZero         -> case shape of {}
-        TSuc _        -> case shape of {}
-        TCase _ _ _ _ -> case shape of {}
-        TMu _ _       -> case shape of {}
+    BetaLam _ -> case l of
+      Lam x body -> MkTermW (substTerm body x r)
   TSuc m -> case step of
     XiSuc sm -> case stepTarget m sm of
       MkTermW m' -> MkTermW (TSuc m')
@@ -309,17 +274,8 @@ stepTarget source step = case source of
     XiCase sl -> case stepTarget l sl of
       MkTermW l' -> MkTermW (TCase l' z x n)
     BetaZero -> MkTermW z
-    BetaSuc @value _ ->
-      let shape :: IsSuc l
-          shape = IsSuc @value
-      in case l of
-        TSuc v        -> MkTermW (substTerm n x v)
-        Var _         -> case shape of {}
-        Lam _ _       -> case shape of {}
-        App _ _       -> case shape of {}
-        TZero         -> case shape of {}
-        TCase _ _ _ _ -> case shape of {}
-        TMu _ _       -> case shape of {}
+    BetaSuc _ -> case l of
+      TSuc v -> MkTermW (substTerm n x v)
   TMu x m -> case step of
     BetaMu -> MkTermW (substTerm m x (TMu x m))
 
@@ -345,7 +301,7 @@ eval (Succ g) (MkTermW m) tm = case progress tm of
       Done ss v   -> Done (StepsCons s ss) v
       OutOfGas ss -> OutOfGas (StepsCons s ss)
 
-{-# LINE 507 "content/part2/Properties.md" #-}
+{-# LINE 462 "content/part2/Properties.md" #-}
 -- | A term is in normal form if no reduction step leaves it (`Normal`).
 type Normal (m :: Term) = forall (n :: Term). Step m n -> Void
 

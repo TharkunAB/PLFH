@@ -289,7 +289,7 @@ and `-}` is considered a *comment*, with one special kind of comment called
 a *pragma*, enclosed between `{-#` and `#-}`. At the top of each chapter we
 use the single umbrella `LANGUAGE` pragma `{-# LANGUAGE DependentTypes #-}`,
 which enables Dependent Haskell together with `GADTs`, `DataKinds`,
-`TypeOperators`, and `NoListTuplePuns`.
+`TypeOperators`, and `RequiredTypeArguments`.
 
 In PLFA, a `{-# BUILTIN NATURAL ℕ #-}` pragma enables typing `0`, `1`, `2`,
 ... as shorthand for `zero`, `suc zero`, `suc (suc zero)`, and so on. In

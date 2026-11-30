@@ -9,9 +9,54 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`06c5df8c9a`](https://github.com/TharkunAB/ghc/commit/06c5df8c9a). Report
+[`802864c67f`](https://github.com/TharkunAB/ghc/commit/802864c67f). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `802864c67f`: Constructor telescopes (`#6`), `TERMINATING` pragma, opt-in `NoListTuplePuns`, and GADT case Givens
+
+- **Compiler (`06c5df8c9a..802864c67f`):**
+  - **Breaking extension change ([E1](/ambiguities/#e1)):** `-XDependentTypes`
+    no longer implies `-XNoListTuplePuns`, so ordinary Haskell syntax such as
+    `main :: IO ()`, `[a]`, and `(a, b)` keeps working unchanged. Modules that
+    write un-ticked promoted lists or tuples in types add `NoListTuplePuns`
+    explicitly (or use `'[x]`, `'(x, y)`)
+    ([`6df04e1a00`](https://github.com/TharkunAB/ghc/commit/6df04e1a00)).
+  - **Constructor telescopes (issue #6, [C1](/ambiguities/#c1), [C2](/ambiguities/#c2)):**
+    accept `(~)` equality contexts after and between `foreach` constructor
+    fields, as well as result indices computed directly from retained fields
+    ([`0e7fef8a4c`](https://github.com/TharkunAB/ghc/commit/0e7fef8a4c),
+    [`eec2a84644`](https://github.com/TharkunAB/ghc/commit/eec2a84644),
+    [`037afa04e8`](https://github.com/TharkunAB/ghc/commit/037afa04e8)).
+  - **Termination (`TERMINATING` pragma, [T1](/ambiguities/#t1), [T2](/ambiguities/#t2)):**
+    added `{-# TERMINATING f #-}` under `-XDependentTypes` to publish checked
+    equations without size-change termination (including over scope-indexed
+    data), recorded totality verdicts in `.hi` interfaces, tightened
+    size-change graphs, and expanded non-positivity and totality checks
+    ([`43f6eef884`](https://github.com/TharkunAB/ghc/commit/43f6eef884),
+    [`24dd1aca2e`](https://github.com/TharkunAB/ghc/commit/24dd1aca2e),
+    [`755497baf5`](https://github.com/TharkunAB/ghc/commit/755497baf5),
+    [`96d5b0217c`](https://github.com/TharkunAB/ghc/commit/96d5b0217c),
+    [`cf264eadcb`](https://github.com/TharkunAB/ghc/commit/cf264eadcb)).
+  - **Dependent `case` Givens and nested retained patterns:** a `case` on a
+    dependent scrutinee now brings its case evidence into scope as a Given
+    (reporting unreachable alternatives with standard `GHC-53633` /
+    `GHC-62161`), and nested retained constructor patterns are checked in place
+    ([`802864c67f`](https://github.com/TharkunAB/ghc/commit/802864c67f),
+    [`5cadbbe637`](https://github.com/TharkunAB/ghc/commit/5cadbbe637)).
+  - Added `-Wimplicit-function-quantification` (`GHC-52963`) warning when a
+    `-XDependentTypes` signature implicitly quantifies a variable applied at a
+    function kind
+    ([`0ef6bdc8e8`](https://github.com/TharkunAB/ghc/commit/0ef6bdc8e8)).
+- **Site and textbook:**
+  - Enabled `NoListTuplePuns` in [Lists](/lists/), `PLFH.Part1.ListsProof`,
+    and the `TypedSQL` / `FormValidation` showcase and Playground examples.
+  - Simplified [Properties](/properties/) by removing `IsLam`, `IsSuc`, and 24
+    now-redundant unreachable beta-case alternatives thanks to dependent `case`
+    Givens.
+  - Expanded [Implementation Notes, Ambiguities, and Errata](/ambiguities/)
+    with live WebAssembly demos for new sections C (C1-C3), E (E1), and T
+    (T1-T2), and updated L1 and L2.
 
 ## `06c5df8c9a`: Body-export warnings, `ghc-experimental` move, Implementation Notes page, and Playground issue reporter
 

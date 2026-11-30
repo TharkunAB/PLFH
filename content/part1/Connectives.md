@@ -47,11 +47,10 @@ is therefore a theorem of propositional logic.
 ## Imports
 
 We import propositional equality `(:~:)`, `Void` and `absurd` from `Data.Void`,
-and both `Iff` and polymorphic `Iso` from [Isomorphism](/isomorphism/).
-Because `-XDependentTypes` enables `-XNoListTuplePuns` by default (so list
-constructors `[]` and `[0, 1]` need no leading `'` tick in types), we also
-enable `ListTuplePuns` here to keep familiar Haskell `(a, b)` and `()` tuple
-notation in types.
+and both `Iff` and polymorphic `Iso` from [Isomorphism](/isomorphism/). Because
+`-XDependentTypes` leaves list and tuple puns enabled by default (see
+[E1](/ambiguities/#e1)), familiar Haskell `(a, b)` and `()` tuple notation
+works directly in types.
 
 ```haskell
 {-# LANGUAGE DependentTypes, ListTuplePuns #-}

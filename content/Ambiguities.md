@@ -1,21 +1,22 @@
 ---
 title: "Implementation Notes, Ambiguities, and Errata"
-description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B5), and known limitations (L1-L2), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
+description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B5), constructor telescopes (C1-C3), extensions (E1), termination (T1-T2), and known limitations (L1-L2), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
 prev: /changelog/
 next: /status/
 src: content/Ambiguities.md
 playground: true
 ---
 
-This page tracks specification errata, design ambiguities, and known
-limitations in Dependent Haskell for GHC. It stays synced with
+This page tracks specification errata, design ambiguities, constructor
+telescopes, extension defaults, termination rules, and known limitations in
+Dependent Haskell for GHC. It stays synced with
 [`docs/dependent-haskell/IMPLEMENTATION-NOTES.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/IMPLEMENTATION-NOTES.md)
 and
 [`docs/dependent-haskell/PROPOSAL-378.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md#5-inconsistencies-in-proposal-378-and-their-resolution)
 in [`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`06c5df8c9a`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`802864c67f`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -26,7 +27,7 @@ precedence:
 
 1. [GHC Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)
    (*Design for Dependent Types*).
-2. Accepted companion GHC proposals (`#99`, `#155`, `#281`, `#448`, `#547`, and others).
+2. Accepted companion GHC proposals (`#99`, `#155`, `#281`, `#402`, `#448`, `#475`, `#547`, and others).
 3. Richard A. Eisenberg's PhD thesis (2016) and the ICFP 2017 specification paper.
 4. Established practice in other dependently typed languages.
 
@@ -46,6 +47,12 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [B3](#b3) | Exported body using a withheld function (`-Wexported-body-uses-withheld`, `GHC-52961`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Warning demo |
 | [B4](#b4) | Visibility of typeclass instance method bodies | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [B5](#b5) | Computation with a body that is not exported (`WithheldBodyId`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Open + closed stuck |
+| [C1](#c1) | Equality contexts after and between retained `foreach` fields (`#6`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live GADT + Given |
+| [C2](#c2) | Result index computed directly from a retained field | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live computed index |
+| [C3](#c3) | Promotion of a constructor with a field equality | <span class="ambig-status ambig-status--open">Limitation (L1)</span> | See [L1](#l1) |
+| [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
+| [T1](#t1) | Function without a termination proof stays opaque in types | <span class="ambig-status ambig-status--implemented">Implemented</span> | Opaque stuck fail |
+| [T2](#t2) | The `{-# TERMINATING f #-}` pragma | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live pragma proof |
 | [L1](#l1) | Promotion of a constructor with an equality after a retained field | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
 | [L2](#l2) | Function calling a non-certified helper in one equation | <span class="ambig-status ambig-status--partly">Under investigation</span> | Stuck + workaround |
 
@@ -367,6 +374,221 @@ openStuck _ = Refl
 
 ---
 
+## C. Constructor telescopes
+
+### C1. An equality after a retained field {#c1}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (issue #6)</span></p>
+
+- **Sources:** Eisenberg's thesis (§3.1) uses constructors with *"an equality
+  constraint after a runtime argument"*, such as
+  `Stepped :: Π (e' :: Expr '[] ty) → ('eval e ∼ 'eval e') ⇒ StepResult e`,
+  and states that *"generalizing this form poses no real difficulty"*. In Pico
+  (thesis §5), *"later binders may depend on earlier ones"*. In the ICFP 2017
+  core language, a coercion abstraction can occur under a relevant abstraction.
+  Proposal #402 permits *"a free order of quantifiers"*.
+- **Resolution:** A constructor with a `foreach` field accepts `(~)` equality
+  contexts after its fields, and also between fields. The constraints can
+  mention earlier fields. The worker takes each coercion at its position in the
+  telescope, and pattern matching brings it into scope as a Given after the
+  earlier field patterns.
+- **Reason:** The equality mentions a field, so its evidence must come after
+  that field. The coercions carry no runtime representation.
+- **Status:** Implemented
+  ([`0e7fef8a4c`](https://github.com/TharkunAB/ghc/commit/0e7fef8a4c),
+  [`eec2a84644`](https://github.com/TharkunAB/ghc/commit/eec2a84644)). A class
+  constraint after a field, a `forall` after a field, and such a context paired
+  with a prefix context or existential are not supported yet.
+
+### C2. A result index computed from a retained field {#c2}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented</span></p>
+
+- **Sources:** Stock GHC accepts the singleton form
+  `SNat z -> Cmp m (Plus m (S z))`.
+- **Resolution:** A constructor result argument can be any type mentioning the
+  retained fields, such as `Cmp m (plus m (Succ z))`. GHC introduces a fresh
+  parameter and the equality `n ~ plus m (Succ z)`, just as for an ordinary
+  GADT.
+- **Reason:** Parity with stock GHC. Matching yields the equality without
+  forcing the field to be inverted from the index.
+- **Status:** Implemented
+  ([`037afa04e8`](https://github.com/TharkunAB/ghc/commit/037afa04e8)).
+
+### C3. Promotion of a constructor with a field equality {#c3}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--open">Limitation (see L1)</span></p>
+
+- **Resolution:** GHC rejects promoting a constructor that has an equality
+  context after its fields. See [L1](#l1) for sources, reason, and workaround.
+
+Both **C1** (equality context after a `foreach` field) and **C2** (computed
+result index) compile and run live in WebAssembly GHCi:
+
+```haskell
+{-# LANGUAGE DependentTypes #-}
+module C1C2Telescopes where
+
+import Data.Nat.Dependent (Nat (..), plus (..))
+
+-- C1: equality context placed after a retained foreach field (issue #6).
+data Cmp (m :: Nat) (n :: Nat) where
+  LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n
+
+ltZeroTwo :: Cmp Zero (Succ (Succ Zero))
+ltZeroTwo = LTNat (Succ Zero)
+
+-- Pattern matching on LTNat brings `n ~ plus m (Succ z)` into scope as a Given:
+withDiff :: Cmp m n -> (foreach (z :: Nat) -> (n ~ plus m (Succ z)) => r) -> r
+withDiff (LTNat z) k = k z
+
+-- C2: result index computed directly from the retained field.
+data CmpA (m :: Nat) (n :: Nat) where
+  LTNatA :: foreach (z :: Nat) -> CmpA m (plus m (Succ z))
+
+ltZeroTwoA :: CmpA Zero (Succ (Succ Zero))
+ltZeroTwoA = LTNatA (Succ Zero)
+```
+
+---
+
+## E. Extensions
+
+### E1. `DependentTypes` and list and tuple puns {#e1}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented</span></p>
+
+- **Sources:** Proposal #378 is silent on whether `-XDependentTypes` implies
+  `NoListTuplePuns` (GHC Proposal #475); it says only that *"DH programmers may
+  find it convenient to avoid punning"*.
+- **Resolution:** `-XDependentTypes` does **not** imply `NoListTuplePuns`. A
+  module that writes lists or tuples as values in types enables
+  `NoListTuplePuns` itself, or uses promoted ticked forms `'[x, y]` and
+  `'(x, y)`.
+- **Reason:** Consistency and least surprise. No other implied extension
+  changes how existing Haskell code parses, so adding `-XDependentTypes` to a
+  package keeps ordinary signatures such as `main :: IO ()`, `[a]`, and
+  `(a, b)` working unchanged.
+- **Status:** Implemented
+  ([`6df04e1a00`](https://github.com/TharkunAB/ghc/commit/6df04e1a00)).
+
+Ordinary `IO ()`, `[Int]`, and `(Int, Bool)` compile under `-XDependentTypes`
+alone without needing `ListTuplePuns`:
+
+```haskell
+{-# LANGUAGE DependentTypes #-}
+module E1ListTuplePuns where
+
+import Data.Nat.Dependent (Nat (..), plus (..))
+import Data.Type.Equality ((:~:) (Refl))
+
+main :: IO ()
+main = pure ()
+
+ordinaryTypes :: [Int] -> (Int, Bool)
+ordinaryTypes xs = (length xs, null xs)
+
+dependentProof :: foreach (n :: Nat) -> plus Zero n :~: n
+dependentProof _ = Refl
+```
+
+---
+
+## T. Termination of functions in types
+
+GHC uses the equations of a function in types only when its certifier accepts
+the function, including a termination proof. The entries below record what GHC
+does without a proof and how a user asserts termination.
+
+### T1. A function without a termination proof {#t1}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (default)</span></p>
+
+- **Sources:** GHC Proposal #378 (§4.6) makes an unreduced term in a type a
+  skolem *"equal only to itself"* with no termination requirement. Eisenberg's
+  thesis (§4.4.7) relies on the reduction-depth limit. Lean 4 accepts a
+  `partial def` without unfolding it in types. Agda rejects non-terminating
+  definitions unless marked terminating.
+- **Resolution:** A function that size-change termination cannot prove keeps
+  its runtime meaning and stays **opaque in types**. A call of it in a type is
+  equal only to itself, matching Lean 4's `partial def`. GHC does not reject
+  the function.
+- **Reason:** Satisfies Proposal #378 with no user action; opaque calls add no
+  equalities, preserving soundness. See
+  `Note [Fallback for uncertified local source functions]` in
+  `GHC.Tc.Gen.SourceTable`.
+- **Status:** Implemented (default).
+
+Here, `countDown` recurses on `minus n Zero` rather than a syntactic subterm, so
+size-change termination cannot prove it terminates and `countDown (Succ n)`
+stays opaque in types (`GHC-83865`):
+
+```{.haskell .fail data-expect="GHC-83865"}
+{-# LANGUAGE DependentTypes #-}
+module T1OpaqueWithoutProof where
+
+import Data.Nat.Dependent (Nat (..), minus (..))
+import Data.Type.Equality ((:~:) (Refl))
+
+-- Recurses on `minus n Zero` (not a syntactic subterm): compiles at runtime,
+-- stays opaque in types under T1.
+countDown :: Nat -> Nat
+countDown Zero     = Zero
+countDown (Succ n) = countDown (minus n Zero)
+
+opaqueStuck :: foreach (n :: Nat) -> countDown (Succ n) :~: countDown (minus n Zero)
+opaqueStuck _ = Refl
+```
+
+### T2. The `TERMINATING` pragma {#t2}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented</span></p>
+
+- **Sources:** Eisenberg's thesis (§4.4.7): *"GHC counts reduction steps and
+  halts with an error message if the count gets too high"*. Agda provides
+  `{-# TERMINATING #-}` to skip the termination checker.
+- **Resolution:** Under `-XDependentTypes`, `{-# TERMINATING f #-}` on a
+  top-level function `f` publishes the checked equations of `f` without running
+  the size-change termination check. Type-level reduction then relies on
+  `-freduction-depth` so a false assertion stops with a reduction-stack
+  overflow rather than hanging. All other certifier checks (complete
+  constructor splits, apartness) still apply. For a mutual group, every member
+  needs the pragma.
+- **Soundness and totality:** Consistency does not depend on termination
+  because rows come from complete, pairwise-apart constructor splits. The
+  pragma is allowed under Safe Haskell (like `UndecidableInstances`). Under
+  `-Wtotality`, an asserted function and its callers are reported as unknown
+  totality because termination was asserted rather than proved. Without
+  `-XDependentTypes`, the lexer warns under `-Wunrecognised-pragmas` and
+  ignores it.
+- **Status:** Implemented in both certifiers
+  ([`43f6eef884`](https://github.com/TharkunAB/ghc/commit/43f6eef884),
+  [`24dd1aca2e`](https://github.com/TharkunAB/ghc/commit/24dd1aca2e),
+  [`755497baf5`](https://github.com/TharkunAB/ghc/commit/755497baf5)). See
+  `Note [The TERMINATING pragma]` in `GHC.Tc.Gen.SourceTable`.
+
+Adding `{-# TERMINATING countDown #-}` publishes the equations of `countDown`
+so the exact same proof checks cleanly:
+
+```haskell
+{-# LANGUAGE DependentTypes #-}
+module T2TerminatingPragma where
+
+import Data.Nat.Dependent (Nat (..), minus (..))
+import Data.Type.Equality ((:~:) (Refl))
+
+-- T2: assert termination so GHC publishes checked equations.
+{-# TERMINATING countDown #-}
+countDown :: Nat -> Nat
+countDown Zero     = Zero
+countDown (Succ n) = countDown (minus n Zero)
+
+stepReduces :: foreach (n :: Nat) -> countDown (Succ n) :~: countDown (minus n Zero)
+stepReduces _ = Refl
+```
+
+---
+
 ## L. Known limitations
 
 The entries below track programs that the Dependent Haskell specification allows
@@ -376,36 +598,42 @@ but that `TharkunAB/ghc` does not yet accept, or accepts only in part.
 
 <p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span></p>
 
-- **Limit:** A constructor whose context after a retained field contains an
-  equality, such as
-  `LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n`, cannot be
-  used as a promoted constructor in a type (and a context after a `foreach`
-  field is currently rejected with `GHC-83605`).
+- **Limit:** Although [C1](#c1) accepts declaring
+  `LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n`, `LTNat`
+  cannot be used as a **promoted constructor** in a type.
 - **Reason:** The kind of the promoted constructor would contain the equality.
   Accepted GHC Proposal #547 removed constraints from kinds, so such a kind
   needs a coercion argument to a promoted constructor, for which GHC has no
   design. Erasing the coercion from the kind is expected to be unsound together
   with evaluating functions in types.
 - **Workaround:** Use an explicit propositional equality field (`:~:`) instead
-  of an equality context when the constructor must be used or promoted.
-- **Related limit:** GHC also does not promote a constructor with a single
+  of an equality context when the constructor must be promoted.
+- **Related limit:** GHC also does not promote a constructor with exactly one
   retained field and a computed result index, such as
   `LTNatA :: foreach (z :: Nat) -> CmpA m (plus m (Succ z))`, even though its
   kind needs no coercion.
 - **Status:** Open. A solution needs its own design under the Proposal #547
   constraint.
 
-Click **Verify Failure (Wasm)** to see GHC reject an equality context placed
-after a `foreach` field (`GHC-83605`):
+Click **Verify Failure (Wasm)** to see C1 accept `data Cmp`, while promoting
+`LTNat` in a type is rejected with `GHC-83605` (*"A constructor with an equality
+context after its fields cannot be promoted. A kind cannot contain
+constraints."*):
 
 ```{.haskell .fail data-expect="GHC-83605"}
 {-# LANGUAGE DependentTypes #-}
-module L1EqContextAfterField where
+module L1PromoteFieldEqualityFail where
 
 import Data.Nat.Dependent (Nat (..), plus (..))
+import Data.Type.Equality ((:~:) (Refl))
 
+-- C1 accepts this constructor declaration:
 data Cmp (m :: Nat) (n :: Nat) where
   LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n
+
+-- L1 / C3: promoting LTNat in a type is rejected (#547).
+badPromote :: (LTNat Zero :: Cmp Zero (Succ Zero)) :~: LTNat Zero
+badPromote = Refl
 ```
 
 Using an explicit `:~:` field instead compiles cleanly:
@@ -425,21 +653,26 @@ ltZeroOne :: Cmp Zero (Succ Zero)
 ltZeroOne = LTNat Zero Refl
 ```
 
-### L2. A call of a function without equations in one equation {#l2}
+### L2. A function that calls a function without a table {#l2}
 
 <p class="ambig-meta"><span class="ambig-status ambig-status--partly">Under investigation</span></p>
 
-- **Limit:** If one equation of a function calls a helper that has no checked
-  equations (for example, a `Type`-returning stub defined as `undefined`), GHC
-  publishes no equations for the entire function. Calls of that function in
-  types stay stuck even on arguments covered by the other equations.
-- **Reason:** Source-table certification currently accepts or rejects the whole
-  function at once. Under GHC Proposal #378 (§4.6), an unreduced call is an
-  opaque type equal only to itself, so only the equation that makes the
-  uncertified call needs to stay stuck.
-- **Workaround:** Give the helper real checked equations, or move the uncovered
-  case into a separate function.
-- **Status:** Under investigation.
+- **Sources:** Eisenberg's thesis (§3.3.3): *"Idris embraces partiality, but
+  then refuses to evaluate partial functions during type-checking. Dependent
+  Haskell, on the other hand, does not care about totality."* Proposal #378
+  makes an unreduced call equal only to itself.
+- **Problem:** A function whose equation calls a helper without checked
+  equations (for example, a `Type`-returning stub defined as `undefined`) gets
+  no table at all. A data declaration sees only the opaque head `U:f`, and no
+  equation of `f` reduces, including equations that never make the call.
+- **Intended rule:** `f` gets its table, and only the uncertified call becomes
+  the opaque head `U:g`. The closed evaluator still runs first, with the table
+  as fallback.
+- **Workaround:** Give the helper checked equations, or move the uncovered case
+  into a separate function.
+- **Status:** Under investigation. A first attempt installed the incomplete
+  table as `T:f`; the next design places the equations on the opaque head `U:f`
+  instead.
 
 Here, the `Succ` branch calls `stub = undefined`, so `myTy` receives no checked
 equations and even `myTy Zero :~: Int` stays stuck (`GHC-83865`):

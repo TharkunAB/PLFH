@@ -135,9 +135,10 @@ interfaces, type-level `let`/`case`/lambdas, and `exists`/`some` syntax. It
 implies `GADTs`, `DataKinds`, `PolyKinds`, `TypeOperators`, `RankNTypes`,
 `ScopedTypeVariables`, `TypeApplications`, `TypeAbstractions`,
 `StandaloneKindSignatures`, `EmptyCase`, `Modifiers`, `RequiredTypeArguments`,
-`ExplicitNamespaces`, and `NoListTuplePuns` (so `[]` and `:` work in types
-without leading ticks; modules that write `(a, b)` or `[a]` in types add
-`ListTuplePuns` after `DependentTypes`). When a `-XDependentTypes` module has an explicit export list, an item `f`
+and `ExplicitNamespaces`. It does **not** imply `NoListTuplePuns` (so existing
+Haskell syntax such as `main :: IO ()`, `[a]`, and `(a, b)` keeps working; add
+`NoListTuplePuns` explicitly when you want un-ticked `[]` and `:` in types, as
+in [Lists](/lists/)). When a `-XDependentTypes` module has an explicit export list, an item `f`
 exports only the name and type of `f`, while `f (..)` also exports its
 certified equations for type-level reduction in importers (Eisenberg's thesis,
 §4.4.6; modules without an export list export all certified bodies). Importers

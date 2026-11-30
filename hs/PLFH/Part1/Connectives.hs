@@ -2,7 +2,7 @@
 -- Do not edit directly; edit the literate Markdown chapter instead.
 
 {-# LANGUAGE DependentTypes, ListTuplePuns #-}
-{-# LINE 58 "content/part1/Connectives.md" #-}
+{-# LINE 57 "content/part1/Connectives.md" #-}
 module PLFH.Part1.Connectives
   ( swapProd
   , swapProdRT
@@ -72,7 +72,7 @@ import Data.Type.Equality ((:~:) (Refl))
 import Data.Void (Void, absurd)
 import PLFH.Part1.Isomorphism (Embed (..), Iff (..), Iso (..), embedImpliesIff, isoImpliesEmbed)
 
-{-# LINE 147 "content/part1/Connectives.md" #-}
+{-# LINE 146 "content/part1/Connectives.md" #-}
 -- | Swap the two components of a pair.
 swapProd :: (a, b) -> (b, a)
 swapProd (x, y) = (y, x)
@@ -201,7 +201,7 @@ prodZeroLIso = go prodZeroLTo prodZeroLFrom
 prodZeroL :: Iff (Void, a) Void
 prodZeroL = embedImpliesIff (isoImpliesEmbed prodZeroLIso)
 
-{-# LINE 300 "content/part1/Connectives.md" #-}
+{-# LINE 299 "content/part1/Connectives.md" #-}
 -- | Swap the two branches of a sum.
 swapSum :: Either a b -> Either b a
 swapSum (Left x)  = Right x
@@ -288,7 +288,7 @@ sumZeroLIso = MkIso sumZeroLTo Right sumZeroLLR sumZeroLRL
 sumZeroL :: Iff (Either Void a) a
 sumZeroL = embedImpliesIff (isoImpliesEmbed sumZeroLIso)
 
-{-# LINE 394 "content/part1/Connectives.md" #-}
+{-# LINE 393 "content/part1/Connectives.md" #-}
 -- | Forward and backward maps for right distributivity.
 prodDistribSumTo :: (Either a b, c) -> Either (a, c) (b, c)
 prodDistribSumTo (Left x, z)  = Left (x, z)
@@ -339,7 +339,7 @@ prodDistribSumLIso = MkIso prodDistribSumLTo prodDistribSumLFrom prodDistribSumL
 prodDistribSumL :: Iff (a, Either b c) (Either (a, b) (a, c))
 prodDistribSumL = embedImpliesIff (isoImpliesEmbed prodDistribSumLIso)
 
-{-# LINE 465 "content/part1/Connectives.md" #-}
+{-# LINE 464 "content/part1/Connectives.md" #-}
 -- | Currying: (a -> b -> c) ⇔ ((a, b) -> c).
 currying :: Iff (a -> b -> c) ((a, b) -> c)
 currying = Iff uncurry curry
@@ -364,7 +364,7 @@ expZero = Iff (const ()) (\() -> absurd)
 expToUnit :: Iff (a -> ()) ()
 expToUnit = Iff (const ()) (\() _ -> ())
 
-{-# LINE 499 "content/part1/Connectives.md" #-}
+{-# LINE 498 "content/part1/Connectives.md" #-}
 -- | Congruence of conjunction under `Iff`.
 prodCong :: Iff a a' -> Iff b b' -> Iff (a, b) (a', b')
 prodCong (Iff fa ga) (Iff fb gb) = Iff (\(x, y) -> (fa x, fb y)) (\(x, y) -> (ga x, gb y))
@@ -377,7 +377,7 @@ sumCong (Iff fa ga) (Iff fb gb) = Iff (either (Left . fa) (Right . fb)) (either 
 arrCong :: Iff a a' -> Iff b b' -> Iff (a -> b) (a' -> b')
 arrCong (Iff fa ga) (Iff fb gb) = Iff (\h -> fb . h . ga) (\h -> gb . h . fa)
 
-{-# LINE 521 "content/part1/Connectives.md" #-}
+{-# LINE 520 "content/part1/Connectives.md" #-}
 -- | Uniqueness (`η`) for products: every pair equals `(fst p, snd p)`.
 etaProd :: foreach (p :: (a, b)) -> '(fst p, snd p) :~: p
 etaProd (_, _) = Refl

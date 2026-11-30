@@ -259,7 +259,7 @@ compile-time checked column projection (`getCol`), and `INNER JOIN`
 `TypeFamilies`. Evaluate `sqlDemo` at the `ghci>` prompt.
 
 ```haskell
-{-# LANGUAGE DependentTypes, UndecidableInstances #-}
+{-# LANGUAGE DependentTypes, NoListTuplePuns, UndecidableInstances #-}
 {-# OPTIONS_GHC -fno-enable-rewrite-rules #-}
 module TypedSQL where
 
@@ -1036,9 +1036,8 @@ three modules below uses `TypeFamilies`.
 
 Ordinary functions on `Prelude` lists (`(++)`, `map`, `Data.List.Dependent.size`)
 publish checked source equations in `.hi` interfaces and reduce symbolically
-over unknown `foreach` variables. Under `NoListTuplePuns` (implied by
-`-XDependentTypes`), `[]` and `:` work directly in types without promotion
-ticks.
+over unknown `foreach` variables. With `NoListTuplePuns` enabled, `[]` and `:`
+work directly in types without promotion ticks.
 
 ```haskell
 {-# LANGUAGE DependentTypes, NoListTuplePuns #-}
@@ -1152,7 +1151,7 @@ type-level lambdas directly, `Prelude.map (plus 1)` promotes without a
 `%U`, and operator sections uniformly.
 
 ```haskell
-{-# LANGUAGE DependentTypes #-}
+{-# LANGUAGE DependentTypes, NoListTuplePuns #-}
 {-# OPTIONS_GHC -fno-enable-rewrite-rules #-}
 module FormValidation where
 
@@ -1790,7 +1789,7 @@ sampleVecComm =
   <div class="decision-card">
     <h3>2. Opt-in extension and <code>Haskell2010</code> interop</h3>
     <p>Existing Haskell code compiles unchanged. One pragma (<code>-XDependentTypes</code>)
-    enables retained binders, function promotion, and <code>NoListTuplePuns</code>.
+    enables retained binders, function promotion, and <code>RequiredTypeArguments</code>.
     Plain <code>Haskell2010</code> modules import compiled interfaces from
     <code>dependent-base</code> without enabling dependent extensions.</p>
   </div>
@@ -1825,7 +1824,7 @@ sampleVecComm =
 | [`#402`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0402-gadt-syntax.html) | *GADT Constructor Syntax* | Nested quantification and free ordering of `forall` groups and constraints in GADT constructors |
 | [`#425`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0425-decl-invis-binders.html) | *Invisible Binders in Type Declarations* | Arity inference and invisible binder scoping in type and data declarations |
 | [`#473`](https://github.com/ghc-proposals/ghc-proposals/pull/473) | *Existential Types* | Erased existential quantification (`Exists`, `Pack`, `(/\)`) |
-| [`#475`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0475-tuple-syntax.html) | *Non-punning List & Tuple Syntax* | `NoListTuplePuns` so `[]` and `:` work in types without leading ticks |
+| [`#475`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0475-tuple-syntax.html) | *Non-punning List & Tuple Syntax* | Opt-in `NoListTuplePuns` so `[]` and `:` work in types without leading ticks ([E1](/ambiguities/#e1)) |
 | [`#364`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0364-unify-natural.html) | *Unify `Nat` and `Natural`* | Type-level natural literals paired with `FromNatural` |
 | [`#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) & [`#523`](https://github.com/ghc-proposals/ghc-proposals/pull/523) | *Type-Level Functions* & *Extended `let`* | Promoting ordinary functions across `.hi` interfaces and local `type` synonyms in `let`/`where` |
 | [`#581`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0581-namespace-specified-imports.html) & [`#765`](https://ghc-proposals.readthedocs.io/en/latest/proposals/0765-pun-warnings.html) | *Namespace-Specified Imports* & *Pun Warnings* | Disambiguating `type (+)` and `data Pack` across imports and diagnosing puns |

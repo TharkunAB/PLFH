@@ -16,10 +16,10 @@ monoids, and the list quantifiers `All`, `Any`, and membership `In`).
 In Dependent Haskell, **ordinary Prelude lists**, **Prelude `(++)`**,
 **Prelude `map`**, and **Prelude `reverse`** already have checked open source
 equations: so we prove classic list laws directly over standard Haskell lists
-with no shadow `List` datatype. Moreover, `-XDependentTypes` enables
-`-XNoListTuplePuns` automatically, so importing `List` from `GHC.Types` lets us
-write the promoted empty list `[]`, cons `x : xs`, and list literals `[0, 1, 0]`
-at the type level **without a single leading `'` tick**.
+with no shadow `List` datatype. Enabling `-XNoListTuplePuns` alongside
+`-XDependentTypes` and importing `List` from `GHC.Types` lets us write the
+promoted empty list `[]`, cons `x : xs`, and list literals `[0, 1, 0]` at the
+type level **without a single leading `'` tick**.
 
 ## Imports
 
@@ -31,7 +31,7 @@ We import `Type`, `(:~:)` and `gcastWith`, `Void`, `List` from `GHC.Types`,
 [Decidable](/decidable/), and `Iff` from [Isomorphism](/isomorphism/).
 
 ```haskell
-{-# LANGUAGE AllowAmbiguousTypes, DependentTypes #-}
+{-# LANGUAGE AllowAmbiguousTypes, DependentTypes, NoListTuplePuns #-}
 {-# OPTIONS_GHC -fno-enable-rewrite-rules #-}
 module PLFH.Part1.Lists
   ( appendAssoc

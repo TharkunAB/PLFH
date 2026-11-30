@@ -300,20 +300,11 @@ one step `Step m n`, then `n` also has type `a`.
 
 We retain `foreach (m :: Term)` so that we have the runtime syntax of `m` in
 hand for recursive calls and for `substTyping`. In the two beta cases whose
-redexes constrain a subterm (`BetaLam` forces the function position `l` to be a
-`Lam`; `BetaSuc` forces the scrutinee `l` to be a `TSuc`), the lightweight
-shape witnesses `IsLam` and `IsSuc` carry that constraint across the runtime
-pattern match on `l` so every impossible branch closes with an empty case.
+redexes constrain a subterm (`BetaLam` forces `l` to be a `Lam`; `BetaSuc`
+forces `l` to be a `TSuc`), matching on `l` uses that GADT equality directly so
+only the matching branch is reachable.
 
 ```haskell
--- | Shape witness recording that a term is a lambda abstraction.
-data IsLam (m :: Term) where
-    IsLam :: IsLam (Lam x body)
-
--- | Shape witness recording that a term is a successor.
-data IsSuc (m :: Term) where
-    IsSuc :: IsSuc (TSuc v)
-
 -- | Preservation theorem: a step preserves the type of a closed term.
 preserve :: foreach (m :: Term) -> HasType CEmpty m a -> Step m n -> HasType CEmpty n a
 preserve source typed step = case source of
@@ -324,17 +315,8 @@ preserve source typed step = case source of
       TApp tl tr -> case step of
         XiApp1 sl -> TApp (preserve l tl sl) tr
         XiApp2 _ sr -> TApp tl (preserve r tr sr)
-        BetaLam @_ @binder @bodyIndex _ ->
-          let shape :: IsLam l
-              shape = IsLam @binder @bodyIndex
-          in case l of
-            Lam x body -> substLam x body tr tl
-            Var _ -> case shape of {}
-            App _ _ -> case shape of {}
-            TZero -> case shape of {}
-            TSuc _ -> case shape of {}
-            TCase _ _ _ _ -> case shape of {}
-            TMu _ _ -> case shape of {}
+        BetaLam _ -> case l of
+          Lam x body -> substLam x body tr tl
     TSuc m -> case typed of
       TSucT tm -> case step of
         XiSuc sm -> TSucT (preserve m tm sm)
@@ -342,17 +324,8 @@ preserve source typed step = case source of
       TCaseT tl tz tn -> case step of
         XiCase sl -> TCaseT (preserve l tl sl) tz tn
         BetaZero -> tz
-        BetaSuc @value _ ->
-          let shape :: IsSuc l
-              shape = IsSuc @value
-          in case l of
-            TSuc v -> substSuc v x n tl tn
-            Var _ -> case shape of {}
-            Lam _ _ -> case shape of {}
-            App _ _ -> case shape of {}
-            TZero -> case shape of {}
-            TCase _ _ _ _ -> case shape of {}
-            TMu _ _ -> case shape of {}
+        BetaSuc _ -> case l of
+          TSuc v -> substSuc v x n tl tn
     TMu x m -> case typed of
       TMuT tm -> case step of
         BetaMu -> substTyping x m typed tm
@@ -437,17 +410,8 @@ stepTarget source step = case source of
       MkTermW l' -> MkTermW (App l' r)
     XiApp2 _ sr -> case stepTarget r sr of
       MkTermW r' -> MkTermW (App l r')
-    BetaLam @_ @binder @bodyIndex _ ->
-      let shape :: IsLam l
-          shape = IsLam @binder @bodyIndex
-      in case l of
-        Lam x body    -> MkTermW (substTerm body x r)
-        Var _         -> case shape of {}
-        App _ _       -> case shape of {}
-        TZero         -> case shape of {}
-        TSuc _        -> case shape of {}
-        TCase _ _ _ _ -> case shape of {}
-        TMu _ _       -> case shape of {}
+    BetaLam _ -> case l of
+      Lam x body -> MkTermW (substTerm body x r)
   TSuc m -> case step of
     XiSuc sm -> case stepTarget m sm of
       MkTermW m' -> MkTermW (TSuc m')
@@ -455,17 +419,8 @@ stepTarget source step = case source of
     XiCase sl -> case stepTarget l sl of
       MkTermW l' -> MkTermW (TCase l' z x n)
     BetaZero -> MkTermW z
-    BetaSuc @value _ ->
-      let shape :: IsSuc l
-          shape = IsSuc @value
-      in case l of
-        TSuc v        -> MkTermW (substTerm n x v)
-        Var _         -> case shape of {}
-        Lam _ _       -> case shape of {}
-        App _ _       -> case shape of {}
-        TZero         -> case shape of {}
-        TCase _ _ _ _ -> case shape of {}
-        TMu _ _       -> case shape of {}
+    BetaSuc _ -> case l of
+      TSuc v -> MkTermW (substTerm n x v)
   TMu x m -> case step of
     BetaMu -> MkTermW (substTerm m x (TMu x m))
 

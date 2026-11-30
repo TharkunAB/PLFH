@@ -2209,7 +2209,7 @@ runSession =
     id: "typed-sql",
     label: "Typed SQL Schema",
     replHint: "sqlDemo",
-    code: `{-# LANGUAGE DependentTypes, UndecidableInstances #-}
+    code: `{-# LANGUAGE DependentTypes, NoListTuplePuns, UndecidableInstances #-}
 {-# OPTIONS_GHC -fno-enable-rewrite-rules #-}
 module Playground where
 
