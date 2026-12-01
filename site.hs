@@ -298,6 +298,8 @@ pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl wasmGhcRev =
     <> field "navPlayground" (mkNavActive "playground/index.html")
     <> field "navDepBase" (mkNavActive "dependent-base/index.html")
     <> field "navSetup" (mkNavActive "setup/index.html")
+    <> field "navAmbiguities" (mkNavActive "ambiguities/index.html")
+    <> field "navChangelog" (mkNavActive "changelog/index.html")
     <> field "prevUrl" (mkNavUrl "prev")
     <> field "nextUrl" (mkNavUrl "next")
     <> field "srcUrl" mkSrcUrl
@@ -450,6 +452,8 @@ mkNavActiveBook item = do
         , Just "playground/index.html"
         , Just "dependent-base/index.html"
         , Just "setup/index.html"
+        , Just "ambiguities/index.html"
+        , Just "changelog/index.html"
         , Just "404.html"
         ]
   if mRoute `elem` nonBook then noResult "Not book section" else pure "true"
