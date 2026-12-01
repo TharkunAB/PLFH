@@ -56,7 +56,7 @@ _build/stage1/bin/ghc --version
 
 Three companion repositories work with this compiler:
 
-- [`TharkunAB/dependent-base`](https://github.com/TharkunAB/dependent-base):
+- [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries):
   standard library (`Prelude.Dependent`, `Data.Function.Dependent`,
   `Data.Nat.Dependent`, `Data.List.Dependent`, `Data.Vec.Dependent`,
   `Data.Fin.Dependent`, `Data.Sigma.Dependent`, `Data.Exists.Dependent`,
@@ -172,7 +172,7 @@ Start the stage-2 compiler with `dependent-base` and PLFH on the search path:
 ```bash
 _build/stage1/bin/ghc --interactive \
   -package base -package ghc-experimental -package ghc-internal \
-  -i -i/path/to/dependent-base/src \
+  -i -i/path/to/dependent-libraries/dependent-base/src \
   -i/path/to/PLFH/hs
 ```
 

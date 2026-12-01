@@ -11,14 +11,14 @@ GHC ([`TharkunAB/dependent-ghc`, branch `dependent-haskell`](https://github.com/
 - Dependent Haskell overview & walkthrough: <https://plfh.tharkun.se/overview/>
 - Companion repositories:
   [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell),
-  [`TharkunAB/dependent-base`](https://github.com/TharkunAB/dependent-base),
+  [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries),
   [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search),
   [`TharkunAB/dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq)
 - License: &copy; 2026 Tharkun AB, [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE)
 
 ## Repository layout
 
-- `content/`: Literate Haskell Markdown chapters and front matter (`Overview`, `Playground`, `Preface`, `Setup`, `DependentBase`, `Status`, `Citing`).
+- `content/`: Literate Haskell Markdown chapters and front matter (`Overview`, `Playground`, `Preface`, `Setup`, `DependentLibraries`, `Status`, `Citing`).
 - `hs/`: Extracted `.hs` modules and negative controls generated from `content/` by `scripts/extract_and_sync.hs`.
 - `scripts/extract_and_sync.hs`: Extracts `hs/` from `content/` and snapshots `reference/dependent-base/`.
 - `scripts/check_plfh.sh`: Verifies all chapters (`-dcore-lint -dstg-lint`), `.hi` interface soundness (`scripts/audit_ifaces.hs`), negative controls, and runtime smoke tests.

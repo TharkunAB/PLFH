@@ -63,7 +63,7 @@ compiler bug or unexpected type-checker behavior, please
 
 ## Reference and backmatter
 
-- [`dependent-base` Reference](/dependent-base/): Exported API (`Prelude.Dependent`, `Data.*.Dependent`) and GHCi tips
+- [Dependent Libraries](/dependent-libraries/): Eight packages (`dependent-base`, `dependent-linear`, `dependent-math`, `dependent-containers`, `dependent-array`, `dependent-transformers`, `dependent-mtl`, `dependent-stm`), `dependent-hackage`, and searchable `dependent-base` API
 - [Source Browser](/source/): Syntax-highlighted `.hs` source for all 25 chapters and `dependent-base` modules
 - [Chapter Coverage](/status/): Chapter-by-chapter mapping from PLFA to PLFH
 - [Changelog](/changelog/): Compiler fixes, Wasm bundle updates, and site changes since launch

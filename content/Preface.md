@@ -50,7 +50,7 @@ from Agda appear throughout the text:
    singletons or duplicate `type family` copies. See [Chapter Coverage](/status/)
    for the chapter-by-chapter mapping.
 3. **Library reuse.** PLFH reuses standard indexed datatypes and laws from
-   [`dependent-base`](https://github.com/TharkunAB/dependent-base) so one
+   [`dependent-base`](https://github.com/TharkunAB/dependent-libraries) so one
    shared `Nat` and one shared `List` type work across all 25 chapters.
 4. **Interactive chapters.** Every chapter runs directly in the browser through
    WebAssembly so you can edit proofs, solve exercises, and query GHCi while

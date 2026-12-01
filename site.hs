@@ -61,7 +61,7 @@ main = do
             , "content/Playground.md"
             , "content/Preface.md"
             , "content/Setup.md"
-            , "content/DependentBase.md"
+            , "content/DependentLibraries.md"
             , "content/Changelog.md"
             , "content/Roadmap.md"
             , "content/Ambiguities.md"
@@ -102,7 +102,7 @@ main = do
             md = buildSourceIndexMarkdown chapMods depBaseIds
             ctx =
               constField "title" "Source Browser"
-                <> constField "prevUrl" "/dependent-base/"
+                <> constField "prevUrl" "/dependent-libraries/"
                 <> constField "nextUrl" "/status/"
                 <> sitePageCtx
         pandocItem <- readPandocWith plfhReaderOpts (Item (fromFilePath "source-index.md") md)
@@ -122,6 +122,11 @@ main = do
                 (constField "title" "Page not found" <> sitePageCtx)
           >>= applyBaseUrl baseUrl
 
+    -- Keep legacy /dependent-base/ links working cleanly via permanent redirect.
+    create ["dependent-base/index.html"] $ do
+      route idRoute
+      compile $ makeItem (redirectStubHtml baseUrl "/dependent-libraries/")
+
     -- On case-sensitive CI builds (PLFH_EMIT_CASE_REDIRECTS=1), emit static HTML
     -- redirect stubs at legacy capitalized and unhyphenated paths so shared links never 404.
     if emitCaseRedirects
@@ -134,7 +139,13 @@ main = do
             makeItem (redirectStubHtml baseUrl ("/" ++ slug ++ "/"))
         create ["dependentbase/index.html"] $ do
           route idRoute
-          compile $ makeItem (redirectStubHtml baseUrl "/dependent-base/")
+          compile $ makeItem (redirectStubHtml baseUrl "/dependent-libraries/")
+        create ["DependentBase/index.html"] $ do
+          route idRoute
+          compile $ makeItem (redirectStubHtml baseUrl "/dependent-libraries/")
+        create ["dependentlibraries/index.html"] $ do
+          route idRoute
+          compile $ makeItem (redirectStubHtml baseUrl "/dependent-libraries/")
         create ["Source/index.html"] $ do
           route idRoute
           compile $ makeItem (redirectStubHtml baseUrl "/source/")
@@ -169,8 +180,8 @@ lowerPath = map toLower
 prettyPageSlug :: FilePath -> String
 prettyPageSlug path =
   case takeBaseName (dropExtension path) of
-    "DependentBase" -> "dependent-base"
-    other           -> lowerPath other
+    "DependentLibraries" -> "dependent-libraries"
+    other                -> lowerPath other
 
 -- | Map @content/Setup.md@ -> @setup/index.html@,
 -- @content/DependentBase.md@ -> @dependent-base/index.html@, and
@@ -216,7 +227,7 @@ notFoundPageHtml baseUrl =
     , "(function () {"
     , "  var p = window.location.pathname;"
     , "  var lower = p.toLowerCase();"
-    , "  var mapped = lower.replace(/^(\\/.*)?\\/dependentbase(\\/|$)/, '$1/dependent-base$2');"
+    , "  var mapped = lower.replace(/^(\\/.*)?\\/dependent-?base(\\/|$)/, '$1/dependent-libraries$2').replace(/^(\\/.*)?\\/dependentlibraries(\\/|$)/, '$1/dependent-libraries$2');"
     , "  if (p !== mapped) {"
     , "    window.location.replace(mapped + window.location.search + window.location.hash);"
     , "  }"
@@ -297,7 +308,7 @@ pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl wasmGhcRev =
     <> field "navOverview" (mkNavActive "overview/index.html")
     <> field "navBook" mkNavActiveBook
     <> field "navPlayground" (mkNavActive "playground/index.html")
-    <> field "navDepBase" (mkNavActive "dependent-base/index.html")
+    <> field "navDepBase" (mkNavActive "dependent-libraries/index.html")
     <> field "navSetup" (mkNavActive "setup/index.html")
     <> field "navRoadmap" (mkNavActive "roadmap/index.html")
     <> field "navAmbiguities" (mkNavActive "ambiguities/index.html")
@@ -329,7 +340,7 @@ sourceCtx path basePageCtx =
     <> constField "githubUrl" (sourceGitHubUrl path)
     <> maybe mempty (constField "chapterUrl") (sourceChapterUrl path)
     <> (if "reference/dependent-base/" `isPrefixOf` path
-          then constField "depBaseRefUrl" "/dependent-base/"
+          then constField "depBaseRefUrl" "/dependent-libraries/"
           else mempty)
     <> basePageCtx
 
@@ -344,13 +355,13 @@ sourceDisplayTitle path
 sourceDisplayPath :: FilePath -> String
 sourceDisplayPath path
   | "reference/dependent-base/" `isPrefixOf` path =
-      "TharkunAB/dependent-base: src/" ++ drop 25 path
+      "TharkunAB/dependent-libraries: dependent-base/src/" ++ drop 25 path
   | otherwise = path
 
 sourceGitHubUrl :: FilePath -> String
 sourceGitHubUrl path
   | "reference/dependent-base/" `isPrefixOf` path =
-      "https://github.com/TharkunAB/dependent-base/blob/main/src/" ++ drop 25 path
+      "https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-base/src/" ++ drop 25 path
   | otherwise = "https://github.com/TharkunAB/PLFH/blob/main/" ++ path
 
 -- | Standalone supporting client modules under hs/PLFH/ that are not chapters.
@@ -377,7 +388,7 @@ buildSourceIndexMarkdown :: [FilePath] -> [FilePath] -> String
 buildSourceIndexMarkdown chapMods depBaseIds =
   unlines $
     [ "Browse the Haskell modules for each chapter of PLFH and the"
-    , "[`dependent-base`](https://github.com/TharkunAB/dependent-base) standard library."
+    , "[`dependent-libraries`](https://github.com/TharkunAB/dependent-libraries) standard library monorepo (`dependent-base`)."
     , ""
     , "Compiler plugins live in separate repositories:"
     , "[`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search),"
@@ -391,7 +402,7 @@ buildSourceIndexMarkdown chapMods depBaseIds =
       ++ [ ""
          , "## `dependent-base` modules (" ++ show (length depBaseIds) ++ ")"
          , ""
-         , "See the [`dependent-base` Reference](/dependent-base/) for the exported API summary."
+         , "See [Dependent Libraries](/dependent-libraries/) for all eight packages, `dependent-hackage`, and the searchable `dependent-base` API summary."
          , ""
          ]
       ++ map formatPlainRow depBaseIds
@@ -452,7 +463,7 @@ mkNavActiveBook item = do
   let nonBook =
         [ Just "overview/index.html"
         , Just "playground/index.html"
-        , Just "dependent-base/index.html"
+        , Just "dependent-libraries/index.html"
         , Just "setup/index.html"
         , Just "roadmap/index.html"
         , Just "ambiguities/index.html"

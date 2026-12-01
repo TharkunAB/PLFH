@@ -15,7 +15,7 @@ browser through WebAssembly. Pick a preset or edit the code, then press
 
 ### Preloaded environment and shortcuts
 
-The WebAssembly session preloads [`dependent-base`](/dependent-base/),
+The WebAssembly session preloads [`dependent-base`](/dependent-libraries/),
 [`dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq),
 [`dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search),
 `transformers`, `mtl`, and all 25 `PLFH.*` chapter modules.
@@ -45,7 +45,7 @@ The WebAssembly session preloads [`dependent-base`](/dependent-base/),
   `:browse Prelude.Dependent`, or runtime evaluation.
 
 See the [Dependent Haskell Overview](/overview/) for the guided walkthrough, or
-browse [`dependent-base`](/dependent-base/) and the [Source Browser](/source/).
+browse [`dependent-base`](/dependent-libraries/) and the [Source Browser](/source/).
 Found a compiler bug, panic, or unexpected type error? Please
 [file an issue on `TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/issues)
 with a minimal reproducer.
