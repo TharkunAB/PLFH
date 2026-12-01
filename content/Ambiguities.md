@@ -11,19 +11,21 @@ This page tracks specification errata, design ambiguities, constructor
 telescopes, extension defaults, termination rules, runtime reflection,
 matchability and coercion, and known limitations in Dependent Haskell for GHC.
 It stays synced with
-[`docs/dependent-haskell/IMPLEMENTATION-NOTES.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/IMPLEMENTATION-NOTES.md)
+[`docs/dependent-haskell/IMPLEMENTATION-NOTES.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/IMPLEMENTATION-NOTES.md)
 and
-[`docs/dependent-haskell/PROPOSAL-378.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md#5-inconsistencies-in-proposal-378-and-their-resolution)
-in [`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell).
+[`docs/dependent-haskell/PROPOSAL-378.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md#5-inconsistencies-in-proposal-378-and-their-resolution)
+in [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell).
+For the 55-card tracker against Serokell's Dependent Haskell roadmap, see
+[Roadmap Status](/roadmap/).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`6f2f019a75`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`86a68b2fbc`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
 ## Source precedence
 
-When sources conflict or omit a detail, `TharkunAB/ghc` applies this order of
+When sources conflict or omit a detail, `TharkunAB/dependent-ghc` applies this order of
 precedence:
 
 1. [GHC Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)
@@ -40,31 +42,31 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 
 ## Summary
 
-| ID | Topic | Status | Live demo |
-| :--- | :--- | :--- | :--- |
-| [A1](#erratum-378-foreach) | Proposal #378 §4.8 vs §4.14: implicit quantification under `foreach .` | <span class="ambig-status ambig-status--implemented">Erratum resolved</span> | Rejected + fixed |
-| [B1](#b1) | Default visibility of a function body (`f` vs `f (..)`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Syntax + opaque fail |
-| [B2](#b2) | Import lists and bodies (`-Wmissing-body-imports`, `GHC-52962`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Warning + clean |
-| [B3](#b3) | Exported body using a withheld function (`-Wexported-body-uses-withheld`, `GHC-52961`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Warning demo |
-| [B4](#b4) | Visibility of typeclass instance method bodies | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
-| [B5](#b5) | Computation with a body that is not exported (`WithheldBodyId`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Open + closed stuck |
-| [B6](#b6) | Bodies of functions from modules without `DependentTypes` | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live Prelude Core |
-| [C1](#c1) | Equality contexts and type binders after retained `foreach` fields (`#6`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live GADT + `forall ->` |
-| [C2](#c2) | Result index computed directly from a retained field | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live computed index |
-| [C3](#c3) | Promotion of a constructor with a field equality | <span class="ambig-status ambig-status--open">Limitation (L1)</span> | See [L1](#l1) |
-| [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
-| [T1](#t1) | Function without a termination proof stays opaque in types | <span class="ambig-status ambig-status--implemented">Implemented</span> | Opaque stuck fail |
-| [T2](#t2) | The `{-# TERMINATING f #-}` pragma | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live pragma proof |
-| [R1](#r1) | `Type.Reflection.Fun` pattern and arrow matchability | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
-| [R2](#r2) | Module of a primitive `TyCon` (`GHC.Internal.Prim`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
-| [M1](#m1) | Coercion between matchable (`M`) and unmatchable (`U`) functions | <span class="ambig-status ambig-status--implemented">Implemented (#242)</span> | Live `@U` VDQ coerce |
-| [L1](#l1) | Promotion of a constructor with an equality after a retained field | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
-| [L2](#l2) | Function calling a non-certified helper in one equation | <span class="ambig-status ambig-status--partly">Under investigation</span> | Stuck + workaround |
-| [L3](#l3) | Uncertified call as a retained argument (`GHC-83605`) | <span class="ambig-status ambig-status--open">Open</span> | Rejected demo |
-| [L4](#l4) | Prelude functions with rewrite rules (`-O1`/`-O2`) | <span class="ambig-status ambig-status--implemented">Resolved (boot rules)</span> | Live `map` + `(++)` |
-| [L5](#l5) | Class method with dictionary from a constraint | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
-| [L6](#l6) | Computation over `Int`, `List Int`, and `String` in types | <span class="ambig-status ambig-status--implemented">Resolved (closed calls)</span> | Live `Int` + `String` |
-| [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | <span class="ambig-status ambig-status--open">Open</span> | Spec note |
+| ID | Topic | Roadmap &amp; upstream | Status | Live demo |
+| :--- | :--- | :--- | :--- | :--- |
+| [A1](#erratum-378-foreach) | Proposal #378 §4.8 vs §4.14: implicit quantification under `foreach .` | [Dependent products](/roadmap/#dec-a1) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Erratum resolved</span> | Rejected + fixed |
+| [B1](#b1) | Default visibility of a function body (`f` vs `f (..)`) | [Function promotion](/roadmap/#dec-b1b6) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Syntax + opaque fail |
+| [B2](#b2) | Import lists and bodies (`-Wmissing-body-imports`, `GHC-52962`) | [Function promotion](/roadmap/#dec-b1b6) &middot; [GHC `#21605`](https://gitlab.haskell.org/ghc/ghc/-/issues/21605) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Warning + clean |
+| [B3](#b3) | Exported body using a withheld function (`-Wexported-body-uses-withheld`, `GHC-52961`) | [Function promotion](/roadmap/#dec-b1b6) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Warning demo |
+| [B4](#b4) | Visibility of typeclass instance method bodies | [Function promotion](/roadmap/#dec-b1b6) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [B5](#b5) | Computation with a body that is not exported (`WithheldBodyId`) | [Function promotion](/roadmap/#dec-b1b6) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Open + closed stuck |
+| [B6](#b6) | Bodies of functions from modules without `DependentTypes` | [Function promotion](/roadmap/#dec-b1b6) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live Prelude Core |
+| [C1](#c1) | Equality contexts and type binders after retained `foreach` fields (`#6`) | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst), [GHC `#18389`](https://gitlab.haskell.org/ghc/ghc/-/issues/18389) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live GADT + `forall ->` |
+| [C2](#c2) | Result index computed directly from a retained field | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live computed index |
+| [C3](#c3) | Promotion of a constructor with a field equality | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--open">Limitation (L1)</span> | See [L1](#l1) |
+| [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | [No list or tuple puns](/roadmap/#dec-e1) &middot; [Proposal `#475`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0475-tuple-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
+| [T1](#t1) | Function without a termination proof stays opaque in types | [Function promotion](/roadmap/#dec-t1t2) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Opaque stuck fail |
+| [T2](#t2) | The `{-# TERMINATING f #-}` pragma | [Function promotion](/roadmap/#dec-t1t2) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live pragma proof |
+| [R1](#r1) | `Type.Reflection.Fun` pattern and arrow matchability | [Unsaturated type families](/roadmap/#dec-242) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [GHC `#23193`](https://gitlab.haskell.org/ghc/ghc/-/issues/23193) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
+| [R2](#r2) | Module of a primitive `TyCon` (`GHC.Internal.Prim`) | [Unsaturated type families](/roadmap/#dec-242) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
+| [M1](#m1) | Coercion between matchable (`M`) and unmatchable (`U`) functions | [Visibility coercions](/roadmap/#dec-m1) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [`#558`](https://github.com/ghc-proposals/ghc-proposals/issues/558), [GHC `#18863`](https://gitlab.haskell.org/ghc/ghc/-/issues/18863) | <span class="ambig-status ambig-status--implemented">Implemented (#242)</span> | Live `@U` VDQ coerce |
+| [L1](#l1) | Promotion of a constructor with an equality after a retained field | [Universal promotion](/roadmap/#open-gaps) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
+| [L2](#l2) | Function calling a non-certified helper in one equation | [Function promotion](/roadmap/#partial-cards) | <span class="ambig-status ambig-status--partly">Under investigation</span> | Stuck + workaround |
+| [L3](#l3) | Uncertified call as a retained argument (`GHC-83605`) | [Dependent products](/roadmap/#partial-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--open">Open</span> | Rejected demo |
+| [L4](#l4) | Prelude functions with rewrite rules (`-O1`/`-O2`) | [Open term evaluator](/roadmap/#dec-l4) &middot; [GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413) | <span class="ambig-status ambig-status--implemented">Resolved (boot rules)</span> | Live `map` + `(++)` |
+| [L5](#l5) | Class method with dictionary from a constraint | [Promote classes](/roadmap/#partial-cards) | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
+| [L6](#l6) | Computation over `Int`, `List Int`, and `String` in types | [Closed term evaluator](/roadmap/#partial-cards) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Resolved (closed calls)</span> | Live `Int` + `String` |
+| [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#open-cards) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--open">Open</span> | Spec note |
 
 ---
 
@@ -72,7 +74,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 
 ### A1. Implicit quantification under an outermost invisible `foreach .` {#erratum-378-foreach}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Erratum resolved (c732071094)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Erratum resolved (c732071094)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-a1">Dependent products (A1)</a> &middot; <a href="https://ghc.serokell.io/dh#dependent-products">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a></span></p>
 
 - **Sources:** Two sections of
   [GHC Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)
@@ -86,7 +88,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
     states: *"The `forall a.` is necessary in `quickLength` is necessary because
     of the forall-or-nothing rule"*. Under that rule, the §4.8 signature is
     ill-formed because `a` is not bound.
-- **Resolution:** `TharkunAB/ghc` follows §4.14. A signature that starts with
+- **Resolution:** `TharkunAB/dependent-ghc` follows §4.14. A signature that starts with
   an outermost invisible `foreach .` binds no variables implicitly and rejects
   unbound `a` with a hint to write `forall {a}. foreach (n :: Nat). ...` (or
   bind `a` explicitly with `forall a.`). An outermost visible `foreach ->`
@@ -100,7 +102,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
   forall-or-nothing rule applies to an outermost explicit invisible quantifier.
   The §4.8 example is an erratum in the proposal.
 - **Status:** Implemented in
-  [`c732071094`](https://github.com/TharkunAB/ghc/commit/c732071094). See
+  [`c732071094`](https://github.com/TharkunAB/dependent-ghc/commit/c732071094). See
   `Note [Implicit quantification under an outermost foreach]` in `GHC.Hs.Utils`.
 
 Click **Verify Failure (Wasm)** to see GHC reject the §4.8 signature with
@@ -158,7 +160,10 @@ Eisenberg's thesis (§4.4.6) separates the type of a function from its body:
 > implementation.
 
 Proposal #378 does not discuss this topic. The entries below record how GHC
-resolves each boundary question.
+resolves each boundary question (see the options summary on
+[Roadmap Status: Function promotion](/roadmap/#dec-b1b6),
+[Serokell card](https://ghc.serokell.io/dh#function-promotion), and
+[GHC `#21605`](https://gitlab.haskell.org/ghc/ghc/-/issues/21605)).
 
 ### B1. Default visibility of a body {#b1}
 
@@ -239,7 +244,7 @@ opaqueStuck = Refl
   and Lean 4 semantics, so ordinary imports like `import Prelude ((.))` still
   reduce in types.
 - **Status:** Implemented
-  ([`a34f8f4fda`](https://github.com/TharkunAB/ghc/commit/a34f8f4fda)). See
+  ([`a34f8f4fda`](https://github.com/TharkunAB/dependent-ghc/commit/a34f8f4fda)). See
   `Note [Exporting function bodies]` in `GHC.Tc.Gen.SourceTable`.
 - **Scope for improvement:** Strict narrowing (making `import M (f)` hide the
   body of `f`) requires a per-module gate on family reduction and measured +2.0%
@@ -295,7 +300,7 @@ reducesCleanly _ = Refl
   implementation"*) while warning where Idris 2 and Lean 4 reject. Passing
   `-Werror=exported-body-uses-withheld` enforces the Idris 2 rule.
 - **Status:** Implemented
-  ([`544e9d83af`](https://github.com/TharkunAB/ghc/commit/544e9d83af)). See
+  ([`544e9d83af`](https://github.com/TharkunAB/dependent-ghc/commit/544e9d83af)). See
   `withheldBodyUses` and `Note [Exporting function bodies]` in
   `GHC.Tc.Gen.SourceTable`.
 
@@ -359,7 +364,7 @@ instance MyClass Box where
 - **Reason:** Without blocking closed evaluation, a closed call such as `f 4`
   would still reveal the hidden body of `f`.
 - **Status:** Implemented
-  ([`d6fb06cb38`](https://github.com/TharkunAB/ghc/commit/d6fb06cb38)). Open
+  ([`d6fb06cb38`](https://github.com/TharkunAB/dependent-ghc/commit/d6fb06cb38)). Open
   calls stay stuck, and `.hi` interfaces mark withheld functions without source
   tables with `WithheldBodyId` (interface tag 12) so closed type evaluation
   refuses to run their compiled code. See `Note [Exporting function bodies]` in
@@ -409,10 +414,10 @@ openStuck _ = Refl
   `ghc-internal` modules (`GHC.Internal.Base`, `GHC.Internal.Data.Either`, and
   `GHC.Internal.Data.Foldable`) so `fmap` and `foldr` keep their method tables.
 - **Status:** Implemented for function case tables
-  ([`0524320841`](https://github.com/TharkunAB/ghc/commit/0524320841),
-  [`e6f92b22c3`](https://github.com/TharkunAB/ghc/commit/e6f92b22c3),
-  [`9ed1d8f0a0`](https://github.com/TharkunAB/ghc/commit/9ed1d8f0a0),
-  [`d107faa42c`](https://github.com/TharkunAB/ghc/commit/d107faa42c)). See
+  ([`0524320841`](https://github.com/TharkunAB/dependent-ghc/commit/0524320841),
+  [`e6f92b22c3`](https://github.com/TharkunAB/dependent-ghc/commit/e6f92b22c3),
+  [`9ed1d8f0a0`](https://github.com/TharkunAB/dependent-ghc/commit/9ed1d8f0a0),
+  [`d107faa42c`](https://github.com/TharkunAB/dependent-ghc/commit/d107faa42c)). See
   `Note [Source tables of imported functions]` in `GHC.Tc.Gen.ImportedTable`.
 
 Here, `Prelude` is compiled without `-XDependentTypes`; GHC certifies `map` and
@@ -442,7 +447,7 @@ foldrNil = Refl
 
 ### C1. Equalities and type binders after retained fields {#c1}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (issue #6 + telescope binders)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (issue #6 + telescope binders)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-c1c3">Nested quantification in GADTs</a> &middot; <a href="https://ghc.serokell.io/dh#nested-quantification-in-gadts">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst">Proposal #402</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/18389">GHC #18389</a>, <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27425">#27425</a>, <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27426">#27426</a></span></p>
 
 - **Sources:** Eisenberg's thesis (§3.1) uses constructors with *"an equality
   constraint after a runtime argument"*, such as
@@ -463,12 +468,12 @@ foldrNil = Refl
   they must appear after those fields in the telescope. Coercions carry no
   runtime representation.
 - **Status:** Implemented
-  ([`0e7fef8a4c`](https://github.com/TharkunAB/ghc/commit/0e7fef8a4c),
-  [`eec2a84644`](https://github.com/TharkunAB/ghc/commit/eec2a84644),
-  [`727a87cc2f`](https://github.com/TharkunAB/ghc/commit/727a87cc2f),
-  [`17ed207918`](https://github.com/TharkunAB/ghc/commit/17ed207918),
-  [`d50a68cc6a`](https://github.com/TharkunAB/ghc/commit/d50a68cc6a),
-  [`87652fe9f8`](https://github.com/TharkunAB/ghc/commit/87652fe9f8)). Class
+  ([`0e7fef8a4c`](https://github.com/TharkunAB/dependent-ghc/commit/0e7fef8a4c),
+  [`eec2a84644`](https://github.com/TharkunAB/dependent-ghc/commit/eec2a84644),
+  [`727a87cc2f`](https://github.com/TharkunAB/dependent-ghc/commit/727a87cc2f),
+  [`17ed207918`](https://github.com/TharkunAB/dependent-ghc/commit/17ed207918),
+  [`d50a68cc6a`](https://github.com/TharkunAB/dependent-ghc/commit/d50a68cc6a),
+  [`87652fe9f8`](https://github.com/TharkunAB/dependent-ghc/commit/87652fe9f8)). Class
   constraints after a field, a type variable bound after a field appearing in the
   result type, and telescope binders combined with a prefix context or prefix
   existential are not supported yet. CorePrep cannot yet pass a constructed
@@ -490,7 +495,7 @@ foldrNil = Refl
 - **Reason:** Parity with stock GHC. Matching yields the equality without
   forcing the field to be inverted from the index.
 - **Status:** Implemented
-  ([`037afa04e8`](https://github.com/TharkunAB/ghc/commit/037afa04e8)).
+  ([`037afa04e8`](https://github.com/TharkunAB/dependent-ghc/commit/037afa04e8)).
 
 ### C3. Promotion of a constructor with a field equality {#c3}
 
@@ -541,7 +546,7 @@ ltZeroTwoA = LTNatA (Succ Zero)
 
 ### E1. `DependentTypes` and list and tuple puns {#e1}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-e1">No list or tuple puns</a> &middot; <a href="https://ghc.serokell.io/dh#no-list-or-tuple-puns">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0475-tuple-syntax.rst">Proposal #475</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27180">GHC #27180</a></span></p>
 
 - **Sources:** Proposal #378 is silent on whether `-XDependentTypes` implies
   `NoListTuplePuns` (GHC Proposal #475); it says only that *"DH programmers may
@@ -555,7 +560,7 @@ ltZeroTwoA = LTNatA (Succ Zero)
   package keeps ordinary signatures such as `main :: IO ()`, `[a]`, and
   `(a, b)` working unchanged.
 - **Status:** Implemented
-  ([`6df04e1a00`](https://github.com/TharkunAB/ghc/commit/6df04e1a00)).
+  ([`6df04e1a00`](https://github.com/TharkunAB/dependent-ghc/commit/6df04e1a00)).
 
 Ordinary `IO ()`, `[Int]`, and `(Int, Bool)` compile under `-XDependentTypes`
 alone without needing `ListTuplePuns`:
@@ -583,7 +588,9 @@ dependentProof _ = Refl
 
 GHC uses the equations of a function in types only when its certifier accepts
 the function, including a termination proof. The entries below record what GHC
-does without a proof and how a user asserts termination.
+does without a proof and how a user asserts termination (see the options summary
+on [Roadmap Status: Function promotion](/roadmap/#dec-t1t2) and
+[Serokell card](https://ghc.serokell.io/dh#function-promotion)).
 
 ### T1. A function without a termination proof {#t1}
 
@@ -641,15 +648,19 @@ opaqueStuck _ = Refl
   needs the pragma.
 - **Soundness and totality:** Consistency does not depend on termination
   because rows come from complete, pairwise-apart constructor splits. The
-  pragma is allowed under Safe Haskell (like `UndecidableInstances`). Under
-  `-Wtotality`, an asserted function and its callers are reported as unknown
-  totality because termination was asserted rather than proved. Without
-  `-XDependentTypes`, the lexer warns under `-Wunrecognised-pragmas` and
-  ignores it.
+  pragma is allowed under Safe Haskell (like `UndecidableInstances`). The
+  advisory totality report classifies an asserted function (with no other
+  totality failure) and its callers as `total assuming TERMINATING`, listing
+  the assumed functions transitively. `-Wnon-total-bindings` accepts these
+  bindings, while `-Wterminating-pragmas` (`GHC-92843`, included in
+  `-Wtotality`) warns on each use so `-Werror=totality` enforces the
+  pragma-free subset. Without `-XDependentTypes`, the lexer warns under
+  `-Wunrecognised-pragmas` and ignores it.
 - **Status:** Implemented in both certifiers
-  ([`43f6eef884`](https://github.com/TharkunAB/ghc/commit/43f6eef884),
-  [`24dd1aca2e`](https://github.com/TharkunAB/ghc/commit/24dd1aca2e),
-  [`755497baf5`](https://github.com/TharkunAB/ghc/commit/755497baf5)). See
+  ([`43f6eef884`](https://github.com/TharkunAB/dependent-ghc/commit/43f6eef884),
+  [`24dd1aca2e`](https://github.com/TharkunAB/dependent-ghc/commit/24dd1aca2e),
+  [`755497baf5`](https://github.com/TharkunAB/dependent-ghc/commit/755497baf5),
+  [`7ee0fbb35e`](https://github.com/TharkunAB/dependent-ghc/commit/7ee0fbb35e)). See
   `Note [The TERMINATING pragma]` in `GHC.Tc.Gen.SourceTable`.
 
 Adding `{-# TERMINATING countDown #-}` publishes the equations of `countDown`
@@ -681,7 +692,7 @@ stock GHC because of arrow matchability and primitive `TyCon` module identity.
 
 ### R1. The `Fun` pattern and matchability {#r1}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (866f2a6b23)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (866f2a6b23)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-242">Unsaturated type families</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst">Proposal #242</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/23193">GHC #23193</a></span></p>
 
 - **Difference:** `Fun` in `Type.Reflection` matches an unrestricted arrow of
   **any** matchability. Matching provides `fun ~~ FUN @ma 'Many arg res` and
@@ -693,7 +704,7 @@ stock GHC because of arrow matchability and primitive `TyCon` module identity.
   time rather than runtime if it omits the check. Constructing `Fun arg res`
   requires a known result type so the builder obtains `ma` from `Typeable`.
 - **Status:** Implemented
-  ([`866f2a6b23`](https://github.com/TharkunAB/ghc/commit/866f2a6b23)). See
+  ([`866f2a6b23`](https://github.com/TharkunAB/dependent-ghc/commit/866f2a6b23)). See
   `Note [Matchability in reflection]` in `GHC.Internal.Data.Typeable.Internal`.
 
 ### R2. The module of a primitive type constructor {#r2}
@@ -707,7 +718,7 @@ stock GHC because of arrow matchability and primitive `TyCon` module identity.
   use it; storing a different module would change the fingerprint when a
   `TyCon` is read back from binary form.
 - **Status:** Implemented
-  ([`4f531ee824`](https://github.com/TharkunAB/ghc/commit/4f531ee824)). See
+  ([`4f531ee824`](https://github.com/TharkunAB/dependent-ghc/commit/4f531ee824)). See
   `Note [Primitive Typeable module identity]` in `GHC.Tc.Instance.Typeable`.
 
 Click **Check in GHCi (Wasm)** to test both `Fun` and `tyConModule` live (try
@@ -739,7 +750,7 @@ primMod = tyConModule (typeRepTyCon (typeRep @Int64#))
 
 ### M1. Coercion between matchable and unmatchable function types {#m1}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Proposal #242, 69f23f130f)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Proposal #242, 69f23f130f)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-m1">Visibility coercions</a> &middot; <a href="https://ghc.serokell.io/dh#visibility-coercions">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/issues/558">Proposal #558</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/18863">GHC #18863</a>, <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/22762">#22762</a></span></p>
 
 - **Difference:** `Data.Coerce.coerce` rejects coercing an unmatchable function
   type (`U`) to a matchable one (`M`), even when the binder visibility differs
@@ -752,7 +763,7 @@ primMod = tyConModule (typeRepTyCon (typeRep @Int64#))
   false. Coercing to a visible `forall k ->` succeeds whenever both sides share
   `@U`.
 - **Status:** Implemented
-  ([`69f23f130f`](https://github.com/TharkunAB/ghc/commit/69f23f130f)).
+  ([`69f23f130f`](https://github.com/TharkunAB/dependent-ghc/commit/69f23f130f)).
 
 Coercing `forall t. t -> t` to a visible `forall (k :: Type) -> @U (k %U -> k)`
 compiles live when both sides share `@U`:
@@ -790,11 +801,11 @@ coerceVisible = coerce @(forall t. t -> t) id
 ## L. Known limitations
 
 The entries below track programs that the Dependent Haskell specification allows
-but that `TharkunAB/ghc` does not yet accept, or accepts only in part.
+but that `TharkunAB/dependent-ghc` does not yet accept, or accepts only in part.
 
 ### L1. Promotion of a constructor with an equality after a retained field {#l1}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-c1c3">Nested GADT quantification</a> &middot; <a href="/roadmap/#open-gaps">Open gaps</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst">Proposal #547</a></span></p>
 
 - **Limit:** Although [C1](#c1) accepts declaring
   `LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n`, `LTNat`
@@ -853,7 +864,7 @@ ltZeroOne = LTNat Zero Refl
 
 ### L2. A function that calls a function without a table {#l2}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--partly">Under investigation</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--partly">Under investigation</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Function promotion</a> &middot; <a href="https://ghc.serokell.io/dh#function-promotion">Serokell card</a></span></p>
 
 - **Sources:** Eisenberg's thesis (§3.3.3): *"Idris embraces partiality, but
   then refuses to evaluate partial functions during type-checking. Dependent
@@ -918,7 +929,7 @@ zeroChecks = Refl
 
 ### L3. A call without checked equations as a retained argument {#l3}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Dependent products</a> &middot; <a href="https://ghc.serokell.io/dh#dependent-products">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a></span></p>
 
 - **Sources:** GHC Proposal #378 (*"Dependent application and the Static
   Subset"*) allows `f (reverse xs)` as a retained argument because *"reverse
@@ -964,7 +975,7 @@ badCall k = vreplicate (fromInt k) 'x'
 
 ### L4. Prelude functions with rewrite rules {#l4}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for boot rules (a797886e50, e2901780fa)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for boot rules (a797886e50, e2901780fa)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-l4">Open term evaluator</a> &middot; <a href="https://ghc.serokell.io/dh#open-term-evaluator">Serokell card</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27413">GHC #27413</a></span></p>
 
 - **Former limit:** With rewrite rules enabled (`-O1` and `-O2`), GHC previously
   refused proofs that used the equations of `Prelude` functions such as `map` or
@@ -980,9 +991,9 @@ badCall k = vreplicate (fromInt k) 'x'
   `build` when `map` rewrites to `build`). Checked user `map` rules in
   identity, cons, and composition shapes are accepted.
 - **Status:** Implemented for boot library rules
-  ([`a797886e50`](https://github.com/TharkunAB/ghc/commit/a797886e50),
-  [`1fbf7857b8`](https://github.com/TharkunAB/ghc/commit/1fbf7857b8),
-  [`e2901780fa`](https://github.com/TharkunAB/ghc/commit/e2901780fa)). See
+  ([`a797886e50`](https://github.com/TharkunAB/dependent-ghc/commit/a797886e50),
+  [`1fbf7857b8`](https://github.com/TharkunAB/dependent-ghc/commit/1fbf7857b8),
+  [`e2901780fa`](https://github.com/TharkunAB/dependent-ghc/commit/e2901780fa)). See
   `Note [Rewrite rules and final-Core tables]` in `GHC.Tc.Gen.SourceTable`.
 
 Both `Prelude` equations compile live here (and natively at `-O1` and `-O2`
@@ -1007,7 +1018,7 @@ appendCons _ _ _ = Refl
 
 ### L5. A class method with a dictionary from a constraint {#l5}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Promote classes</a> &middot; <a href="https://ghc.serokell.io/dh#promote-classes">Serokell card</a></span></p>
 
 - **Limit:** GHC does not reduce a class method in a type when the method gets
   its dictionary from a class constraint (such as
@@ -1069,23 +1080,25 @@ goodMethod v = h True v
 
 ### L6. Computation over `Int`, `List Int`, and `String` in types {#l6}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for closed calls (ab3d5e7723, daeba445a4, 48afa05bc2)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for closed calls (ab3d5e7723, daeba445a4, 48afa05bc2)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Closed term evaluator</a> &middot; <a href="https://ghc.serokell.io/dh#closed-term-evaluator">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/pull/509">Proposal #509</a></span></p>
 
 - **Former limit:** Functions over `Int` stayed stuck in types, and closed calls
   returning `Int` (such as `length [True, False, True]`) failed with
   `GHC-70565`.
 - **Resolution:** The closed evaluator now supports `Int` arguments and results,
-  promoted lists of numerals at kind `List Int` (such as `[1, 2, 3]`), and
-  promoted string literals at kind `List Char` (such as `"abc"`). An `Int`
-  numeral operand gets kind `Int` when expected, while explicit kind signatures
-  like `compare (2 :: Natural) (3 :: Natural)` remain supported.
-- **Still open:** A nullary `Int` constant used directly in a type gives
-  `GHC-45510` (and `double two` stays stuck). `Word` and `Integer` are not yet
-  supported in closed calls.
+  promoted lists of numerals at kind `List Int` (such as `[1, 2, 3]`), promoted
+  string literals at kind `List Char` (such as `"abc"`), and nullary `Int`
+  constants as arguments to closed calls over `Int` (`addOne two` reduces to
+  `3`). An `Int` numeral operand gets kind `Int` when expected, while explicit
+  kind signatures like `compare (2 :: Natural) (3 :: Natural)` remain supported.
+- **Still open:** A bare top-level constant in a type signature (`two` gives
+  `GHC-45510`), a top-level constant of an algebraic type in an open call
+  (`double two` stays stuck), and `Word` and `Integer` in closed calls.
 - **Status:** Implemented for closed calls
-  ([`ab3d5e7723`](https://github.com/TharkunAB/ghc/commit/ab3d5e7723),
-  [`daeba445a4`](https://github.com/TharkunAB/ghc/commit/daeba445a4),
-  [`48afa05bc2`](https://github.com/TharkunAB/ghc/commit/48afa05bc2)). See
+  ([`ab3d5e7723`](https://github.com/TharkunAB/dependent-ghc/commit/ab3d5e7723),
+  [`daeba445a4`](https://github.com/TharkunAB/dependent-ghc/commit/daeba445a4),
+  [`48afa05bc2`](https://github.com/TharkunAB/dependent-ghc/commit/48afa05bc2),
+  [`f6670ee449`](https://github.com/TharkunAB/dependent-ghc/commit/f6670ee449)). See
   `Note [Int values in closed calls]` in `GHC.Tc.Gen.ClosedEval`.
 
 All four closed calls (`Int`, `length`, `List Int`, and `List Char` string
@@ -1121,7 +1134,7 @@ closedStr = Refl
 
 ### L7. Homogeneous equality {#l7}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open (upstream GHC #17368)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open (upstream GHC #17368)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#open-cards">Homogeneous equality</a> &middot; <a href="https://ghc.serokell.io/dh#homogeneous-equality">Serokell card</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/17368">GHC #17368</a></span></p>
 
 - **Sources:** The ICFP 2017 specification paper uses homogeneous equality;
   upstream GHC tracks this in

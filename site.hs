@@ -63,6 +63,7 @@ main = do
             , "content/Setup.md"
             , "content/DependentBase.md"
             , "content/Changelog.md"
+            , "content/Roadmap.md"
             , "content/Ambiguities.md"
             , "content/Status.md"
             , "content/Citing.md"
@@ -298,6 +299,7 @@ pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl wasmGhcRev =
     <> field "navPlayground" (mkNavActive "playground/index.html")
     <> field "navDepBase" (mkNavActive "dependent-base/index.html")
     <> field "navSetup" (mkNavActive "setup/index.html")
+    <> field "navRoadmap" (mkNavActive "roadmap/index.html")
     <> field "navAmbiguities" (mkNavActive "ambiguities/index.html")
     <> field "navChangelog" (mkNavActive "changelog/index.html")
     <> field "prevUrl" (mkNavUrl "prev")
@@ -452,6 +454,7 @@ mkNavActiveBook item = do
         , Just "playground/index.html"
         , Just "dependent-base/index.html"
         , Just "setup/index.html"
+        , Just "roadmap/index.html"
         , Just "ambiguities/index.html"
         , Just "changelog/index.html"
         , Just "404.html"

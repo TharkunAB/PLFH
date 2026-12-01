@@ -8,7 +8,7 @@ playground: true
 ---
 
 `-XDependentTypes` adds full-spectrum dependent types to GHC 10.1
-([`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell)).
+([`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)).
 Ordinary Haskell datatypes and functions compute inside types directly, while
 keeping type erasure by default, separate compilation, and full compatibility
 with existing Haskell code.
@@ -17,8 +17,9 @@ with existing Haskell code.
   <a class="hero-btn hero-btn--primary" href="/playground/">Open Playground</a>
   <a class="hero-btn" href="/">Read the Book (25 Chapters)</a>
   <a class="hero-btn" href="/changelog/">Fixes Since Launch</a>
+  <a class="hero-btn" href="/roadmap/">Roadmap Status</a>
   <a class="hero-btn" href="/ambiguities/">Ambiguities &amp; Errata</a>
-  <a class="hero-btn" href="https://github.com/TharkunAB/ghc/tree/dependent-haskell">GHC Fork</a>
+  <a class="hero-btn" href="https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell">GHC Fork</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/dependent-proof-search">ProofSearch</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/dependent-obs-eq">ObsEq</a>
 </div>
@@ -28,7 +29,7 @@ Every module on this page compiles and runs in your browser through WebAssembly
 and press **`Ctrl/Cmd+Enter`** to change the code and inspect types or evaluate
 expressions at the `ghci>` prompt. If you hit a compiler bug, panic, or
 unexpected type error while experimenting, please
-[file an issue on `TharkunAB/ghc`](https://github.com/TharkunAB/ghc/issues).
+[file an issue on `TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/issues).
 
 :::::: {.plfh-walkthrough-scope}
 
@@ -1770,7 +1771,7 @@ sampleVecComm =
 
 | Repository | Role |
 | --- | --- |
-| [`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell) | GHC 10.1 fork implementing `-XDependentTypes`, native dependent Core (`DepFunTy`, `TermVarTy`, `ExistsTy`), and the [Serokell roadmap](https://ghc.serokell.io/dh) ([`ROADMAP.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md), [Issue Tracker](https://github.com/TharkunAB/ghc/issues)) |
+| [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell) | GHC 10.1 fork implementing `-XDependentTypes`, native dependent Core (`DepFunTy`, `TermVarTy`, `ExistsTy`), and the [Serokell roadmap](https://ghc.serokell.io/dh) ([`ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md), [Issue Tracker](https://github.com/TharkunAB/dependent-ghc/issues)) |
 | [`TharkunAB/dependent-base`](https://github.com/TharkunAB/dependent-base) | Standard library (`Prelude.Dependent`, `Data.Function.Dependent`, `Data.Decision`, `Data.{Nat,List,Vec,Fin,Sigma,Exists,...}.Dependent`); see the [API reference](/dependent-base/) |
 | [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search) | `HoleFitPlugin` (`-fplugin=Dependent.Plugin.ProofSearch`) for congruence/transitivity subgoal refinements and bounded proof synthesis |
 | [`TharkunAB/dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq) | `TcPlugin` (`-fplugin=Dependent.Plugin.ObsEq`, idea by Jules `@analytichegel`) for observational-equality testing and counterexample shrinking |
