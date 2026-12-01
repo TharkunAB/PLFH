@@ -635,6 +635,9 @@ function buildModuleSource(
   const hasSigma = /\bGHC\.Sigma\b|\bData\.Sigma\.Dependent\b/.test(allImportsText);
   const hasDepNat = /\bData\.Nat\.Dependent\b|\bPrelude\.Dependent\b/.test(allImportsText);
 
+  const realChapter =
+    chapterModule && chapterModule !== "__default__" ? chapterModule : null;
+
   const headerPrefix = [
     "{-# LANGUAGE AllowAmbiguousTypes, DependentTypes, LambdaCase #-}",
     ...chapterPragmas,
@@ -646,7 +649,7 @@ function buildModuleSource(
       : []),
     ...(!hasSigma ? ["import GHC.Sigma (Sigma (Pair))"] : []),
     ...(!hasDepNat ? [`import Data.Nat.Dependent${natHiding}`] : []),
-    ...(chapterModule ? [`import ${chapterModule}${chapterHiding}`] : []),
+    ...(realChapter ? [`import ${realChapter}${chapterHiding}`] : []),
     ...snippetImports,
     "",
   ].join("\n");
@@ -791,9 +794,14 @@ self.addEventListener("message", (ev) => {
         }
 
         if (msg.type === "checkBlock") {
+          const activeChapter =
+            msg.chapterModule ||
+            (currentChapter && currentChapter !== "__default__"
+              ? currentChapter
+              : null);
           const { filePath, modName, lineOffset, fullSource } = buildModuleSource(
             msg.code,
-            msg.chapterModule || currentChapter,
+            activeChapter,
             msg.chapterPragmas || [],
             msg.chapterImports || [],
             msg.chapterExports ?? null
