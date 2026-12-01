@@ -9,9 +9,18 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`f5bca44629`](https://github.com/TharkunAB/ghc/commit/f5bca44629). Report
+[`79e8d2325e`](https://github.com/TharkunAB/ghc/commit/79e8d2325e). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `79e8d2325e` (flip 7.3) fixes a Playground hole-fit panic
+
+With abstract refinement hole fits enabled, dependent composition could cause
+GHCi to panic with `substTy: invalid native function head` while checking a
+hole whose type calls retained functions, such as `from (to x) :~: x`. GHC now
+skips the candidate that caused the panic and checks the other fits. The
+Playground reports the typed hole. Abstract refinement still gives no fit for
+dependent composition.
 
 ## `f5bca44629`: Importer-side source tables (`B6`), `Int` and `String` closed evaluation (`L6`), boot rewrite rules (`L4`), and telescope type binders (`C1`)
 
