@@ -28,7 +28,7 @@ or PLFH.
 All 25 adapted chapters across Parts 1, 2, and 3 carry an attribution banner
 linking to the corresponding upstream PLFA chapter and document changes made in
 translation to Dependent Haskell (`-XDependentTypes` in
-[`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell)).
+[`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)).
 
 ### Citing the original PLFA
 

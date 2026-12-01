@@ -6,9 +6,9 @@
 # verification suite as ONE job to the shared pueue queue so it completes in a single slot.
 #
 # Environment variables:
-#   PLFH_GHC            Path to stage1/bin/ghc from TharkunAB/ghc
+#   PLFH_GHC            Path to stage1/bin/ghc from TharkunAB/dependent-ghc
 #   PLFH_GHC_LIBDIR     Optional -B<libdir>
-#   PLFH_GHC_REPO       Path to TharkunAB/ghc checkout (for _build/current & ghc-build-job)
+#   PLFH_GHC_REPO       Path to TharkunAB/dependent-ghc checkout (for _build/current & ghc-build-job)
 #   PLFH_DEPENDENT_BASE Path to TharkunAB/dependent-base src/ (defaults to sibling checkout or reference/dependent-base)
 #   PLFH_NO_PUEUE       Set to 1 to run ghc directly instead of via ghc-build-job / pueue
 set -euo pipefail
@@ -19,12 +19,12 @@ PLFH_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
 GHC_REPO=${PLFH_GHC_REPO:-/home/tritlo/Code/ghc}
 
 # Prefer the consolidated verified Stage 1 build under _build/current/
-# requiring at least the promoted compiler revision (`6f2f019a75`).
+# requiring at least the promoted compiler revision (`86a68b2fbc`).
 CURRENT_PASS="$GHC_REPO/_build/current/verified.pass"
 CURRENT_GHC="$GHC_REPO/_build/current/source/_build/stage1/bin/ghc"
 CURRENT_LIB="$GHC_REPO/_build/current/source/_build/stage1/lib"
 CURRENT_SRC="$GHC_REPO/_build/current/compiler.source"
-WAVE18_REV="6f2f019a75fa8f7d0f229c8646f98f169586e21b"
+WAVE18_REV="86a68b2fbc70caa17ad30efbb54b2dd0cfcfc563"
 
 DEFAULT_COMPILER=""
 DEFAULT_LIBDIR=""

@@ -2906,7 +2906,7 @@ import Data.Nat.Dependent (Nat (..), type (+))
 import Data.Type.Equality.Dependent ((:~:) (Refl))
 import Data.Void (Void, absurd)
 
--- Curry's paradox (TharkunAB/ghc#4): a non-strictly-positive datatype inhabits
+-- Curry's paradox (TharkunAB/dependent-ghc#4): a non-strictly-positive datatype inhabits
 -- Void without explicit recursion. GHC flags this with -Wnon-positive-datatypes
 -- and -Wnon-total-bindings (change -Wtotality to -Werror=totality to reject it).
 data Bad = MkBad (Bad -> Void)
@@ -2930,7 +2930,7 @@ twoPlusTwoIsNotFive r = case r of {}
   },
 ];
 
-const GHC_ISSUE_NEW_URL = "https://github.com/TharkunAB/ghc/issues/new";
+const GHC_ISSUE_NEW_URL = "https://github.com/TharkunAB/dependent-ghc/issues/new";
 const MAX_GH_ISSUE_URL_LEN = 7200;
 
 function markdownFenceFor(text) {
@@ -3004,7 +3004,7 @@ function buildGhcIssueReport({
   if (title.length > 90) title = `${title.slice(0, 87)}...`;
 
   const revLine = rev
-    ? `\`${rev}\` (https://github.com/TharkunAB/ghc/commit/${rev})`
+    ? `\`${rev}\` (https://github.com/TharkunAB/dependent-ghc/commit/${rev})`
     : "unknown";
   const metaLines = [
     `- **GHC commit (\`current\`):** ${revLine}`,
@@ -3159,7 +3159,7 @@ function mountStandalonePlayground(mountEl, client, uiState) {
   reportBtn.rel = "noopener noreferrer";
   reportBtn.textContent = "Report issue";
   reportBtn.title =
-    "Copy the current code, compiler output, and Wasm GHC commit hash, and open a pre-filled issue on TharkunAB/ghc";
+    "Copy the current code, compiler output, and Wasm GHC commit hash, and open a pre-filled issue on TharkunAB/dependent-ghc";
 
   toolbar.append(checkBtn, resetBtn, reportBtn, refineLabel, proofLabel, statusSpan);
 

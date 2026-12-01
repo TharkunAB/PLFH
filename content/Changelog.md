@@ -8,10 +8,45 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
-currently run `TharkunAB/ghc` commit
-[`6f2f019a75`](https://github.com/TharkunAB/ghc/commit/6f2f019a75). Report
+currently run `TharkunAB/dependent-ghc` commit
+[`86a68b2fbc`](https://github.com/TharkunAB/dependent-ghc/commit/86a68b2fbc). Report
 compiler bugs or regressions on the
-[`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+[`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `86a68b2fbc` (flip 8b): Mutual indexed SCCs, kind-poly retained results, importer-side instance methods (`B6a`), and `-Wterminating-pragmas`
+
+- **Compiler (`6f2f019a75..86a68b2fbc`, 9 commits):**
+  - Whole GHC testsuite: 11,202/11,202 expected passes with 0 unexpected
+    failures, 1,293/1,293 in the dependent suite (`normal` and
+    `-dcore-lint -dstg-lint`), and 176/176 in `ghci`.
+  - Certified mutually recursive indexed SCCs and term-only imported callees
+    (including accumulator-style `rev` at both `-O0` and `-O2`)
+    ([`64690d1920`](https://github.com/TharkunAB/dependent-ghc/commit/64690d1920),
+    [`2607f2c218`](https://github.com/TharkunAB/dependent-ghc/commit/2607f2c218)).
+  - Added kind-polymorphic retained results, imported top-level constant
+    indices (including nullary `Int` constants in closed calls, [L6](/ambiguities/#l6)),
+    and unapplied visible `forall ->` result peeling
+    ([`f6670ee449`](https://github.com/TharkunAB/dependent-ghc/commit/f6670ee449)).
+  - Added a third totality verdict (`total assuming TERMINATING (...)`) and
+    `-Wterminating-pragmas` (`GHC-92843`) under `-Wtotality` ([T2](/ambiguities/#t2))
+    ([`7ee0fbb35e`](https://github.com/TharkunAB/dependent-ghc/commit/7ee0fbb35e)).
+  - Added polymorphic retained-argument inference (`iso = MkIso u d du ud`
+    without signature) and importer-side instance method / `bimap` certification
+    ([`a4208e4476`](https://github.com/TharkunAB/dependent-ghc/commit/a4208e4476),
+    [`2607f2c218`](https://github.com/TharkunAB/dependent-ghc/commit/2607f2c218),
+    [`c0e37f78b2`](https://github.com/TharkunAB/dependent-ghc/commit/c0e37f78b2),
+    [`86a68b2fbc`](https://github.com/TharkunAB/dependent-ghc/commit/86a68b2fbc)).
+- **Site and Playground:**
+  - Updated all repository, commit, and issue links from `TharkunAB/ghc` to
+    `TharkunAB/dependent-ghc`.
+  - Fixed module-less Playground snippets (omitting `module Playground where`
+    no longer emits `import __default__`).
+  - Added the [Roadmap Status](/roadmap/) page and tab tracking all 55 cards of
+    Serokell's Dependent Haskell roadmap, resolved specification ambiguities,
+    and upstream GHC issues.
+  - Updated [Notes &amp; Errata](/ambiguities/) for `T2` (`-Wterminating-pragmas`),
+    `L6` (nullary `Int` constants in closed calls), and bidirectional links to
+    `/roadmap/` and upstream GHC issues.
 
 ## `6f2f019a75` (flips 7.4 and 8a): Whole-testsuite regression sweep, `GHC.Matchability` cleanup, `Type.Reflection`, and 10 targeted compiler fixes
 
@@ -23,16 +58,16 @@ compiler bugs or regressions on the
   - Defined matchability synonyms `M` and `U` only in `GHC.Matchability`
     (removing them from `GHC.Exts` and `GHC.Internal.Types` to avoid name
     clashes)
-    ([`a7d2899a6e`](https://github.com/TharkunAB/ghc/commit/a7d2899a6e)).
+    ([`a7d2899a6e`](https://github.com/TharkunAB/dependent-ghc/commit/a7d2899a6e)).
   - Updated `Type.Reflection.Fun` to match an unrestricted arrow of any
     matchability ([R1](/ambiguities/#r1)), documented primitive `TyCon` module
     identity in `GHC.Internal.Prim` ([R2](/ambiguities/#r2)), emitted `Typeable`
     representations for promoted retained GADT constructors
-    ([`43ae6aa3da`](https://github.com/TharkunAB/ghc/commit/43ae6aa3da)), and
+    ([`43ae6aa3da`](https://github.com/TharkunAB/dependent-ghc/commit/43ae6aa3da)), and
     documented nominal matchability under `Coercible` ([M1](/ambiguities/#m1))
-    ([`866f2a6b23`](https://github.com/TharkunAB/ghc/commit/866f2a6b23),
-    [`4f531ee824`](https://github.com/TharkunAB/ghc/commit/4f531ee824),
-    [`69f23f130f`](https://github.com/TharkunAB/ghc/commit/69f23f130f)).
+    ([`866f2a6b23`](https://github.com/TharkunAB/dependent-ghc/commit/866f2a6b23),
+    [`4f531ee824`](https://github.com/TharkunAB/dependent-ghc/commit/4f531ee824),
+    [`69f23f130f`](https://github.com/TharkunAB/dependent-ghc/commit/69f23f130f)).
   - Landed 10 targeted fixes in flip 8a: preserved retained-argument
     applications in the Simplifier (`42ab051e3c`) and quantifier/runtime-index
     scope in FloatOut (`0b519bcfd9`), instantiated constructor kinds in totality
@@ -70,39 +105,39 @@ dependent composition.
     boot-library simplified Core (`-fwrite-if-simplified-core`), including cleanly
     inside GHCi and `--make` interface lookups without touching the interactive
     context
-    ([`0524320841`](https://github.com/TharkunAB/ghc/commit/0524320841),
-    [`e6f92b22c3`](https://github.com/TharkunAB/ghc/commit/e6f92b22c3),
-    [`9ed1d8f0a0`](https://github.com/TharkunAB/ghc/commit/9ed1d8f0a0),
-    [`d107faa42c`](https://github.com/TharkunAB/ghc/commit/d107faa42c),
-    [`f5bca44629`](https://github.com/TharkunAB/ghc/commit/f5bca44629)).
+    ([`0524320841`](https://github.com/TharkunAB/dependent-ghc/commit/0524320841),
+    [`e6f92b22c3`](https://github.com/TharkunAB/dependent-ghc/commit/e6f92b22c3),
+    [`9ed1d8f0a0`](https://github.com/TharkunAB/dependent-ghc/commit/9ed1d8f0a0),
+    [`d107faa42c`](https://github.com/TharkunAB/dependent-ghc/commit/d107faa42c),
+    [`f5bca44629`](https://github.com/TharkunAB/dependent-ghc/commit/f5bca44629)).
   - **Trusted boot rewrite rules ([L4](/ambiguities/#l4)):** proofs over
     `Prelude` functions such as `map` and `(++)` now compile with rewrite rules
     on (`-O1` and `-O2`), while user rules that can alter a call remain refused
-    ([`a797886e50`](https://github.com/TharkunAB/ghc/commit/a797886e50),
-    [`1fbf7857b8`](https://github.com/TharkunAB/ghc/commit/1fbf7857b8),
-    [`e2901780fa`](https://github.com/TharkunAB/ghc/commit/e2901780fa)).
+    ([`a797886e50`](https://github.com/TharkunAB/dependent-ghc/commit/a797886e50),
+    [`1fbf7857b8`](https://github.com/TharkunAB/dependent-ghc/commit/1fbf7857b8),
+    [`e2901780fa`](https://github.com/TharkunAB/dependent-ghc/commit/e2901780fa)).
   - **Closed evaluation over `Int`, `List Int`, `String`, and bare `foldr []` ([L6](/ambiguities/#l6)):**
     closed calls taking or returning `Int` (including `length` and `[1, 2, 3]`
     at kind `List Int`), promoted string literals at kind `List Char`, and bare
     `foldr f z []` now reduce in types
-    ([`ab3d5e7723`](https://github.com/TharkunAB/ghc/commit/ab3d5e7723),
-    [`daeba445a4`](https://github.com/TharkunAB/ghc/commit/daeba445a4),
-    [`2f8bf62973`](https://github.com/TharkunAB/ghc/commit/2f8bf62973),
-    [`48afa05bc2`](https://github.com/TharkunAB/ghc/commit/48afa05bc2)).
+    ([`ab3d5e7723`](https://github.com/TharkunAB/dependent-ghc/commit/ab3d5e7723),
+    [`daeba445a4`](https://github.com/TharkunAB/dependent-ghc/commit/daeba445a4),
+    [`2f8bf62973`](https://github.com/TharkunAB/dependent-ghc/commit/2f8bf62973),
+    [`48afa05bc2`](https://github.com/TharkunAB/dependent-ghc/commit/48afa05bc2)).
   - **Constructor telescope type binders ([C1](/ambiguities/#c1)):**
     existential `forall` and required `forall b ->` binders after retained
     `foreach` fields, `@t` type patterns at their telescope position, CorePrep
     casts for erased kind arguments, dependent `case` refinement of
     kind-dependent values, and Template Haskell telescope reification
-    ([`727a87cc2f`](https://github.com/TharkunAB/ghc/commit/727a87cc2f),
-    [`17ed207918`](https://github.com/TharkunAB/ghc/commit/17ed207918),
-    [`d50a68cc6a`](https://github.com/TharkunAB/ghc/commit/d50a68cc6a),
-    [`abbf9c8beb`](https://github.com/TharkunAB/ghc/commit/abbf9c8beb),
-    [`87652fe9f8`](https://github.com/TharkunAB/ghc/commit/87652fe9f8)).
+    ([`727a87cc2f`](https://github.com/TharkunAB/dependent-ghc/commit/727a87cc2f),
+    [`17ed207918`](https://github.com/TharkunAB/dependent-ghc/commit/17ed207918),
+    [`d50a68cc6a`](https://github.com/TharkunAB/dependent-ghc/commit/d50a68cc6a),
+    [`abbf9c8beb`](https://github.com/TharkunAB/dependent-ghc/commit/abbf9c8beb),
+    [`87652fe9f8`](https://github.com/TharkunAB/dependent-ghc/commit/87652fe9f8)).
   - Added `-Wcusks` to `-Wcompat`
-    ([`2203937de2`](https://github.com/TharkunAB/ghc/commit/2203937de2)) and
+    ([`2203937de2`](https://github.com/TharkunAB/dependent-ghc/commit/2203937de2)) and
     restored the 55-card
-    [`ROADMAP.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
+    [`ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
     audit.
 - **Libraries and site:**
   - Synced `dependent-base` to
@@ -121,33 +156,33 @@ dependent composition.
     `main :: IO ()`, `[a]`, and `(a, b)` keeps working unchanged. Modules that
     write un-ticked promoted lists or tuples in types add `NoListTuplePuns`
     explicitly (or use `'[x]`, `'(x, y)`)
-    ([`6df04e1a00`](https://github.com/TharkunAB/ghc/commit/6df04e1a00)).
+    ([`6df04e1a00`](https://github.com/TharkunAB/dependent-ghc/commit/6df04e1a00)).
   - **Constructor telescopes (issue #6, [C1](/ambiguities/#c1), [C2](/ambiguities/#c2)):**
     accept `(~)` equality contexts after and between `foreach` constructor
     fields, as well as result indices computed directly from retained fields
-    ([`0e7fef8a4c`](https://github.com/TharkunAB/ghc/commit/0e7fef8a4c),
-    [`eec2a84644`](https://github.com/TharkunAB/ghc/commit/eec2a84644),
-    [`037afa04e8`](https://github.com/TharkunAB/ghc/commit/037afa04e8)).
+    ([`0e7fef8a4c`](https://github.com/TharkunAB/dependent-ghc/commit/0e7fef8a4c),
+    [`eec2a84644`](https://github.com/TharkunAB/dependent-ghc/commit/eec2a84644),
+    [`037afa04e8`](https://github.com/TharkunAB/dependent-ghc/commit/037afa04e8)).
   - **Termination (`TERMINATING` pragma, [T1](/ambiguities/#t1), [T2](/ambiguities/#t2)):**
     added `{-# TERMINATING f #-}` under `-XDependentTypes` to publish checked
     equations without size-change termination (including over scope-indexed
     data), recorded totality verdicts in `.hi` interfaces, tightened
     size-change graphs, and expanded non-positivity and totality checks
-    ([`43f6eef884`](https://github.com/TharkunAB/ghc/commit/43f6eef884),
-    [`24dd1aca2e`](https://github.com/TharkunAB/ghc/commit/24dd1aca2e),
-    [`755497baf5`](https://github.com/TharkunAB/ghc/commit/755497baf5),
-    [`96d5b0217c`](https://github.com/TharkunAB/ghc/commit/96d5b0217c),
-    [`cf264eadcb`](https://github.com/TharkunAB/ghc/commit/cf264eadcb)).
+    ([`43f6eef884`](https://github.com/TharkunAB/dependent-ghc/commit/43f6eef884),
+    [`24dd1aca2e`](https://github.com/TharkunAB/dependent-ghc/commit/24dd1aca2e),
+    [`755497baf5`](https://github.com/TharkunAB/dependent-ghc/commit/755497baf5),
+    [`96d5b0217c`](https://github.com/TharkunAB/dependent-ghc/commit/96d5b0217c),
+    [`cf264eadcb`](https://github.com/TharkunAB/dependent-ghc/commit/cf264eadcb)).
   - **Dependent `case` Givens and nested retained patterns:** a `case` on a
     dependent scrutinee now brings its case evidence into scope as a Given
     (reporting unreachable alternatives with standard `GHC-53633` /
     `GHC-62161`), and nested retained constructor patterns are checked in place
-    ([`802864c67f`](https://github.com/TharkunAB/ghc/commit/802864c67f),
-    [`5cadbbe637`](https://github.com/TharkunAB/ghc/commit/5cadbbe637)).
+    ([`802864c67f`](https://github.com/TharkunAB/dependent-ghc/commit/802864c67f),
+    [`5cadbbe637`](https://github.com/TharkunAB/dependent-ghc/commit/5cadbbe637)).
   - Added `-Wimplicit-function-quantification` (`GHC-52963`) warning when a
     `-XDependentTypes` signature implicitly quantifies a variable applied at a
     function kind
-    ([`0ef6bdc8e8`](https://github.com/TharkunAB/ghc/commit/0ef6bdc8e8)).
+    ([`0ef6bdc8e8`](https://github.com/TharkunAB/dependent-ghc/commit/0ef6bdc8e8)).
 - **Site and textbook:**
   - Enabled `NoListTuplePuns` in [Lists](/lists/), `PLFH.Part1.ListsProof`,
     and the `TypedSQL` / `FormValidation` showcase and Playground examples.
@@ -164,32 +199,32 @@ dependent composition.
   - Added default-on `-Wmissing-body-imports` (`GHC-52962`) warning when a
     `-XDependentTypes` module uses the body of a function imported without
     `(..)` (`-Werror=missing-body-imports` enforces the thesis import rule;
-    [`a34f8f4fda`](https://github.com/TharkunAB/ghc/commit/a34f8f4fda)).
+    [`a34f8f4fda`](https://github.com/TharkunAB/dependent-ghc/commit/a34f8f4fda)).
   - Added default-on `-Wexported-body-uses-withheld` (`GHC-52961`) warning when
     an exported body or instance method calls a function whose body is withheld
-    ([`544e9d83af`](https://github.com/TharkunAB/ghc/commit/544e9d83af)).
+    ([`544e9d83af`](https://github.com/TharkunAB/dependent-ghc/commit/544e9d83af)).
   - Blocked closed type-level evaluation of withheld functions via
     `WithheldBodyId` in `.hi` interfaces so opaque exports stay stuck on both
     open and closed calls
-    ([`d6fb06cb38`](https://github.com/TharkunAB/ghc/commit/d6fb06cb38)).
+    ([`d6fb06cb38`](https://github.com/TharkunAB/dependent-ghc/commit/d6fb06cb38)).
   - Moved `GHC.Sigma`, `GHC.Sigma.Projection`, and `GHC.Exists` from `base` to
     `ghc-experimental` and stopped compiling boot library modules with
     `-XDependentTypes`
-    ([`141ca5e6da`](https://github.com/TharkunAB/ghc/commit/141ca5e6da),
-    [`8592955804`](https://github.com/TharkunAB/ghc/commit/8592955804)).
+    ([`141ca5e6da`](https://github.com/TharkunAB/dependent-ghc/commit/141ca5e6da),
+    [`8592955804`](https://github.com/TharkunAB/dependent-ghc/commit/8592955804)).
   - Fixed issue #7: a Given about a call of a retained function variable
     (`EQ ~ cmp x x`) now rewrites that call and `subst` over such calls no
     longer panics
-    ([`4d6c64bead`](https://github.com/TharkunAB/ghc/commit/4d6c64bead),
-    [`4fc1b4dcf2`](https://github.com/TharkunAB/ghc/commit/4fc1b4dcf2)).
+    ([`4d6c64bead`](https://github.com/TharkunAB/dependent-ghc/commit/4d6c64bead),
+    [`4fc1b4dcf2`](https://github.com/TharkunAB/dependent-ghc/commit/4fc1b4dcf2)).
   - Wrote closed-call `.gbc` byte code under `-fno-code -fwrite-interface`
-    ([`26e31082ed`](https://github.com/TharkunAB/ghc/commit/26e31082ed))
+    ([`26e31082ed`](https://github.com/TharkunAB/dependent-ghc/commit/26e31082ed))
     and skipped pattern-match checks during certification desugaring
-    ([`95905a2d3e`](https://github.com/TharkunAB/ghc/commit/95905a2d3e)).
+    ([`95905a2d3e`](https://github.com/TharkunAB/dependent-ghc/commit/95905a2d3e)).
   - Renamed `docs/dependent-haskell/AMBIGUITIES.md` to
     `docs/dependent-haskell/IMPLEMENTATION-NOTES.md` and recorded known
     limitations L1 and L2
-    ([`06c5df8c9a`](https://github.com/TharkunAB/ghc/commit/06c5df8c9a)).
+    ([`06c5df8c9a`](https://github.com/TharkunAB/dependent-ghc/commit/06c5df8c9a)).
 - **`dependent-base` (`64ca5a8`):**
   - Added `Data.Char.Dependent` (certified case mappings replacing the
     removed `ghc-internal` tables), `Data.Ord.Dependent` (Peano `compareNat`
@@ -202,14 +237,14 @@ dependent composition.
   - Added a **Report issue** button in the [Playground](/playground/) that
     copies the current code, compiler/GHCi output, and exact Wasm GHC commit
     hash (`tmp/ghc-rev.txt` / `PLFH_WASM_GHC_REV`) and opens a pre-filled issue
-    on `TharkunAB/ghc`.
+    on `TharkunAB/dependent-ghc`.
   - Updated all PLFH chapter, Overview, and Playground import lists to `f (..)`
     for zero `-Wmissing-body-imports` warnings and added `-package ghc-experimental`
     to the Wasm GHCi worker flags.
 
 ## `1bf5e5c152`: Proposal #378 erratum resolution, `f (..)` body exports, Pmc retained coverage, and compiler sweep
 
-- **Specification finding (GHC Proposal #378 erratum, [`c732071094`](https://github.com/TharkunAB/ghc/commit/c732071094)):**
+- **Specification finding (GHC Proposal #378 erratum, [`c732071094`](https://github.com/TharkunAB/dependent-ghc/commit/c732071094)):**
   - Two sections of GHC Proposal #378 contradict each other on implicit
     quantification under an outermost invisible `foreach .`:
     - §4.8 gives `vReplicateImplicit :: foreach (n :: Nat). a -> Vec n a` with
@@ -219,7 +254,7 @@ dependent composition.
       `quickLength :: forall (a :: Type). foreach (n :: Nat). Vec a n -> Nat`:
       *"The `forall a.` is necessary in `quickLength` is necessary because of
       the forall-or-nothing rule"*, which makes the §4.8 signature ill-formed.
-  - Following accepted proposals #99, #155, #448, and #378 §4.4, `TharkunAB/ghc`
+  - Following accepted proposals #99, #155, #448, and #378 §4.4, `TharkunAB/dependent-ghc`
     settles the conflict in favour of §4.14: an outermost invisible `foreach .`
     follows the forall-or-nothing rule just like `forall .` and rejects
     implicit `a` with a hint to write
@@ -232,8 +267,8 @@ dependent composition.
   - Export lists in `-XDependentTypes` modules now follow Eisenberg's thesis
     §4.4.6: `f` exports only the name and type of `f`, while `f (..)` also
     exports its certified equations for type-level reduction in importers
-    ([`c94aea96fe`](https://github.com/TharkunAB/ghc/commit/c94aea96fe),
-    [`d0a2948fec`](https://github.com/TharkunAB/ghc/commit/d0a2948fec)).
+    ([`c94aea96fe`](https://github.com/TharkunAB/dependent-ghc/commit/c94aea96fe),
+    [`d0a2948fec`](https://github.com/TharkunAB/dependent-ghc/commit/d0a2948fec)).
     Modules without an export list still export all bodies.
   - Updated `GHC.Sigma` (`first (..)`), `GHC.Internal.Data.Tuple` (`fst (..)`,
     `snd (..)`, `swap (..)`), `GHC.Internal.Unicode`, `dependent-base`
@@ -241,68 +276,68 @@ dependent composition.
     export lists to use `f (..)` on certified type-level functions.
 - **Compiler improvements (`6ba70ae659..1bf5e5c152`):**
   - Support `Int` numerals in types and as retained indices
-    ([`6d9c8e0817`](https://github.com/TharkunAB/ghc/commit/6d9c8e0817),
-    [`6d988021fb`](https://github.com/TharkunAB/ghc/commit/6d988021fb)).
+    ([`6d9c8e0817`](https://github.com/TharkunAB/dependent-ghc/commit/6d9c8e0817),
+    [`6d988021fb`](https://github.com/TharkunAB/dependent-ghc/commit/6d988021fb)).
   - Use retained Givens for congruence of source-table calls (including nested
     calls), lift retained Givens through checked equations and constructor
     terms with retained fields, refine `case` alternatives on calls of
     functions with checked equations, allow changed accumulators in recursive
     indexed source equations, and publish equations for non-recursive functions
     over indexed types
-    ([`27ee0581ce`](https://github.com/TharkunAB/ghc/commit/27ee0581ce),
-    [`9dec9f8d8b`](https://github.com/TharkunAB/ghc/commit/9dec9f8d8b),
-    [`52ade43805`](https://github.com/TharkunAB/ghc/commit/52ade43805),
-    [`b32b12ec7e`](https://github.com/TharkunAB/ghc/commit/b32b12ec7e),
-    [`9a81579d29`](https://github.com/TharkunAB/ghc/commit/9a81579d29),
-    [`5da5d4872f`](https://github.com/TharkunAB/ghc/commit/5da5d4872f),
-    [`7f96a87ecd`](https://github.com/TharkunAB/ghc/commit/7f96a87ecd)).
+    ([`27ee0581ce`](https://github.com/TharkunAB/dependent-ghc/commit/27ee0581ce),
+    [`9dec9f8d8b`](https://github.com/TharkunAB/dependent-ghc/commit/9dec9f8d8b),
+    [`52ade43805`](https://github.com/TharkunAB/dependent-ghc/commit/52ade43805),
+    [`b32b12ec7e`](https://github.com/TharkunAB/dependent-ghc/commit/b32b12ec7e),
+    [`9a81579d29`](https://github.com/TharkunAB/dependent-ghc/commit/9a81579d29),
+    [`5da5d4872f`](https://github.com/TharkunAB/dependent-ghc/commit/5da5d4872f),
+    [`7f96a87ecd`](https://github.com/TharkunAB/dependent-ghc/commit/7f96a87ecd)).
   - Let GHC's pattern-match checker decide coverage of retained matches with
     flat patterns using known constructor values of retained arguments,
     reporting missing rows as `-Wincomplete-patterns` (`GHC-62161`) instead of
     `GHC-83605`
-    ([`45d9df5f16`](https://github.com/TharkunAB/ghc/commit/45d9df5f16),
-    [`cd757b0026`](https://github.com/TharkunAB/ghc/commit/cd757b0026)).
+    ([`45d9df5f16`](https://github.com/TharkunAB/dependent-ghc/commit/45d9df5f16),
+    [`cd757b0026`](https://github.com/TharkunAB/dependent-ghc/commit/cd757b0026)).
   - Extend type-level `let` and `where` syntax (parameterized synonyms,
     parenthesized product patterns, lower-case local synonyms, upper-case
     binders, and `where` blocks of type declarations), infer implicit
     existential function results, and pack qualified pairs against `c /\ t`
-    ([`8c8551b753`](https://github.com/TharkunAB/ghc/commit/8c8551b753),
-    [`faeef78acf`](https://github.com/TharkunAB/ghc/commit/faeef78acf),
-    [`e51fe87a51`](https://github.com/TharkunAB/ghc/commit/e51fe87a51),
-    [`6dc0ced919`](https://github.com/TharkunAB/ghc/commit/6dc0ced919),
-    [`0921aa0f21`](https://github.com/TharkunAB/ghc/commit/0921aa0f21),
-    [`e0494b9660`](https://github.com/TharkunAB/ghc/commit/e0494b9660)).
+    ([`8c8551b753`](https://github.com/TharkunAB/dependent-ghc/commit/8c8551b753),
+    [`faeef78acf`](https://github.com/TharkunAB/dependent-ghc/commit/faeef78acf),
+    [`e51fe87a51`](https://github.com/TharkunAB/dependent-ghc/commit/e51fe87a51),
+    [`6dc0ced919`](https://github.com/TharkunAB/dependent-ghc/commit/6dc0ced919),
+    [`0921aa0f21`](https://github.com/TharkunAB/dependent-ghc/commit/0921aa0f21),
+    [`e0494b9660`](https://github.com/TharkunAB/dependent-ghc/commit/e0494b9660)).
   - Infer invisible retained arguments from expected result types, support
     erased `forall` between invisible retained binders, check `let`/`where`
     bodies in `Type`-valued functions as equation RHSs, eta-expand promoted
     constructors and eta-reduced `Type`-valued definitions, make unreduced
     calls opaque in types, and reject `newtype` domains for `foreach` /
     retained constructor fields
-    ([`d8952a56fc`](https://github.com/TharkunAB/ghc/commit/d8952a56fc),
-    [`7e18ccb6e6`](https://github.com/TharkunAB/ghc/commit/7e18ccb6e6),
-    [`8682e6aded`](https://github.com/TharkunAB/ghc/commit/8682e6aded),
-    [`02c0ce8ee9`](https://github.com/TharkunAB/ghc/commit/02c0ce8ee9),
-    [`a09d4bc3fa`](https://github.com/TharkunAB/ghc/commit/a09d4bc3fa),
-    [`91e5a72358`](https://github.com/TharkunAB/ghc/commit/91e5a72358),
-    [`97a152d1af`](https://github.com/TharkunAB/ghc/commit/97a152d1af)).
+    ([`d8952a56fc`](https://github.com/TharkunAB/dependent-ghc/commit/d8952a56fc),
+    [`7e18ccb6e6`](https://github.com/TharkunAB/dependent-ghc/commit/7e18ccb6e6),
+    [`8682e6aded`](https://github.com/TharkunAB/dependent-ghc/commit/8682e6aded),
+    [`02c0ce8ee9`](https://github.com/TharkunAB/dependent-ghc/commit/02c0ce8ee9),
+    [`a09d4bc3fa`](https://github.com/TharkunAB/dependent-ghc/commit/a09d4bc3fa),
+    [`91e5a72358`](https://github.com/TharkunAB/dependent-ghc/commit/91e5a72358),
+    [`97a152d1af`](https://github.com/TharkunAB/dependent-ghc/commit/97a152d1af)).
   - Let matchability-polymorphic family callback arguments take their
     matchability from the argument (#242), accept retained nested-list result
     indices, and report stock `GHC-27346` with an extension hint when a module
     without `UnsaturatedTypeFamilies` partially applies a type family
-    ([`fd4f7e27eb`](https://github.com/TharkunAB/ghc/commit/fd4f7e27eb),
-    [`d0ab5e4996`](https://github.com/TharkunAB/ghc/commit/d0ab5e4996),
-    [`d90d0386c5`](https://github.com/TharkunAB/ghc/commit/d90d0386c5)).
+    ([`fd4f7e27eb`](https://github.com/TharkunAB/dependent-ghc/commit/fd4f7e27eb),
+    [`d0ab5e4996`](https://github.com/TharkunAB/dependent-ghc/commit/d0ab5e4996),
+    [`d90d0386c5`](https://github.com/TharkunAB/dependent-ghc/commit/d90d0386c5)).
   - Performance and incremental builds: run whole-program Core Lint of native
     dependent modules only on request (`-dcore-lint`), cache unloaded interface
     rule heads, skip unnecessary annotation and private-dictionary scans (~10%
     less compile-time allocation on PLFH), and write closed-call dependency
     byte code to `.gbc` files so no-change `ghc --make` rebuilds avoid
     recompiling them
-    ([`adb2eb9e01`](https://github.com/TharkunAB/ghc/commit/adb2eb9e01),
-    [`04c4b40fdc`](https://github.com/TharkunAB/ghc/commit/04c4b40fdc),
-    [`3c90f6ba25`](https://github.com/TharkunAB/ghc/commit/3c90f6ba25),
-    [`d930202329`](https://github.com/TharkunAB/ghc/commit/d930202329),
-    [`aa14566604`](https://github.com/TharkunAB/ghc/commit/aa14566604)).
+    ([`adb2eb9e01`](https://github.com/TharkunAB/dependent-ghc/commit/adb2eb9e01),
+    [`04c4b40fdc`](https://github.com/TharkunAB/dependent-ghc/commit/04c4b40fdc),
+    [`3c90f6ba25`](https://github.com/TharkunAB/dependent-ghc/commit/3c90f6ba25),
+    [`d930202329`](https://github.com/TharkunAB/dependent-ghc/commit/d930202329),
+    [`aa14566604`](https://github.com/TharkunAB/dependent-ghc/commit/aa14566604)).
 
 ## `6ba70ae659`: Lambda-bound and variable-only large eliminations
 
@@ -312,7 +347,7 @@ dependent composition.
     `finSucc x = Fin (Succ x)`, and `Type -> Type` identities) in
     `SourceTable` outside `-XStrict`, while rejecting self-recursive
     variable-only clauses
-    ([`6ba70ae659`](https://github.com/TharkunAB/ghc/commit/6ba70ae659)).
+    ([`6ba70ae659`](https://github.com/TharkunAB/dependent-ghc/commit/6ba70ae659)).
 
 ## `f818a0f112`: `-Wtotality` warnings, yellow Playground warning badge, and Curry's Paradox preset
 
@@ -321,8 +356,8 @@ dependent composition.
     `-Wnon-positive-datatypes` (`GHC-92841`), `-Wnon-total-bindings`
     (`GHC-92842`), the `-Wtotality` warning group (supporting
     `-Werror=totality` and `-Wno-totality`), and `-ddump-totality`
-    ([`f818a0f112`](https://github.com/TharkunAB/ghc/commit/f818a0f112),
-    motivated by [`TharkunAB/ghc#4`](https://github.com/TharkunAB/ghc/issues/4)).
+    ([`f818a0f112`](https://github.com/TharkunAB/dependent-ghc/commit/f818a0f112),
+    motivated by [`TharkunAB/dependent-ghc#4`](https://github.com/TharkunAB/dependent-ghc/issues/4)).
 - **Playground and site:**
   - Captured compiler warnings across the Playground, chapter scratchpads,
     inline blocks, and checked exercises so modules with warnings show a yellow
@@ -342,11 +377,11 @@ dependent composition.
   - Avoid generic `TyCon` lookup for uncertified local source families on
     visible type applications (such as `f @Type Int`), reporting `GHC-20967`
     instead of panicking with `GHC-76329`
-    ([`154d529ba1`](https://github.com/TharkunAB/ghc/commit/154d529ba1)).
+    ([`154d529ba1`](https://github.com/TharkunAB/dependent-ghc/commit/154d529ba1)).
   - Update local `TermVarTy` types and multiplicities in `deepSubstTy` so
     `niFixSubst` terminates when a substitution maps a type variable inside a
     local term variable's type
-    ([`725af0aa0d`](https://github.com/TharkunAB/ghc/commit/725af0aa0d)).
+    ([`725af0aa0d`](https://github.com/TharkunAB/dependent-ghc/commit/725af0aa0d)).
 - **Tooling:**
   - Parallelized `scripts/check_plfh.sh` and `scripts/audit_ifaces.hs` for
     faster native chapter, interface, and negative-control verification.
@@ -356,7 +391,7 @@ dependent composition.
 - **Compiler and plugins:**
   - Support visible type applications (`@a`) and ground `Type` operands on
     promoted source calls
-    ([`98d1e295b0`](https://github.com/TharkunAB/ghc/commit/98d1e295b0)).
+    ([`98d1e295b0`](https://github.com/TharkunAB/dependent-ghc/commit/98d1e295b0)).
   - Upgraded `Dependent.Plugin.ObsEq` to suppress the redundant
     `No instance for ObsEq ...` error after reporting a refuted counterexample
     ([`887d552`](https://github.com/TharkunAB/dependent-obs-eq/commit/887d552)).
@@ -373,15 +408,15 @@ dependent composition.
 - **Compiler:**
   - Preserve unsaturated type-family matchability binders during `HsType`
     inference
-    ([`27c5c24a1c`](https://github.com/TharkunAB/ghc/commit/27c5c24a1c)).
+    ([`27c5c24a1c`](https://github.com/TharkunAB/dependent-ghc/commit/27c5c24a1c)).
   - Keep peer type signatures in scope at typed holes in staged local bindings
-    ([`45a3728c89`](https://github.com/TharkunAB/ghc/commit/45a3728c89)).
+    ([`45a3728c89`](https://github.com/TharkunAB/dependent-ghc/commit/45a3728c89)).
   - Infer existential witnesses by unification instead of retained matching
-    ([`91d6ea34fe`](https://github.com/TharkunAB/ghc/commit/91d6ea34fe)).
+    ([`91d6ea34fe`](https://github.com/TharkunAB/dependent-ghc/commit/91d6ea34fe)).
   - Instantiate promoted constructor matchability from type application
     arguments and omit default `Matchable` kind arguments in `Typeable`
     rendering
-    ([`2d9e2e23a1`](https://github.com/TharkunAB/ghc/commit/2d9e2e23a1)).
+    ([`2d9e2e23a1`](https://github.com/TharkunAB/dependent-ghc/commit/2d9e2e23a1)).
 - **Site:** Updated all eight Act 1 cards on
   [Dependent Haskell in GHC](/overview/) from `Replaces:` to scoped
   `Compare with:` labels, and added a closed vs. open universe (Expression
@@ -403,19 +438,19 @@ dependent composition.
   - Fixed `GHC-68947` matchability prefix reification, forward CSE alias
     unwrapping during closure certification, and `KindLevel` defaulting for
     promoted constructor kind-arrow fields
-    ([`1c3e15b3ed`](https://github.com/TharkunAB/ghc/commit/1c3e15b3ed),
-    [`a1b47e7510`](https://github.com/TharkunAB/ghc/commit/a1b47e7510),
-    [`068588af05`](https://github.com/TharkunAB/ghc/commit/068588af05)).
+    ([`1c3e15b3ed`](https://github.com/TharkunAB/dependent-ghc/commit/1c3e15b3ed),
+    [`a1b47e7510`](https://github.com/TharkunAB/dependent-ghc/commit/a1b47e7510),
+    [`068588af05`](https://github.com/TharkunAB/dependent-ghc/commit/068588af05)).
   - Fixed coerced trailing value patterns in `findSatArity`, reflexive `CoPat`
     elimination, promoted constructor callback matchability, defunctionalization
     kind-arrow synonyms, and `Matchability` meta-variable quantification under
     `-XNoPolyKinds`
-    ([`b1b9a0d10b`](https://github.com/TharkunAB/ghc/commit/b1b9a0d10b),
-    [`61d618e058`](https://github.com/TharkunAB/ghc/commit/61d618e058),
-    [`c934daeab5`](https://github.com/TharkunAB/ghc/commit/c934daeab5),
-    [`0da9a2e59b`](https://github.com/TharkunAB/ghc/commit/0da9a2e59b),
-    [`36f1d31480`](https://github.com/TharkunAB/ghc/commit/36f1d31480),
-    [`8468575f59`](https://github.com/TharkunAB/ghc/commit/8468575f59)).
+    ([`b1b9a0d10b`](https://github.com/TharkunAB/dependent-ghc/commit/b1b9a0d10b),
+    [`61d618e058`](https://github.com/TharkunAB/dependent-ghc/commit/61d618e058),
+    [`c934daeab5`](https://github.com/TharkunAB/dependent-ghc/commit/c934daeab5),
+    [`0da9a2e59b`](https://github.com/TharkunAB/dependent-ghc/commit/0da9a2e59b),
+    [`36f1d31480`](https://github.com/TharkunAB/dependent-ghc/commit/36f1d31480),
+    [`8468575f59`](https://github.com/TharkunAB/dependent-ghc/commit/8468575f59)).
 
 ## Earlier post-launch updates
 

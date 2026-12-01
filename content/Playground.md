@@ -47,5 +47,5 @@ The WebAssembly session preloads [`dependent-base`](/dependent-base/),
 See the [Dependent Haskell Overview](/overview/) for the guided walkthrough, or
 browse [`dependent-base`](/dependent-base/) and the [Source Browser](/source/).
 Found a compiler bug, panic, or unexpected type error? Please
-[file an issue on `TharkunAB/ghc`](https://github.com/TharkunAB/ghc/issues)
+[file an issue on `TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/issues)
 with a minimal reproducer.

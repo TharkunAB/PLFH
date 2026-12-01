@@ -26,7 +26,7 @@ This book is an adaptation of Philip Wadler, Wen Kokke, and Jeremy G. Siek's
 (licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 All 25 chapters across Parts 1, 2, and 3 are written and checked in Dependent
 Haskell (`-XDependentTypes`) using
-[`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell).
+[`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell).
 
 ## How this book differs from PLFA
 

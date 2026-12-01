@@ -1,18 +1,18 @@
 ---
 title: "Setup: Building Dependent Haskell GHC"
-description: "Build the Dependent Haskell GHC 10.1 fork (TharkunAB/ghc), install dependent-base and plugins via dependent.head.hackage, and use -XDependentTypes in GHCi."
+description: "Build the Dependent Haskell GHC 10.1 fork (TharkunAB/dependent-ghc), install dependent-base and plugins via dependent.head.hackage, and use -XDependentTypes in GHCi."
 prev: /preface/
 next: /naturals/
 src: content/Setup.md
 ---
 
 PLFH compiles against the Dependent Haskell fork of GHC
-([`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell),
+([`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell),
 branch `dependent-haskell`, tag `dependent-haskell-alpha`, GHC `10.1`). You can
 run every chapter and example directly in your browser on this site, or build
 the compiler locally to work from the command line and GHCi. If you discover a
 compiler bug or unexpected behavior, please
-[file an issue on `TharkunAB/ghc`](https://github.com/TharkunAB/ghc/issues).
+[file an issue on `TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/issues).
 
 ## Prerequisites
 
@@ -33,8 +33,8 @@ Clone the `dependent-haskell` branch with its Git submodules, then configure
 and build with Hadrian:
 
 ```bash
-git clone --recursive -b dependent-haskell https://github.com/TharkunAB/ghc.git
-cd ghc
+git clone --recursive -b dependent-haskell https://github.com/TharkunAB/dependent-ghc.git
+cd dependent-ghc
 ./boot
 ./configure
 hadrian/build -j --flavour=quick --docs=none

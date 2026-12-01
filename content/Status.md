@@ -10,7 +10,7 @@ This page maps each chapter of *Programming Language Foundations in Agda*
 (PLFA) to its checked Dependent Haskell module in PLFH.
 
 All 25 chapters compile under
-[`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell)
+[`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
 (GHC 10.1, branch `dependent-haskell`) with
 [`TharkunAB/dependent-base`](https://github.com/TharkunAB/dependent-base) and
 pass GHC's Core Lint and STG Lint at both `-O0` and `-O2`. Every proof module

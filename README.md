@@ -5,12 +5,12 @@ Kokke, and Jeremy G. Siek's
 [*Programming Language Foundations in Agda*](https://plfa.inf.ed.ac.uk/)
 ([`dev` branch](https://github.com/plfa/plfa.github.io/tree/dev), commit
 `c0885696578474ebcfe7bb3d7a592224567d9754`) for the Dependent Haskell fork of
-GHC ([`TharkunAB/ghc`, branch `dependent-haskell`](https://github.com/TharkunAB/ghc/tree/dependent-haskell)).
+GHC ([`TharkunAB/dependent-ghc`, branch `dependent-haskell`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)).
 
 - Live site: <https://plfh.tharkun.se/>
 - Dependent Haskell overview & walkthrough: <https://plfh.tharkun.se/overview/>
 - Companion repositories:
-  [`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell),
+  [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell),
   [`TharkunAB/dependent-base`](https://github.com/TharkunAB/dependent-base),
   [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search),
   [`TharkunAB/dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq)

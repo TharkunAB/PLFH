@@ -8,7 +8,7 @@ src: content/DependentBase.md
 
 [`TharkunAB/dependent-base`](https://github.com/TharkunAB/dependent-base) is
 the Dependent Haskell standard library for
-[`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell),
+[`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell),
 modeled on `linear-base` and `agda-prelude`. It works directly on stock
 `Prelude` types (`Bool`, `Maybe`, `Either`, `(,)`, `[a]`, `(:~:)`, `Void`), and
 plain `Haskell2010` modules can import its compiled `.hi` interfaces without

@@ -1,26 +1,28 @@
 # PLFH deployment handoff
 
-Updated 2026-12-01, Europe/Stockholm. Flips 7.4 and 8a (`6f2f019a75`) are live
-on [plfh.tharkun.se](https://plfh.tharkun.se). Both WebAssembly archives are
-live on Cloudflare R2 with CORS verified, all GitHub Actions variables match,
-and the zero-polling kernel `inotify` monitor is armed on
-`_build/current/compiler.source` (`6f2f019a75`) and
-`/home/tritlo/Code/ghc/PLFH-NOTES.md`.
+Updated 2026-12-01, Europe/Stockholm. Flip 8b (`86a68b2fbc`) is live
+on [plfh.tharkun.se](https://plfh.tharkun.se) (together with the
+`TharkunAB/dependent-ghc` repo rename, the module-less Playground fix, and the
+new `/roadmap/` Roadmap Status page).
+Both WebAssembly archives are built and verified, and the zero-polling kernel
+`inotify` monitor is armed on `_build/current/compiler.source` (`86a68b2fbc`)
+and `/home/tritlo/Code/ghc/PLFH-NOTES.md`.
 
-## Current live release state (flip 8a)
+## Current live release state (flip 8b)
 
-- **GHC commit:** `6f2f019a75fa8f7d0f229c8646f98f169586e21b` (flips 7.4 + 8a:
-  11,190/11,190 Stage 2 testsuite passes / 0 unexpected failures, 1,284/1,284
-  dependent suite, `GHC.Matchability` cleanup, `Type.Reflection` `Fun`, and 10
-  targeted compiler fixes).
+- **GHC commit:** `86a68b2fbc70caa17ad30efbb54b2dd0cfcfc563` (flip 8b:
+  11,202/11,202 Stage 2 testsuite passes / 0 unexpected failures, 1,293/1,293
+  dependent suite, mutual indexed SCCs, kind-poly retained results,
+  importer-side instance methods `B6a`, polymorphic retained-arg inference,
+  and `total assuming TERMINATING` + `-Wterminating-pragmas`).
 - **Live GitHub variables** (verified against live `/overview/`, `/playground/`,
   and `/ambiguities/` HTML attributes, and live `rootfs.tar.gz` `tmp/ghc-rev.txt`):
 
   | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `6f2f019a75fa8f7d0f229c8646f98f169586e21b` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-bb60403d8d44.tar.gz](https://cdn.tharkun.se/plfh/rootfs-bb60403d8d44.tar.gz) (50 MB) |
-  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-d308c44f930f.tar.gz](https://cdn.tharkun.se/plfh/liquid-rootfs-d308c44f930f.tar.gz) (22 MB) |
+  | `PLFH_WASM_GHC_REV` | `86a68b2fbc70caa17ad30efbb54b2dd0cfcfc563` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-89c5a405f2a8.tar.gz](https://cdn.tharkun.se/plfh/rootfs-89c5a405f2a8.tar.gz) (50 MB) |
+  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-7c100e73821a.tar.gz](https://cdn.tharkun.se/plfh/liquid-rootfs-7c100e73821a.tar.gz) (22 MB) |
 
 - **Verification passed:**
   - Native `scripts/check_plfh.sh`: 43/43 passed.
@@ -30,19 +32,20 @@ and the zero-polling kernel `inotify` monitor is armed on
   - Headless Chromium `exercises`: 37/37 across 24 chapters, 0 failures.
   - Headless Chromium `/ambiguities/`: 24/24 live Wasm widgets (A1, B1–B6,
     C1–C3, E1, T1–T2, R1–R2, M1, L1–L7).
-  - Headless Chromium `/playground/`: `typed-sql` preset and **Report issue**
-    (`tmp/ghc-rev.txt` resolved `6f2f019a75fa8f7d0f229c8646f98f169586e21b`).
+  - Headless Chromium `/playground/`: `typed-sql`, module-less snippet, and
+    **Report issue** (`TharkunAB/dependent-ghc/issues/new` + `tmp/ghc-rev.txt`
+    resolved `86a68b2fbc70caa17ad30efbb54b2dd0cfcfc563`).
 - **Live checks verified:** `wasm/dyld.mjs` imports `./browser_wasi_shim.mjs`,
   both R2 archives return HTTP 200 with `access-control-allow-origin: https://plfh.tharkun.se`,
-  and `/changelog/` lists `6f2f019a75`.
+  and `/changelog/` lists `86a68b2fbc`.
 - **Dependency checkouts at release:** `dependent-base` `main` `d0d9551`
   (note: `/home/tritlo/Code/dependent-base` worktree had active branch
-  `feat/dependent-math-containers` `c5a4307` during staging; keep
+  `feat/dependent-math-containers` during staging; keep
   `reference/dependent-base/` synced to `origin/main` until merged),
   `dependent-obs-eq` `eabd40e`, `dependent-proof-search` `aa482e7`,
   `dependent-liquid-haskell-plugin` `546af6f`, and `liquidhaskell` `7049526d8`.
 
-## Release runbook (next flip, e.g. 8b)
+## Release runbook (next flip, e.g. 8c)
 
 Run these blocks in order in Bash on the build host once `_build/current`
 promotes and `/home/tritlo/Code/ghc/PLFH-NOTES.md` records the flip.
@@ -55,7 +58,7 @@ cd /home/tritlo/Code/PLFH
 GHC_REPO=/home/tritlo/Code/ghc
 AREA="$GHC_REPO/_build/on-demand/wasm-spike-20261124"
 WORK="$GHC_REPO/_build/on-demand/z3-wasm"
-PREV_REV=6f2f019a75fa8f7d0f229c8646f98f169586e21b
+PREV_REV=86a68b2fbc70caa17ad30efbb54b2dd0cfcfc563
 REV=$(cat "$GHC_REPO/_build/current/compiler.source")
 BUNDLE="$AREA/plfh-browser-bundle-$(git -C "$GHC_REPO" rev-parse --short=10 "$REV")"
 

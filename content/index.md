@@ -18,14 +18,14 @@ compiles and runs directly in your browser through WebAssembly.
 Book feedback and pull requests are welcome on
 [`TharkunAB/PLFH`](https://github.com/TharkunAB/PLFH). If you discover a
 compiler bug or unexpected type-checker behavior, please
-[file an issue on `TharkunAB/ghc`](https://github.com/TharkunAB/ghc/issues).
+[file an issue on `TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/issues).
 
 ## Front matter
 
 - [Dependent Haskell in GHC](/overview/): Live feature walkthrough (routes as values, runtime monad stacks, quantifiers, type-level expressions, plugins), GHC proposals, and papers
 - [Interactive Playground](/playground/): Write, check, fill typed holes, and evaluate Dependent Haskell in your browser
 - [Preface](/preface/): Propositions as Types, totality discipline, and differences from PLFA
-- [Setup](/setup/): Building `TharkunAB/ghc`, companion packages, flags, and GHCi
+- [Setup](/setup/): Building `TharkunAB/dependent-ghc`, companion packages, flags, and GHCi
 
 ## Part 1: Logical Foundations
 
