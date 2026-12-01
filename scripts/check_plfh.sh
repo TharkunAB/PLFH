@@ -9,7 +9,7 @@
 #   PLFH_GHC            Path to stage1/bin/ghc from TharkunAB/dependent-ghc
 #   PLFH_GHC_LIBDIR     Optional -B<libdir>
 #   PLFH_GHC_REPO       Path to TharkunAB/dependent-ghc checkout (for _build/current & ghc-build-job)
-#   PLFH_DEPENDENT_BASE Path to TharkunAB/dependent-base src/ (defaults to sibling checkout or reference/dependent-base)
+#   PLFH_DEPENDENT_BASE Path to TharkunAB/dependent-libraries src/ (defaults to sibling checkout or reference/dependent-base)
 #   PLFH_NO_PUEUE       Set to 1 to run ghc directly instead of via ghc-build-job / pueue
 set -euo pipefail
 export LC_ALL=C
@@ -24,7 +24,7 @@ CURRENT_PASS="$GHC_REPO/_build/current/verified.pass"
 CURRENT_GHC="$GHC_REPO/_build/current/source/_build/stage1/bin/ghc"
 CURRENT_LIB="$GHC_REPO/_build/current/source/_build/stage1/lib"
 CURRENT_SRC="$GHC_REPO/_build/current/compiler.source"
-WAVE18_REV="86a68b2fbc70caa17ad30efbb54b2dd0cfcfc563"
+WAVE18_REV="b894f8af5a215acdbd7aa4017012e58e46df6cde"
 
 DEFAULT_COMPILER=""
 DEFAULT_LIBDIR=""
@@ -105,11 +105,16 @@ trap 'rm -rf -- "$WORK"' EXIT
 
 DEPENDENT_BASE_SRC=${PLFH_DEPENDENT_BASE:-}
 if [[ -z "$DEPENDENT_BASE_SRC" ]]; then
-  if [[ -d "/home/tritlo/Code/dependent-base/src" ]]; then
-    DEPENDENT_BASE_SRC="/home/tritlo/Code/dependent-base/src"
-  else
-    DEPENDENT_BASE_SRC="$PLFH_ROOT/reference/dependent-base"
-  fi
+  for cand in \
+    "/home/tritlo/Code/dependent-libraries/dependent-base/src" \
+    "/home/tritlo/Code/dependent-base/dependent-base/src" \
+    "/home/tritlo/Code/dependent-base/src" \
+    "$PLFH_ROOT/reference/dependent-base"; do
+    if [[ -d "$cand" ]]; then
+      DEPENDENT_BASE_SRC="$cand"
+      break
+    fi
+  done
 fi
 
 if [[ ! -d "$DEPENDENT_BASE_SRC" ]]; then

@@ -2,13 +2,13 @@
 # Upload the wasm32-wasi Dependent GHCi rootfs to Cloudflare R2 and update
 # the GitHub Pages PLFH_WASM_ROOTFS_URL repository variable.
 #
-# Each upload uses a content-addressed key (plfh/rootfs-<sha256-12>.tar.gz)
+# Each upload uses a content-addressed key (wasm-ghc/rootfs-<sha256-12>.tar.gz)
 # so Cloudflare edge caching and the browser Cache API stay immutable and
 # automatically refresh whenever a new compiler bundle ships.
 #
 # Usage:
 #   ./release.sh [BUNDLE_DIR_OR_TARBALL] [--liquid] [--force] [--deploy]
-#                [--dry-run] [--no-sync-shims] [--no-gh-var]
+#                [--dry-run] [--no-sync-shims] [--no-gh-var] [--no-prune]
 set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -16,7 +16,8 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 DEFAULT_SOURCE="${PLFH_WASM_BUNDLE:-/home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124/plfh-browser-bundle}"
 BUCKET="${PLFH_R2_BUCKET:-tharkun-cdn}"
 CDN_BASE="${PLFH_CDN_BASE:-https://cdn.tharkun.se}"
-KEY_PREFIX="${PLFH_R2_PREFIX:-plfh}"
+KEY_PREFIX="${PLFH_R2_PREFIX:-wasm-ghc}"
+KEEP_VERSIONS="${PLFH_R2_KEEP:-2}"
 GH_REPO="${PLFH_GH_REPO:-TharkunAB/PLFH}"
 SITE_ORIGIN="${PLFH_SITE_ORIGIN:-https://plfh.tharkun.se}"
 
@@ -27,6 +28,7 @@ DEPLOY=0
 DRY_RUN=0
 SYNC_SHIMS=1
 SET_GH_VAR=1
+PRUNE_OLD=1
 
 for arg in "$@"; do
   case "$arg" in
@@ -36,6 +38,7 @@ for arg in "$@"; do
     --dry-run)        DRY_RUN=1 ;;
     --no-sync-shims)  SYNC_SHIMS=0 ;;
     --no-gh-var)      SET_GH_VAR=0 ;;
+    --no-prune)       PRUNE_OLD=0 ;;
     -h|--help)
       sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
@@ -178,7 +181,43 @@ if [[ "$SET_GH_VAR" -eq 1 ]]; then
   fi
 fi
 
-# 5. Optionally trigger a GitHub Pages rebuild immediately.
+# 5. Prune older archives under ${KEY_PREFIX}/${KEY_STEM}-*, keeping newest KEEP_VERSIONS.
+if [[ "$PRUNE_OLD" -eq 1 && "$KEEP_VERSIONS" -gt 0 ]]; then
+  prune_prefix="${KEY_PREFIX}/${KEY_STEM}-"
+  tmp_list=$(mktemp)
+  if cf r2 objects list --bucket-name "$BUCKET" --prefix "$prune_prefix" --per-page 100 -q > "$tmp_list" 2>/dev/null; then
+    mapfile -t stale_keys < <(python3 - "$tmp_list" "$OBJECT_KEY" "$KEEP_VERSIONS" <<'PY'
+import json, sys
+path, keep_current, keep_n = sys.argv[1], sys.argv[2], int(sys.argv[3])
+raw = open(path).read().strip()
+if not raw.startswith("["):
+    raise SystemExit(0)
+objs = sorted(json.loads(raw), key=lambda o: o.get("last_modified", ""), reverse=True)
+kept = set()
+if keep_current:
+    kept.add(keep_current)
+for o in objs:
+    if len(kept) >= keep_n:
+        break
+    kept.add(o["key"])
+for o in objs:
+    if o["key"] not in kept:
+        print(o["key"])
+PY
+)
+    for old_key in "${stale_keys[@]}"; do
+      if [[ "$DRY_RUN" -eq 1 ]]; then
+        echo "[dry-run] cf r2 objects delete \"$old_key\" --bucket-name \"$BUCKET\" -f"
+      else
+        echo "Pruning old archive r2://${BUCKET}/${old_key}..."
+        cf r2 objects delete "$old_key" --bucket-name "$BUCKET" -f >/dev/null
+      fi
+    done
+  fi
+  rm -f "$tmp_list"
+fi
+
+# 6. Optionally trigger a GitHub Pages rebuild immediately.
 if [[ "$DEPLOY" -eq 1 ]]; then
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] gh workflow run pages.yml -R \"$GH_REPO\""

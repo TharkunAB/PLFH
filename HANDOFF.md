@@ -1,28 +1,29 @@
 # PLFH deployment handoff
 
-Updated 2026-12-01, Europe/Stockholm. Flip 8b (`86a68b2fbc`) is live
-on [plfh.tharkun.se](https://plfh.tharkun.se) (together with the
-`TharkunAB/dependent-ghc` repo rename, the module-less Playground fix, and the
-new `/roadmap/` Roadmap Status page).
-Both WebAssembly archives are built and verified, and the zero-polling kernel
-`inotify` monitor is armed on `_build/current/compiler.source` (`86a68b2fbc`)
-and `/home/tritlo/Code/ghc/PLFH-NOTES.md`.
+Updated 2026-12-02, Europe/Stockholm. Wave 9a (`b894f8af5a`) is live
+on [plfh.tharkun.se](https://plfh.tharkun.se) (together with **39/55** on
+`/roadmap/`, the **Dependent Libraries** page + `dependent-hackage` +
+`dh-hackage.tharkun.se`, and the `wasm-ghc/` R2 prefix with automatic 2-version
+retention pruning). Both WebAssembly archives are built and verified, and the
+zero-polling kernel `inotify` monitor is armed on
+`_build/current/compiler.source` (`b894f8af5a`) and
+`/home/tritlo/Code/ghc/PLFH-NOTES.md`.
 
-## Current live release state (flip 8b)
+## Current live release state (Wave 9a + Flip 8c)
 
-- **GHC commit:** `86a68b2fbc70caa17ad30efbb54b2dd0cfcfc563` (flip 8b:
-  11,202/11,202 Stage 2 testsuite passes / 0 unexpected failures, 1,293/1,293
-  dependent suite, mutual indexed SCCs, kind-poly retained results,
-  importer-side instance methods `B6a`, polymorphic retained-arg inference,
-  and `total assuming TERMINATING` + `-Wterminating-pragmas`).
+- **GHC commit:** `b894f8af5a215acdbd7aa4017012e58e46df6cde` (Wave 9a + Flip 8c:
+  11,229/11,229 Stage 2 testsuite passes / 0 unexpected failures, 5 more
+  Serokell roadmap cards closed -> 39/55, nested & `let`-bound dependent record
+  dots `C4`, strict `!`/`StrictData` retained constructors `C1`, `Word` + small
+  `Integer` closed eval `L6`, `-XCUSKs` deprecation `E2`, and PRs `#9`/`#10`).
 - **Live GitHub variables** (verified against live `/overview/`, `/playground/`,
-  and `/ambiguities/` HTML attributes, and live `rootfs.tar.gz` `tmp/ghc-rev.txt`):
+  and `/ambiguities/` HTML attributes):
 
   | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `86a68b2fbc70caa17ad30efbb54b2dd0cfcfc563` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-89c5a405f2a8.tar.gz](https://cdn.tharkun.se/plfh/rootfs-89c5a405f2a8.tar.gz) (50 MB) |
-  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-7c100e73821a.tar.gz](https://cdn.tharkun.se/plfh/liquid-rootfs-7c100e73821a.tar.gz) (22 MB) |
+  | `PLFH_WASM_GHC_REV` | `b894f8af5a215acdbd7aa4017012e58e46df6cde` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-79d0f24dbf7d.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-79d0f24dbf7d.tar.gz) (50 MB) |
+  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-74e8537f963e.tar.gz](https://cdn.tharkun.se/wasm-ghc/liquid-rootfs-74e8537f963e.tar.gz) (22 MB) |
 
 - **Verification passed:**
   - Native `scripts/check_plfh.sh`: 43/43 passed.
@@ -137,7 +138,7 @@ sha256sum "$BUNDLE/"{rootfs,liquid-rootfs}.tar.gz
    `clients/`, never `hs/` directly, because `extract_and_sync.hs` wipes `hs/`):
    ```bash
    runhaskell --ghc-arg=-package-env=- scripts/extract_and_sync.hs \
-     --sync-dependent-base /home/tritlo/Code/dependent-base/src
+     --sync-dependent-base /home/tritlo/Code/dependent-libraries/dependent-base/src
    ```
 2. Update all three compiler pins:
    - `WAVE18_REV` (and comment) in [scripts/check_plfh.sh](scripts/check_plfh.sh)

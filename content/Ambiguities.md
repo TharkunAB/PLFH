@@ -1,6 +1,6 @@
 ---
 title: "Implementation Notes, Ambiguities, and Errata"
-description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B6), constructor telescopes (C1-C3), extensions (E1), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1), and known limitations (L1-L7), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
+description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B6), constructor telescopes and dependent sums (C1-C4), extensions and unification boundaries (E1-E3), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1), and known limitations (L1-L7), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
 prev: /changelog/
 next: /status/
 src: content/Ambiguities.md
@@ -19,7 +19,7 @@ For the 55-card tracker against Serokell's Dependent Haskell roadmap, see
 [Roadmap Status](/roadmap/).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`86a68b2fbc`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`b894f8af5a`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -54,7 +54,10 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [C1](#c1) | Equality contexts and type binders after retained `foreach` fields (`#6`) | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst), [GHC `#18389`](https://gitlab.haskell.org/ghc/ghc/-/issues/18389) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live GADT + `forall ->` |
 | [C2](#c2) | Result index computed directly from a retained field | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live computed index |
 | [C3](#c3) | Promotion of a constructor with a field equality | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--open">Limitation (L1)</span> | See [L1](#l1) |
+| [C4](#c4) | Dependent record projections &amp; multi-constructor sums | [Dependent sums](/roadmap/#dec-c4) &middot; [Proposal `#282`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst), [`#583`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live nested dot |
 | [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | [No list or tuple puns](/roadmap/#dec-e1) &middot; [Proposal `#475`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0475-tuple-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
+| [E2](#e2) | Deprecation of `-XCUSKs` (warns without removing in legacy editions) | [Deprecate CUSKs](/roadmap/#dec-cusks) &middot; [Proposal `#54`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0054-kind-signatures.rst), [GHC `#12928`](https://gitlab.haskell.org/ghc/ghc/-/issues/12928) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `-XCUSKs` warn |
+| [E3](#e3) | Syntactic unification &amp; index unification boundaries | [Syntactic unification](/roadmap/#dec-ast) &middot; [GHC `#25121`](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [`#24159`](https://gitlab.haskell.org/ghc/ghc/-/issues/24159) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [T1](#t1) | Function without a termination proof stays opaque in types | [Function promotion](/roadmap/#dec-t1t2) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Opaque stuck fail |
 | [T2](#t2) | The `{-# TERMINATING f #-}` pragma | [Function promotion](/roadmap/#dec-t1t2) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live pragma proof |
 | [R1](#r1) | `Type.Reflection.Fun` pattern and arrow matchability | [Unsaturated type families](/roadmap/#dec-242) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [GHC `#23193`](https://gitlab.haskell.org/ghc/ghc/-/issues/23193) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
@@ -65,7 +68,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [L3](#l3) | Uncertified call as a retained argument (`GHC-83605`) | [Dependent products](/roadmap/#partial-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--open">Open</span> | Rejected demo |
 | [L4](#l4) | Prelude functions with rewrite rules (`-O1`/`-O2`) | [Open term evaluator](/roadmap/#dec-l4) &middot; [GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413) | <span class="ambig-status ambig-status--implemented">Resolved (boot rules)</span> | Live `map` + `(++)` |
 | [L5](#l5) | Class method with dictionary from a constraint | [Promote classes](/roadmap/#partial-cards) | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
-| [L6](#l6) | Computation over `Int`, `List Int`, and `String` in types | [Closed term evaluator](/roadmap/#partial-cards) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Resolved (closed calls)</span> | Live `Int` + `String` |
+| [L6](#l6) | Computation over numeric types (`Int`, `Word`, small `Integer`) &amp; constants | [Closed term evaluator](/roadmap/#dec-l6) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Resolved (closed eval)</span> | Live `Int`/`Word`/`Integer` |
 | [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#open-cards) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--open">Open</span> | Spec note |
 
 ---
@@ -409,11 +412,13 @@ openStuck _ = Refl
   edits at `-O0` do not recompile importers. Unfoldings participate in the
   interface ABI hash, so body edits at `-O1` recompile importers that use the
   table.
-- **Bridge:** Importer-side instance method tables are planned; as a temporary
-  bridge, Hadrian still passes `-fwrite-source-equations` to three
-  `ghc-internal` modules (`GHC.Internal.Base`, `GHC.Internal.Data.Either`, and
-  `GHC.Internal.Data.Foldable`) so `fmap` and `foldr` keep their method tables.
-- **Status:** Implemented for function case tables
+- **Bridge:** Importer-side certification now builds method tables for imported
+  instances (for example `fmap`, `bimap`, and `foldr`). Hadrian still passes
+  `-fwrite-source-equations` to three `ghc-internal` modules
+  (`GHC.Internal.Base`, `GHC.Internal.Data.Either`, and
+  `GHC.Internal.Data.Foldable`) until that build setting is removed.
+- **Status:** Implemented for function case tables and imported instance method
+  tables
   ([`0524320841`](https://github.com/TharkunAB/dependent-ghc/commit/0524320841),
   [`e6f92b22c3`](https://github.com/TharkunAB/dependent-ghc/commit/e6f92b22c3),
   [`9ed1d8f0a0`](https://github.com/TharkunAB/dependent-ghc/commit/9ed1d8f0a0),
@@ -473,10 +478,12 @@ foldrNil = Refl
   [`727a87cc2f`](https://github.com/TharkunAB/dependent-ghc/commit/727a87cc2f),
   [`17ed207918`](https://github.com/TharkunAB/dependent-ghc/commit/17ed207918),
   [`d50a68cc6a`](https://github.com/TharkunAB/dependent-ghc/commit/d50a68cc6a),
-  [`87652fe9f8`](https://github.com/TharkunAB/dependent-ghc/commit/87652fe9f8)). Class
-  constraints after a field, a type variable bound after a field appearing in the
-  result type, and telescope binders combined with a prefix context or prefix
-  existential are not supported yet. CorePrep cannot yet pass a constructed
+  [`87652fe9f8`](https://github.com/TharkunAB/dependent-ghc/commit/87652fe9f8)). Retained
+  constructor fields also support strictness annotations (`!`) and `-XStrictData`,
+  multi-index GADT branches, and in-scope retained indices in kind signatures.
+  Class constraints after a field, a type variable bound after a field appearing
+  in the result type, telescope binders combined with a prefix context or prefix
+  existential, and `UNPACK` on retained constructor fields are not supported yet. CorePrep cannot yet pass a constructed
   index (such as `Succ Zero`) to a field whose later type binder mentions it in
   its kind (a variable index works). Template Haskell reifies telescope
   constructors as quotes (strict/unpacked fields after a telescope binder are
@@ -540,6 +547,49 @@ ltZeroTwoA :: CmpA Zero (Succ (Succ Zero))
 ltZeroTwoA = LTNatA (Succ Zero)
 ```
 
+### C4. Dependent record projections and multi-constructor dependent sums {#c4}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 9a)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-c4">Dependent sums</a> &middot; <a href="https://ghc.serokell.io/dh#dependent-sums">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst">Proposal #282</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst">Proposal #583</a></span></p>
+
+- **Resolution:** Dependent record sums support single dot projections
+  (`r.letters`), `let`-bound dot receivers without type signatures
+  (`let i = b.inner in vlen i.letters`), nested dot projections
+  (`b.inner.letters`), and multi-constructor records sharing dependent fields
+  and record updates.
+- **Boundaries:**
+  - `let`-bound dot receivers must be non-cyclic.
+  - Custom user `HasField` instances keep precedence over dependent selector
+    rewriting.
+  - `UNPACK` pragmas on retained constructor fields are not supported yet (`!`
+    and `-XStrictData` work; see [C1](#c1)).
+
+Both `let`-bound and nested dependent dot projections compile and run live in
+WebAssembly GHCi:
+
+```haskell
+{-# LANGUAGE DependentTypes, OverloadedRecordDot #-}
+module C4NestedDot where
+
+import Data.Nat.Dependent (Nat (..))
+import Data.Vec.Dependent (Vec (..))
+
+data Inner = MkInner { count :: Nat, letters :: Vec Char count }
+data Outer = MkOuter { inner :: Inner }
+
+vlen :: forall (n :: Nat). Vec Char n -> Nat
+vlen VNil        = Zero
+vlen (VCons _ v) = Succ (vlen v)
+
+nestedLen :: Outer -> Nat
+nestedLen b = vlen b.inner.letters
+
+letDotLen :: Outer -> Nat
+letDotLen b = let i = b.inner in vlen i.letters
+
+sampleOuter :: Outer
+sampleOuter = MkOuter (MkInner (Succ (Succ Zero)) (VCons 'a' (VCons 'b' VNil)))
+```
+
 ---
 
 ## E. Extensions
@@ -581,6 +631,46 @@ ordinaryTypes xs = (length xs, null xs)
 dependentProof :: foreach (n :: Nat) -> plus Zero n :~: n
 dependentProof _ = Refl
 ```
+
+### E2. Deprecation of `-XCUSKs` {#e2}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 9a)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-cusks">Deprecate CUSKs</a> &middot; <a href="https://ghc.serokell.io/dh#deprecate-cusks">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0054-kind-signatures.rst">Proposal #54</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/12928">GHC #12928</a></span></p>
+
+- **Resolution:** Enabling `-XCUSKs` emits a deprecation warning pointing to
+  `-XStandaloneKindSignatures`, while `-XNoCUSKs` stays silent and `-Wcusks` is
+  part of `-Wcompat`.
+- **Boundary:** Deprecation warns without removing CUSKs. `Haskell98` and
+  `Haskell2010` keep `CUSKs` on for backward compatibility, while `GHC2021`,
+  `GHC2024`, and `DependentTypes` keep `CUSKs` off.
+
+Click **Check in GHCi (Wasm)** to see the yellow **`Warning ⚠`** on `-XCUSKs`:
+
+```haskell
+{-# LANGUAGE CUSKs #-}
+module E2DeprecateCusksWarn where
+
+import Data.Kind (Type)
+
+data Box (a :: Type) = MkBox a
+```
+
+### E3. Syntactic unification and index unification boundaries {#e3}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 9a)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-ast">Syntactic unification</a> &middot; <a href="https://ghc.serokell.io/dh#syntactic-unification">Serokell card</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/25121">GHC #25121</a>, <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/24159">#24159</a></span></p>
+
+- **Resolution:** Surface term syntax accepts `Int -> Bool`, `foreach`, and `∏`
+  as type arguments (`T2T`), and first-order structural index unification works
+  across retained indices, promoted constructors, and opaque `TermVarTy`
+  constants (including imported 0-ary constants).
+- **Boundaries:**
+  - `exists` and `some` remain ordinary identifiers in term syntax (preserving
+    `Control.Applicative.some`) and require the `type` herald there.
+  - A type written outside an argument position (such as `f x = Int -> Int`)
+    remains a parse error per upstream grammar design (`#24159`), and `HsExpr`
+    and `HsType` remain separate internal ASTs (`#25121`).
+  - Structural index unification does not perform higher-order Miller pattern
+    unification for type lambdas or partially applied functions, and does not
+    reduce calls beyond the open-term and closed-term evaluators.
 
 ---
 
@@ -1078,31 +1168,36 @@ goodMethod :: Vec Char (Succ Zero) -> Int
 goodMethod v = h True v
 ```
 
-### L6. Computation over `Int`, `List Int`, and `String` in types {#l6}
+### L6. Computation over numeric types and constants in types {#l6}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for closed calls (ab3d5e7723, daeba445a4, 48afa05bc2)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Closed term evaluator</a> &middot; <a href="https://ghc.serokell.io/dh#closed-term-evaluator">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/pull/509">Proposal #509</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for closed evaluation (Wave 9a)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-l6">Closed term evaluator</a> &middot; <a href="https://ghc.serokell.io/dh#closed-term-evaluator">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/pull/509">Proposal #509</a></span></p>
 
-- **Former limit:** Functions over `Int` stayed stuck in types, and closed calls
-  returning `Int` (such as `length [True, False, True]`) failed with
-  `GHC-70565`.
-- **Resolution:** The closed evaluator now supports `Int` arguments and results,
-  promoted lists of numerals at kind `List Int` (such as `[1, 2, 3]`), promoted
-  string literals at kind `List Char` (such as `"abc"`), and nullary `Int`
-  constants as arguments to closed calls over `Int` (`addOne two` reduces to
-  `3`). An `Int` numeral operand gets kind `Int` when expected, while explicit
-  kind signatures like `compare (2 :: Natural) (3 :: Natural)` remain supported.
-- **Still open:** A bare top-level constant in a type signature (`two` gives
-  `GHC-45510`), a top-level constant of an algebraic type in an open call
-  (`double two` stays stuck), and `Word` and `Integer` in closed calls.
-- **Status:** Implemented for closed calls
+- **Former limit:** Functions over `Int`, `Word`, or `Integer` stayed stuck in
+  types, and closed calls returning `Int` (such as `length [True, False, True]`)
+  failed with `GHC-70565`.
+- **Resolution:** The closed evaluator supports `Int`, `Word`, and small
+  `Integer` values (`'IS n#`) as arguments and results (including in lists),
+  `fromIntegral`, numeral-first `List Int` equalities
+  (`[2, 4, 6] :~: doubleAll [1, 2, 3]`), promoted string literals at kind
+  `List Char` (`"abc"`), certified guard/`if` `Num` instances, and nullary `Int`
+  constants as arguments to closed calls (`addOne two` reduces to `3`). Imported
+  0-ary top-level constants work as opaque retained indices (`TermVarTy`) with
+  structural unification.
+- **Still open / boundaries:** Large arbitrary-precision `Integer` literals
+  outside `Int#` range (`IP`/`IN`) and arbitrary uncertified `Num` instances
+  stay outside closed evaluation. A bare top-level constant in a type signature
+  (`two` gives `GHC-45510`) and body unfolding of a 0-ary algebraic top-level
+  constant (`double two` stays stuck) remain open under `Function promotion`.
+- **Status:** Implemented for closed evaluation
   ([`ab3d5e7723`](https://github.com/TharkunAB/dependent-ghc/commit/ab3d5e7723),
   [`daeba445a4`](https://github.com/TharkunAB/dependent-ghc/commit/daeba445a4),
   [`48afa05bc2`](https://github.com/TharkunAB/dependent-ghc/commit/48afa05bc2),
-  [`f6670ee449`](https://github.com/TharkunAB/dependent-ghc/commit/f6670ee449)). See
+  [`f6670ee449`](https://github.com/TharkunAB/dependent-ghc/commit/f6670ee449),
+  [`44a33e4e44`](https://github.com/TharkunAB/dependent-ghc/commit/44a33e4e44)). See
   `Note [Int values in closed calls]` in `GHC.Tc.Gen.ClosedEval`.
 
-All four closed calls (`Int`, `length`, `List Int`, and `List Char` string
-literal) reduce live in WebAssembly GHCi:
+Closed calls over `Int`, `Word`, small `Integer`, `length`, numeral-first
+`List Int`, and `List Char` string literals all reduce live in WebAssembly GHCi:
 
 ```haskell
 {-# LANGUAGE DependentTypes, NoListTuplePuns #-}
@@ -1114,18 +1209,30 @@ import Data.Type.Equality ((:~:) (Refl))
 addOne :: Int -> Int
 addOne x = x + 1
 
+incWord :: Word -> Word
+incWord w = w + 1
+
+addTen :: Integer -> Integer
+addTen n = n + 10
+
 doubleAll :: List Int -> List Int
 doubleAll []       = []
 doubleAll (x : xs) = (x + x) : doubleAll xs
 
--- L6 (resolved): closed calls over Int, List Int, and String literals reduce.
+-- L6 (resolved): closed calls over Int, Word, small Integer, List Int, and String reduce.
 closedInt :: addOne 2 :~: 3
 closedInt = Refl
+
+closedWord :: incWord 4 :~: 5
+closedWord = Refl
+
+closedInteger :: addTen 32 :~: 42
+closedInteger = Refl
 
 closedLen :: length [True, False, True] :~: 3
 closedLen = Refl
 
-closedListInt :: doubleAll [1, 2, 3] :~: [2, 4, 6]
+closedListInt :: [2, 4, 6] :~: doubleAll [1, 2, 3]
 closedListInt = Refl
 
 closedStr :: length ("abc" :: List Char) :~: 3

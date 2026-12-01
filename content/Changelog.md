@@ -9,9 +9,66 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`86a68b2fbc`](https://github.com/TharkunAB/dependent-ghc/commit/86a68b2fbc). Report
+[`b894f8af5a`](https://github.com/TharkunAB/dependent-ghc/commit/b894f8af5a). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `b894f8af5a` (Flip 8c + Wave 9a): 5 more roadmap cards closed (39/55), nested dependent record dots, strict retained constructors, `Word`/small `Integer` closed eval, and PRs `#9`/`#10`
+
+- **Compiler (`86a68b2fbc..b894f8af5a`, 15 commits):**
+  - Whole GHC testsuite: **11,229/11,229** expected passes with 0 unexpected
+    failures and 0 performance regressions (12,790 tests).
+  - Closed **5 more Serokell roadmap cards** (moving to **39/55 closed**: 14
+    Implemented + 25 Upstream completed, 13 Partial, 3 Not implemented):
+    [`Dependent sums`](/roadmap/#dec-c4), [`Closed term evaluator`](/roadmap/#dec-l6),
+    [`Open term evaluator`](/roadmap/#dec-l4), [`Deprecate CUSKs`](/roadmap/#dec-cusks),
+    and [`Syntactic unification`](/roadmap/#dec-ast).
+  - Fixed two P1 panics (`CheckZappedRedn` in `DepFunTy`/`ExistsTy` rewriting
+    and `SubstTyInvalidNativeHead` on retained constructors), plus sub-pattern
+    structural recursion (`ThickFin`)
+    ([`e5ad994545`](https://github.com/TharkunAB/dependent-ghc/commit/e5ad994545),
+    [`da47a5dfe0`](https://github.com/TharkunAB/dependent-ghc/commit/da47a5dfe0)).
+  - Added `let`-bound dependent record dot projections (`let i = b.inner in ...`),
+    nested dot projections (`b.inner.letters`), and multi-constructor dependent
+    records ([C4](/ambiguities/#c4))
+    ([`3dd12ea88e`](https://github.com/TharkunAB/dependent-ghc/commit/3dd12ea88e),
+    [`ace6890cbc`](https://github.com/TharkunAB/dependent-ghc/commit/ace6890cbc)).
+  - Added strict `!` / `-XStrictData` bangs on retained constructors (forcing at
+    runtime), multi-index GADT branches, and in-scope retained indices in kind
+    signatures ([C1](/ambiguities/#c1))
+    ([`1b4eecd52f`](https://github.com/TharkunAB/dependent-ghc/commit/1b4eecd52f),
+    [`caa68a7a7f`](https://github.com/TharkunAB/dependent-ghc/commit/caa68a7a7f)).
+  - Widened closed evaluation to `Word`, small `Integer` (`'IS n#`),
+    `fromIntegral`, numeral-first `List Int` equalities, and certified guard/`if`
+    `Num` instances, plus imported 0-ary opaque constant index unification
+    ([L6](/ambiguities/#l6))
+    ([`44a33e4e44`](https://github.com/TharkunAB/dependent-ghc/commit/44a33e4e44),
+    [`b4976d36a4`](https://github.com/TharkunAB/dependent-ghc/commit/b4976d36a4)).
+  - Deprecated `-XCUSKs` in favour of `-XStandaloneKindSignatures`
+    ([E2](/ambiguities/#e2))
+    ([`ffc46b6a86`](https://github.com/TharkunAB/dependent-ghc/commit/ffc46b6a86)),
+    and merged community PRs `#9` (`Haddock.Convert`) and `#10` (optional
+    catch-all on runtime `Type` cases with `GHC-61748` under
+    `-Wincomplete-patterns`)
+    ([`3c05532053`](https://github.com/TharkunAB/dependent-ghc/commit/3c05532053),
+    [`b894f8af5a`](https://github.com/TharkunAB/dependent-ghc/commit/b894f8af5a)).
+- **Site:**
+  - Updated [Dependent Libraries](/dependent-libraries/) (tab, routes, and
+    GitHub links) for `TharkunAB/dependent-libraries`, documenting all eight
+    packages (`dependent-base`, `dependent-linear`, `dependent-math`,
+    `dependent-containers`, `dependent-array`, `dependent-transformers`,
+    `dependent-mtl`, and `dependent-stm`), Haddocks and overlay at
+    [`dh-hackage.tharkun.se`](https://dh-hackage.tharkun.se/), the
+    [`dependent-hackage`](/dependent-libraries/#dependent-hackage) Cabal
+    overlay, and the searchable `dependent-base` API reference (with
+    `/dependent-base/` redirecting cleanly).
+  - Updated [Roadmap Status](/roadmap/) to **39 / 55 Closed** (`14` Implemented
+    + `25` Upstream completed, `13` Partial, `3` Open) with 12 recorded
+    decisions.
+  - Updated [Notes &amp; Errata](/ambiguities/) with live WebAssembly checks for
+    `C4` (nested &amp; `let`-bound dependent record dots), `E2` (`-XCUSKs`
+    deprecation warning), `E3` (syntactic unification boundaries), and `L6`
+    (`Word` and small `Integer` closed evaluation).
 
 ## `86a68b2fbc` (flip 8b): Mutual indexed SCCs, kind-poly retained results, importer-side instance methods (`B6a`), and `-Wterminating-pragmas`
 
@@ -141,7 +198,7 @@ dependent composition.
     audit.
 - **Libraries and site:**
   - Synced `dependent-base` to
-    [`d0d9551`](https://github.com/TharkunAB/dependent-base/commit/d0d9551)
+    [`d0d9551`](https://github.com/TharkunAB/dependent-libraries/commit/d0d9551)
     (re-exporting `base` list and `Bool` functions with `(..)` via B6) and
     `dependent-obs-eq` to
     [`eabd40e`](https://github.com/TharkunAB/dependent-obs-eq/commit/eabd40e).
