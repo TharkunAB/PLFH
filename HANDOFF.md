@@ -1,58 +1,53 @@
 # PLFH deployment handoff
 
-Updated 2026-12-01, Europe/Stockholm. Flip 7.3 is live at site commit
-`914974f`. The native compiler and staged Wasm bundle are at
-`79e8d2325e478cef7e63d8b3676f66238eae0588`. Both archives are on
-Cloudflare R2. The Pages run succeeded, and `/overview/`, `/playground/`,
-`/ambiguities/`, and `/changelog/` serve the release. The compiler watcher
-remains paused.
+Updated 2026-12-01, Europe/Stockholm. Flips 7.4 and 8a (`6f2f019a75`) are live
+on [plfh.tharkun.se](https://plfh.tharkun.se). Both WebAssembly archives are
+live on Cloudflare R2 with CORS verified, all GitHub Actions variables match,
+and the zero-polling kernel `inotify` monitor is armed on
+`_build/current/compiler.source` (`6f2f019a75`) and
+`/home/tritlo/Code/ghc/PLFH-NOTES.md`.
 
-## Release state
+## Current live release state (flip 8a)
 
-- Site `main` is at `914974f`. Its [Pages run](https://github.com/TharkunAB/PLFH/actions/runs/46589629302)
-  passed. The preceding site commit `6de0e38` added
-  **Notes & Errata** and **Changelog** to the header. The earlier compiler
-  release commit `fea9f0a` brought `/ambiguities/` to 22 live widgets.
-- The GitHub release variables were checked after both R2 uploads. The live
-  `/overview/`, `/playground/`, and `/ambiguities/` attributes match them.
+- **GHC commit:** `6f2f019a75fa8f7d0f229c8646f98f169586e21b` (flips 7.4 + 8a:
+  11,190/11,190 Stage 2 testsuite passes / 0 unexpected failures, 1,284/1,284
+  dependent suite, `GHC.Matchability` cleanup, `Type.Reflection` `Fun`, and 10
+  targeted compiler fixes).
+- **Live GitHub variables** (verified against live `/overview/`, `/playground/`,
+  and `/ambiguities/` HTML attributes, and live `rootfs.tar.gz` `tmp/ghc-rev.txt`):
 
-  | GitHub variable | Verified value |
+  | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `79e8d2325e478cef7e63d8b3676f66238eae0588` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-194e61d55b6c.tar.gz](https://cdn.tharkun.se/plfh/rootfs-194e61d55b6c.tar.gz) |
-  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-b4ae60a1c8d5.tar.gz](https://cdn.tharkun.se/plfh/liquid-rootfs-b4ae60a1c8d5.tar.gz) |
+  | `PLFH_WASM_GHC_REV` | `6f2f019a75fa8f7d0f229c8646f98f169586e21b` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-bb60403d8d44.tar.gz](https://cdn.tharkun.se/plfh/rootfs-bb60403d8d44.tar.gz) (50 MB) |
+  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-d308c44f930f.tar.gz](https://cdn.tharkun.se/plfh/liquid-rootfs-d308c44f930f.tar.gz) (22 MB) |
 
-- Flip 7.3 passed 43/43 native checks, the 21-module Overview suite, both
-  Liquid Haskell + Z3 browser entry points, 37/37 exercises across 24
-  chapters, all 22 Notes & Errata widgets, and the Playground `typed-sql` and
-  **Report issue** checks. The four targeted hole-fit browser cases now report
-  typed holes with and without ProofSearch. The same cases reproduced the
-  `substTy` panic with the staged 7.2 bundle.
-- Dependency checkouts at handoff were `dependent-base` `d0d9551`,
+- **Verification passed:**
+  - Native `scripts/check_plfh.sh`: 43/43 passed.
+  - Headless Chromium `showcase` (21/21 Overview, ProofSearch, ObsEq, FourColor,
+    Playground Agda highlight, Curry's Paradox, watchdog): passed.
+  - Headless Chromium `liquid` (Card 5.4 + Playground Liquid Haskell + Z3): passed.
+  - Headless Chromium `exercises`: 37/37 across 24 chapters, 0 failures.
+  - Headless Chromium `/ambiguities/`: 24/24 live Wasm widgets (A1, B1–B6,
+    C1–C3, E1, T1–T2, R1–R2, M1, L1–L7).
+  - Headless Chromium `/playground/`: `typed-sql` preset and **Report issue**
+    (`tmp/ghc-rev.txt` resolved `6f2f019a75fa8f7d0f229c8646f98f169586e21b`).
+- **Live checks verified:** `wasm/dyld.mjs` imports `./browser_wasi_shim.mjs`,
+  both R2 archives return HTTP 200 with `access-control-allow-origin: https://plfh.tharkun.se`,
+  and `/changelog/` lists `6f2f019a75`.
+- **Dependency checkouts at release:** `dependent-base` `main` `d0d9551`
+  (note: `/home/tritlo/Code/dependent-base` worktree had active branch
+  `feat/dependent-math-containers` `c5a4307` during staging; keep
+  `reference/dependent-base/` synced to `origin/main` until merged),
   `dependent-obs-eq` `eabd40e`, `dependent-proof-search` `aa482e7`,
   `dependent-liquid-haskell-plugin` `546af6f`, and `liquidhaskell` `7049526d8`.
-  The compiler notes specify the same `dependent-base` revision for 7.3.
 
-## Flip 7.3 compiler fix
+## Release runbook (next flip, e.g. 8b)
 
-`/home/tritlo/Code/ghc/_build/current/compiler.source` records
-`79e8d2325e478cef7e63d8b3676f66238eae0588` (flip 7.3). The fix is in
-`compiler/GHC/Tc/Errors/Hole.hs`. With the Playground's default abstract
-refinement flags, dependent composition could trigger
-`panic! substTy: invalid native function head` in a hole of type
-`from (to x) :~: x`. The compiler now skips the offending abstract refinement
-candidate and still checks the other fits. The upstream regression is
-`testsuite/tests/dependent/should_fail/DepComposeAbstractHoleFit.hs`. The
-compiler notes report ordinary hole messages for the Playground example with
-and without the ProofSearch plugin. Abstract refinement still gives no fit for
-composition, and the `iso` example still needs a type signature. Both are
-open compiler work. See `/home/tritlo/Code/ghc/PLFH-NOTES.md`.
+Run these blocks in order in Bash on the build host once `_build/current`
+promotes and `/home/tritlo/Code/ghc/PLFH-NOTES.md` records the flip.
 
-### Build and stage both Wasm bundles
-
-Run the command blocks in order in the same Bash shell on the build host.
-First re-read the compiler notes, compare with the live pin, and check for
-dependency changes. The commands below assume flip 7.3 is still the target.
+### 1. Inspect the flip, notes, and dependencies
 
 ```bash
 set -euo pipefail
@@ -60,34 +55,64 @@ cd /home/tritlo/Code/PLFH
 GHC_REPO=/home/tritlo/Code/ghc
 AREA="$GHC_REPO/_build/on-demand/wasm-spike-20261124"
 WORK="$GHC_REPO/_build/on-demand/z3-wasm"
-REV=79e8d2325e478cef7e63d8b3676f66238eae0588
+PREV_REV=6f2f019a75fa8f7d0f229c8646f98f169586e21b
+REV=$(cat "$GHC_REPO/_build/current/compiler.source")
 BUNDLE="$AREA/plfh-browser-bundle-$(git -C "$GHC_REPO" rev-parse --short=10 "$REV")"
-tail -n 40 "$GHC_REPO/PLFH-NOTES.md"
-git -C "$GHC_REPO" diff --stat "f5bca44629..$REV"
-test "$(cat "$GHC_REPO/_build/current/compiler.source")" = "$REV"
+
+test -f "$GHC_REPO/_build/current/verified.pass"
+tail -n 60 "$GHC_REPO/PLFH-NOTES.md"
+git -C "$GHC_REPO" log --oneline "$PREV_REV..$REV"
+git -C "$GHC_REPO" diff --name-only "$PREV_REV..$REV" | grep -E '^(hadrian/|libraries/|compiler/GHC/Iface/|docs/dependent-haskell/IMPLEMENTATION-NOTES\.md)' || true
+git -C "$GHC_REPO" diff "$PREV_REV..$REV" -- docs/dependent-haskell/IMPLEMENTATION-NOTES.md
+for r in dependent-base dependent-obs-eq dependent-proof-search dependent-liquid-haskell-plugin liquidhaskell; do
+  printf '%-35s %s\n' "$r" "$(git -C "/home/tritlo/Code/$r" log -n 1 --oneline)"
+done
 git -C "$AREA/source" status --short --branch
 ```
 
-Check that the shared Wasm worktree has no edits or concurrent build. Reuse
-that worktree. Use `--fast` for this compiler-only fix, `--cross` for changes
-to libraries or cross-compilation, and `--full` for Stage 0, interface format,
-or major ABI changes. If `hadrian/` changed, refresh `$AREA/hadrian` first.
-The fast build logs to `$AREA/build-stage2-libghc.log`. Staging runs the Node
-smoke test and writes the base archive and revision file.
+### 2. Build and stage both Wasm bundles
+
+Reuse `$AREA/source` in place (verify no concurrent build). Choose the build
+mode from the diff above:
+
+- `--fast` (~2-3 min): compiler-only changes with no `.hi` wire format or
+  cross-compile library change.
+- `--cross` (~12 min): `libraries/` or cross-compile behavior changes.
+- `--full` (~65-85 min): Stage 0, `.hi` Binary format, boot library updates
+  (`libraries/ghc-internal`, `libraries/base`, `libraries/ghc-experimental`),
+  or Hadrian library flag changes.
+
+If `hadrian/` changed in `$PREV_REV..$REV`, rebuild `$AREA/hadrian` first:
 
 ```bash
 git -C "$AREA/source" fetch "$GHC_REPO" "$REV"
 git -C "$AREA/source" checkout --detach "$REV"
-"$AREA/build-wasm-ghci.sh" --fast
+
+# Only when hadrian/ changed:
+cabal --project-file="$AREA/source/hadrian/cabal.project" --builddir="$AREA/hadrian-build" build -j16 exe:hadrian
+cp -f "$(cabal --project-file="$AREA/source/hadrian/cabal.project" --builddir="$AREA/hadrian-build" list-bin exe:hadrian)" "$AREA/hadrian"
+chmod +x "$AREA/hadrian"
+
+# Only before --full when .hi Binary format or Hadrian library flags changed:
+find "$AREA/source/_build/stage1/libraries" "$AREA/source/_build/stage2/libraries" \
+  \( -name '*.hi' -o -name '*.dyn_hi' -o -name '*.hi-boot' -o -name '*.dyn_hi-boot' -o -name '*.p_hi' \) \
+  -delete 2>/dev/null || true
+```
+
+Build Wasm `libHSghc` and stage `rootfs.tar.gz` (staging runs the Node smoke
+test and writes `ghc-rev.txt` inside both `$BUNDLE/` and `rootfs.tar.gz`):
+
+```bash
+git -C "$AREA/source" fetch "$GHC_REPO" "$REV"
+git -C "$AREA/source" checkout --detach "$REV"
+"$AREA/build-wasm-ghci.sh" --fast   # or --cross / --full
 env -u BUNDLE_TAG "$AREA/stage-plfh-bundle.sh"
 test "$(cat "$BUNDLE/ghc-rev.txt")" = "$REV"
 test -s "$BUNDLE/rootfs.tar.gz"
 ```
 
-Test the Liquid Haskell + Z3 overlay before packing it. If the test fails
-because `libHSghc` changed its ABI, remove the generated
-`liquidhaskell-boot` build outputs, rebuild them, and rerun the test. Check
-the failure cause before removing those outputs.
+Verify and pack the Liquid Haskell + Z3 overlay (rebuild `liquidhaskell-boot`
+only when `test-dependent-liquid-wasm.sh` fails due to a `libHSghc` ABI change):
 
 ```bash
 if ! "$WORK/test-dependent-liquid-wasm.sh"; then
@@ -102,65 +127,73 @@ test -s "$BUNDLE/liquid-rootfs.tar.gz"
 sha256sum "$BUNDLE/"{rootfs,liquid-rootfs}.tar.gz
 ```
 
-### Qualify the release
+### 3. Sync PLFH content and qualify the release
 
-Update `WAVE18_REV` in [check_plfh.sh](scripts/check_plfh.sh) and the top of
-the [Changelog](content/Changelog.md). Check the GHC checkout's
-`docs/dependent-haskell/IMPLEMENTATION-NOTES.md` for any changes to sync into
-[Notes & Errata](content/Ambiguities.md).
+1. If `content/part*/*.md` or `dependent-base` `main` changed, re-extract and
+   sync (pass `/src`, not the repo root; edit non-chapter modules under
+   `clients/`, never `hs/` directly, because `extract_and_sync.hs` wipes `hs/`):
+   ```bash
+   runhaskell --ghc-arg=-package-env=- scripts/extract_and_sync.hs \
+     --sync-dependent-base /home/tritlo/Code/dependent-base/src
+   ```
+2. Update all three compiler pins:
+   - `WAVE18_REV` (and comment) in [scripts/check_plfh.sh](scripts/check_plfh.sh)
+   - Current commit pin + release notes at the top of [content/Changelog.md](content/Changelog.md)
+   - Live compiler pin on line 19 of [content/Ambiguities.md](content/Ambiguities.md) (plus sync any new/changed entries from `docs/dependent-haskell/IMPLEMENTATION-NOTES.md`)
+3. Run native checks, rebuild `_site`, and run all Headless Chromium suites:
+   ```bash
+   test "$(cat "$GHC_REPO/_build/current/compiler.source")" = "$REV"
+   PLFH_NO_PUEUE=1 PLFH_JOBS=8 ./scripts/check_plfh.sh
 
-```bash
-test "$(cat "$GHC_REPO/_build/current/compiler.source")" = "$REV"
-./scripts/check_plfh.sh
+   mkdir -p /tmp/plfh-site-build
+   ghc-9.14.1 -O1 -package-env=- \
+     -package-db /home/tritlo/.cabal/store/ghc-9.14.1-c6c3/package.db \
+     -package base -package filepath -package hakyll -package pandoc \
+     -Wall -Werror -outputdir /tmp/plfh-site-build site.hs \
+     -o /tmp/plfh-site-build/plfh-site
+   PLFH_WASM_ROOTFS_URL= PLFH_WASM_LIQUID_ROOTFS_URL= PLFH_WASM_GHC_REV="$REV" \
+     /tmp/plfh-site-build/plfh-site rebuild
 
-mkdir -p /tmp/plfh-site-build
-ghc-9.14.1 -O1 -package-env=- \
-  -package-db /home/tritlo/.cabal/store/ghc-9.14.1-c6c3/package.db \
-  -package base -package filepath -package hakyll -package pandoc \
-  -Wall -Werror -outputdir /tmp/plfh-site-build site.hs \
-  -o /tmp/plfh-site-build/plfh-site
-PLFH_WASM_ROOTFS_URL= PLFH_WASM_LIQUID_ROOTFS_URL= PLFH_WASM_GHC_REV="$REV" \
-  /tmp/plfh-site-build/plfh-site rebuild
-"$AREA/browser-tests/run-all-browser-tests.sh" "$BUNDLE" "$PWD/_site"
-```
+   "$AREA/browser-tests/run-all-browser-tests.sh" "$BUNDLE" "$PWD/_site"
+   ```
+4. In addition to `run-all-browser-tests.sh` (which runs Overview 21/21,
+   Liquid Card 5.4 + Playground preset, and all 37 exercises across 24 chapters),
+   verify:
+   - All 24 live Wasm widgets on `/ambiguities/`.
+   - Playground `typed-sql` preset and **Report issue** button resolving `$REV`
+     from `tmp/ghc-rev.txt` inside `rootfs.tar.gz` (with `data-plfh-ghc-rev`
+     stripped from the HTML).
 
-The browser runner covers Overview, exercises, and Liquid. Also check the
-Notes & Errata widgets, the Playground **Report issue** SHA (including its
-rootfs `tmp/ghc-rev.txt` fallback), and the 7.3 typed-hole reproducer in
-browser GHCi with and without `-fplugin=Dependent.Plugin.ProofSearch`. Expect
-a typed-hole diagnostic and no panic.
+### 4. Publish after approval
 
-The prior release stopped flip 7.1 (`e2901780fa`) on a separate GHCi panic,
-`cleanTopEnv: hsc_type_env_vars`. Flip 7.2 fixed it. Keep the four typed-hole
-exercise starters (`/connectives/#0` and `/lists/#0` through `#2`) in the
-browser check even when the 7.3 reproducer passes.
-
-### Publish after approval
-
-[release.sh](release.sh) uses the authenticated `cf` CLI to put both gzip
-archives in Cloudflare R2 bucket `tharkun-cdn` under `plfh/`. It uses the
-first 12 SHA-256 digits in each object name, checks reachability and CORS on
-`cdn.tharkun.se`, then uses authenticated `gh` to set the release variables in
-`TharkunAB/PLFH`. Preview both calls by appending `--dry-run`.
+Wait for Matti's approval before uploading or pushing.
 
 ```bash
 ./release.sh "$BUNDLE"
 ./release.sh "$BUNDLE" --liquid
 gh variable list -R TharkunAB/PLFH
+grep -n 'browser_wasi_shim' wasm/dyld.mjs
 ```
 
-The base call updates `PLFH_WASM_ROOTFS_URL` and `PLFH_WASM_GHC_REV`. The
-Liquid call updates `PLFH_WASM_LIQUID_ROOTFS_URL`. Check all three against
-the staged bundle before pushing. Review any vendored shim changes from the
-base call and confirm `wasm/dyld.mjs` imports `./browser_wasi_shim.mjs`.
-Commit the release changes, push `main` as authorized, and watch the
-[Pages workflow](.github/workflows/pages.yml) run for that commit.
+Confirm:
+- `PLFH_WASM_ROOTFS_URL`, `PLFH_WASM_LIQUID_ROOTFS_URL`, and `PLFH_WASM_GHC_REV`
+  match `$BUNDLE`.
+- `wasm/dyld.mjs` imports `./browser_wasi_shim.mjs` (never `esm.sh`).
+- `AGENTS.md`, `GEMINI.md`, and `CLAUDE.md` stay untracked (`.git/info/exclude`).
+- Commit messages contain no assistant, model, or session references.
+
+Commit tracked changes, update this `HANDOFF.md`, push `main`, watch the
+[Pages workflow](.github/workflows/pages.yml), and verify the live site:
 
 ```bash
 gh run list -R TharkunAB/PLFH --workflow pages.yml --commit "$(git rev-parse HEAD)"
-```
+# gh run watch -R TharkunAB/PLFH <RUN_ID> --exit-status
 
-Run `gh run watch -R TharkunAB/PLFH RUN_ID --exit-status` with the ID from
-that list. Check `data-plfh-rootfs`, `data-plfh-liquid-rootfs`, and
-`data-plfh-ghc-rev` in live `/overview/`, `/playground/`, and `/ambiguities/`.
-Confirm `/changelog/` lists the new compiler. Leave the watcher paused.
+for p in overview playground ambiguities changelog; do
+  html=$(curl -fsSL "https://plfh.tharkun.se/${p}/")
+  printf '/%s/: %s %s %s\n' "$p" \
+    "$(grep -o 'data-plfh-rootfs="[^"]*"' <<<"$html" | head -n1 || true)" \
+    "$(grep -o 'data-plfh-liquid-rootfs="[^"]*"' <<<"$html" | head -n1 || true)" \
+    "$(grep -o 'data-plfh-ghc-rev="[^"]*"' <<<"$html" | head -n1 || true)"
+done
+```

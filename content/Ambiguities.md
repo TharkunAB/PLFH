@@ -1,6 +1,6 @@
 ---
 title: "Implementation Notes, Ambiguities, and Errata"
-description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B6), constructor telescopes (C1-C3), extensions (E1), termination (T1-T2), and known limitations (L1-L7), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
+description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B6), constructor telescopes (C1-C3), extensions (E1), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1), and known limitations (L1-L7), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
 prev: /changelog/
 next: /status/
 src: content/Ambiguities.md
@@ -8,15 +8,16 @@ playground: true
 ---
 
 This page tracks specification errata, design ambiguities, constructor
-telescopes, extension defaults, termination rules, and known limitations in
-Dependent Haskell for GHC. It stays synced with
+telescopes, extension defaults, termination rules, runtime reflection,
+matchability and coercion, and known limitations in Dependent Haskell for GHC.
+It stays synced with
 [`docs/dependent-haskell/IMPLEMENTATION-NOTES.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/IMPLEMENTATION-NOTES.md)
 and
 [`docs/dependent-haskell/PROPOSAL-378.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md#5-inconsistencies-in-proposal-378-and-their-resolution)
 in [`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`f5bca44629`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`6f2f019a75`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -54,6 +55,9 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
 | [T1](#t1) | Function without a termination proof stays opaque in types | <span class="ambig-status ambig-status--implemented">Implemented</span> | Opaque stuck fail |
 | [T2](#t2) | The `{-# TERMINATING f #-}` pragma | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live pragma proof |
+| [R1](#r1) | `Type.Reflection.Fun` pattern and arrow matchability | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
+| [R2](#r2) | Module of a primitive `TyCon` (`GHC.Internal.Prim`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
+| [M1](#m1) | Coercion between matchable (`M`) and unmatchable (`U`) functions | <span class="ambig-status ambig-status--implemented">Implemented (#242)</span> | Live `@U` VDQ coerce |
 | [L1](#l1) | Promotion of a constructor with an equality after a retained field | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
 | [L2](#l2) | Function calling a non-certified helper in one equation | <span class="ambig-status ambig-status--partly">Under investigation</span> | Stuck + workaround |
 | [L3](#l3) | Uncertified call as a retained argument (`GHC-83605`) | <span class="ambig-status ambig-status--open">Open</span> | Rejected demo |
@@ -666,6 +670,119 @@ countDown (Succ n) = countDown (minus n Zero)
 
 stepReduces :: foreach (n :: Nat) -> countDown (Succ n) :~: countDown (minus n Zero)
 stepReduces _ = Refl
+```
+
+---
+
+## R. Runtime reflection
+
+The entries below record where `Typeable` and `Type.Reflection` differ from
+stock GHC because of arrow matchability and primitive `TyCon` module identity.
+
+### R1. The `Fun` pattern and matchability {#r1}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (866f2a6b23)</span></p>
+
+- **Difference:** `Fun` in `Type.Reflection` matches an unrestricted arrow of
+  **any** matchability. Matching provides `fun ~~ FUN @ma 'Many arg res` and
+  `Typeable ma` for an existential `ma`, rather than `fun ~~ (arg -> res)`.
+- **Reason:** Constructor kind arrows have matchability `M`, while ordinary
+  function arrows have matchability `U`. Code that inspects kinds with `Fun`
+  continues to work; code that uses the matched equality as an ordinary function
+  must compare `ma` with `U` first (for example via `Fun'`), failing at compile
+  time rather than runtime if it omits the check. Constructing `Fun arg res`
+  requires a known result type so the builder obtains `ma` from `Typeable`.
+- **Status:** Implemented
+  ([`866f2a6b23`](https://github.com/TharkunAB/ghc/commit/866f2a6b23)). See
+  `Note [Matchability in reflection]` in `GHC.Internal.Data.Typeable.Internal`.
+
+### R2. The module of a primitive type constructor {#r2}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (4f531ee824)</span></p>
+
+- **Difference:** The `TyCon` of a primitive type such as `Int64#` or `TYPE`
+  reports module `GHC.Internal.Prim`, whereas stock GHC reports
+  `GHC.Internal.Types`.
+- **Reason:** `GHC.Internal.Prim` defines these types and their fingerprints
+  use it; storing a different module would change the fingerprint when a
+  `TyCon` is read back from binary form.
+- **Status:** Implemented
+  ([`4f531ee824`](https://github.com/TharkunAB/ghc/commit/4f531ee824)). See
+  `Note [Primitive Typeable module identity]` in `GHC.Tc.Instance.Typeable`.
+
+Click **Check in GHCi (Wasm)** to test both `Fun` and `tyConModule` live (try
+evaluating `arrowCheck` or `primMod` at the `ghci>` prompt):
+
+```haskell
+{-# LANGUAGE DependentTypes, MagicHash, TypeApplications #-}
+module R1R2Reflection where
+
+import GHC.Exts (Int64#)
+import Type.Reflection
+
+-- R1: `Fun` matches an unrestricted arrow of any matchability (M or U).
+isArrow :: TypeRep a -> Bool
+isArrow (Fun _ _) = True
+isArrow _         = False
+
+arrowCheck :: (Bool, Bool)
+arrowCheck = (isArrow (typeRep @(Int -> Bool)), isArrow (typeRep @Int))
+
+-- R2: Primitive type constructors report module "GHC.Internal.Prim".
+primMod :: String
+primMod = tyConModule (typeRepTyCon (typeRep @Int64#))
+```
+
+---
+
+## M. Matchability and coercion
+
+### M1. Coercion between matchable and unmatchable function types {#m1}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Proposal #242, 69f23f130f)</span></p>
+
+- **Difference:** `Data.Coerce.coerce` rejects coercing an unmatchable function
+  type (`U`) to a matchable one (`M`), even when the binder visibility differs
+  only between invisible `forall t.` and visible `forall k ->` (`GHC-18872` in
+  upstream test `CoerceToVDQ`).
+- **Reason:** Under GHC Proposal #242, matchability equality in `ForAllCo` and
+  `FunCo` is nominal even at `Representational` role (just like multiplicity).
+  A data family kind fixes matchable `@M` arrows, while ordinary `forall t. t -> t`
+  uses unmatchable `@U`, so solving `Coercible` requires `U ~N M`, which is
+  false. Coercing to a visible `forall k ->` succeeds whenever both sides share
+  `@U`.
+- **Status:** Implemented
+  ([`69f23f130f`](https://github.com/TharkunAB/ghc/commit/69f23f130f)).
+
+Coercing `forall t. t -> t` to a visible `forall (k :: Type) -> @U (k %U -> k)`
+compiles live when both sides share `@U`:
+
+```haskell
+{-# LANGUAGE DependentTypes, ImpredicativeTypes, TypeFamilies, UndecidableInstances #-}
+module M1CoerceVDQUnmatchable where
+
+import Data.Coerce (coerce)
+import Data.Kind (Type)
+import GHC.Matchability (U)
+
+-- M1: coercing invisible `forall t.` to visible `forall k ->` succeeds when
+-- both sides share unmatchable matchability `@U`.
+type S0 = forall (k :: Type) -> @U (k %U -> k)
+
+type family S0Inhabitant (k :: Type) (x :: k) :: k
+
+type ArgKind :: Type -> Type
+type family ArgKind a where
+  ArgKind (_ (arg :: k)) = k
+
+type S0Consumer :: S0 -> Type
+newtype S0Consumer f = Con (f Type Bool)
+
+type family S where
+  S = ArgKind (S0Consumer S0Inhabitant)
+
+coerceVisible :: S
+coerceVisible = coerce @(forall t. t -> t) id
 ```
 
 ---

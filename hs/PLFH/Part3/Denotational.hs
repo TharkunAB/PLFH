@@ -58,7 +58,7 @@ module PLFH.Part3.Denotational
 import Data.Kind (Type)
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Void (absurd)
-import GHC.Exts (M)
+import GHC.Matchability (M)
 import Data.Nat.Dependent (Nat (..))
 import PLFH.Part1.Negation (Not)
 import PLFH.Part2.Untyped (Fin (..), UTerm (..))

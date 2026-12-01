@@ -34,7 +34,7 @@ import Data.Kind (Type)
 import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Type.Equality.Dependent (Matchability, rewrite)
-import GHC.Exts (U)
+import GHC.Matchability (U)
 import PLFH.Part1.Induction (cong, plusComm, plusIdentityR, plusSuc)
 import PLFH.Part1.Relations (Even (..), LE (..), leTrans)
 

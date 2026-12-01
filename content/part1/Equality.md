@@ -21,7 +21,7 @@ and **type-level lambdas**.
 ## Imports
 
 We import `Type` from `Data.Kind`, `Matchability` and `rewrite` from
-`Data.Type.Equality.Dependent`, `U` from `GHC.Exts`, `(:~:)` from
+`Data.Type.Equality.Dependent`, `U` from `GHC.Matchability`, `(:~:)` from
 `Data.Type.Equality`, `Nat` and `plus` from `Data.Nat.Dependent`, `cong`,
 `plusComm`, `plusIdentityR`, and `plusSuc` from [Induction](/induction/), and
 `Even` / `LE` / `leTrans` from [Relations](/relations/).
@@ -59,7 +59,7 @@ import Data.Kind (Type)
 import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality ((:~:) (Refl))
 import Data.Type.Equality.Dependent (Matchability, rewrite)
-import GHC.Exts (U)
+import GHC.Matchability (U)
 import PLFH.Part1.Induction (cong, plusComm, plusIdentityR, plusSuc)
 import PLFH.Part1.Relations (Even (..), LE (..), leTrans)
 ```

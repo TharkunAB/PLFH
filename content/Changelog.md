@@ -9,9 +9,47 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`79e8d2325e`](https://github.com/TharkunAB/ghc/commit/79e8d2325e). Report
+[`6f2f019a75`](https://github.com/TharkunAB/ghc/commit/6f2f019a75). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `6f2f019a75` (flips 7.4 and 8a): Whole-testsuite regression sweep, `GHC.Matchability` cleanup, `Type.Reflection`, and 10 targeted compiler fixes
+
+- **Compiler (`79e8d2325e..6f2f019a75`, 62 commits):**
+  - Cleared the whole GHC testsuite (real Stage 2 `-O1`, 12,767 tests):
+    11,190/11,190 expected passes with 0 unexpected failures, 1,284/1,284 in the
+    dependent suite (`normal` and `-dcore-lint -dstg-lint`), and 176/176 in
+    `ghci`.
+  - Defined matchability synonyms `M` and `U` only in `GHC.Matchability`
+    (removing them from `GHC.Exts` and `GHC.Internal.Types` to avoid name
+    clashes)
+    ([`a7d2899a6e`](https://github.com/TharkunAB/ghc/commit/a7d2899a6e)).
+  - Updated `Type.Reflection.Fun` to match an unrestricted arrow of any
+    matchability ([R1](/ambiguities/#r1)), documented primitive `TyCon` module
+    identity in `GHC.Internal.Prim` ([R2](/ambiguities/#r2)), emitted `Typeable`
+    representations for promoted retained GADT constructors
+    ([`43ae6aa3da`](https://github.com/TharkunAB/ghc/commit/43ae6aa3da)), and
+    documented nominal matchability under `Coercible` ([M1](/ambiguities/#m1))
+    ([`866f2a6b23`](https://github.com/TharkunAB/ghc/commit/866f2a6b23),
+    [`4f531ee824`](https://github.com/TharkunAB/ghc/commit/4f531ee824),
+    [`69f23f130f`](https://github.com/TharkunAB/ghc/commit/69f23f130f)).
+  - Landed 10 targeted fixes in flip 8a: preserved retained-argument
+    applications in the Simplifier (`42ab051e3c`) and quantifier/runtime-index
+    scope in FloatOut (`0b519bcfd9`), instantiated constructor kinds in totality
+    positivity checks and sanitized unexported `.hi` culprits (`3c28c3d0e6`),
+    decoded retained constructor operands in closed evaluation (`5694aaa51b`),
+    resolved same-module certified helpers in `SourceClosure` (`3587937971`),
+    inlined non-recursive fail join points in `SourceTable` (`ffd3996308`), and
+    included local source-table wrapper chains in early renamer batches
+    (`6f2f019a75`).
+  - Fixed Template Haskell quotation/reification for modifiers and constructor
+    foralls, restored stock hole-fit and dump output without `-XDependentTypes`,
+    and generalized kind arrow matchability defaulting across ordinary modules.
+- **Book and site:**
+  - Updated [Equality](/equality/) and [Denotational](/denotational/) to import
+    `U` and `M` from `GHC.Matchability` instead of `GHC.Exts`.
+  - Synced [Notes &amp; Errata](/ambiguities/) with new sections R (`R1`–`R2`)
+    and M (`M1`) (24 live WebAssembly demos).
 
 ## `79e8d2325e` (flip 7.3) fixes a Playground hole-fit panic
 
