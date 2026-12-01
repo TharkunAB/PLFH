@@ -9,9 +9,62 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/ghc` commit
-[`802864c67f`](https://github.com/TharkunAB/ghc/commit/802864c67f). Report
+[`f5bca44629`](https://github.com/TharkunAB/ghc/commit/f5bca44629). Report
 compiler bugs or regressions on the
 [`TharkunAB/ghc` issue tracker](https://github.com/TharkunAB/ghc/issues).
+
+## `f5bca44629`: Importer-side source tables (`B6`), `Int` and `String` closed evaluation (`L6`), boot rewrite rules (`L4`), and telescope type binders (`C1`)
+
+- **Compiler (`802864c67f..f5bca44629`):**
+  - **Importer-side source tables for non-`DependentTypes` modules ([B6](/ambiguities/#b6)):**
+    modules without `-XDependentTypes` now emit stock interfaces (no source
+    tables unless `-fwrite-source-equations` is given). `-XDependentTypes`
+    importers certify imported library functions on demand from unfoldings or
+    boot-library simplified Core (`-fwrite-if-simplified-core`), including cleanly
+    inside GHCi and `--make` interface lookups without touching the interactive
+    context
+    ([`0524320841`](https://github.com/TharkunAB/ghc/commit/0524320841),
+    [`e6f92b22c3`](https://github.com/TharkunAB/ghc/commit/e6f92b22c3),
+    [`9ed1d8f0a0`](https://github.com/TharkunAB/ghc/commit/9ed1d8f0a0),
+    [`d107faa42c`](https://github.com/TharkunAB/ghc/commit/d107faa42c),
+    [`f5bca44629`](https://github.com/TharkunAB/ghc/commit/f5bca44629)).
+  - **Trusted boot rewrite rules ([L4](/ambiguities/#l4)):** proofs over
+    `Prelude` functions such as `map` and `(++)` now compile with rewrite rules
+    on (`-O1` and `-O2`), while user rules that can alter a call remain refused
+    ([`a797886e50`](https://github.com/TharkunAB/ghc/commit/a797886e50),
+    [`1fbf7857b8`](https://github.com/TharkunAB/ghc/commit/1fbf7857b8),
+    [`e2901780fa`](https://github.com/TharkunAB/ghc/commit/e2901780fa)).
+  - **Closed evaluation over `Int`, `List Int`, `String`, and bare `foldr []` ([L6](/ambiguities/#l6)):**
+    closed calls taking or returning `Int` (including `length` and `[1, 2, 3]`
+    at kind `List Int`), promoted string literals at kind `List Char`, and bare
+    `foldr f z []` now reduce in types
+    ([`ab3d5e7723`](https://github.com/TharkunAB/ghc/commit/ab3d5e7723),
+    [`daeba445a4`](https://github.com/TharkunAB/ghc/commit/daeba445a4),
+    [`2f8bf62973`](https://github.com/TharkunAB/ghc/commit/2f8bf62973),
+    [`48afa05bc2`](https://github.com/TharkunAB/ghc/commit/48afa05bc2)).
+  - **Constructor telescope type binders ([C1](/ambiguities/#c1)):**
+    existential `forall` and required `forall b ->` binders after retained
+    `foreach` fields, `@t` type patterns at their telescope position, CorePrep
+    casts for erased kind arguments, dependent `case` refinement of
+    kind-dependent values, and Template Haskell telescope reification
+    ([`727a87cc2f`](https://github.com/TharkunAB/ghc/commit/727a87cc2f),
+    [`17ed207918`](https://github.com/TharkunAB/ghc/commit/17ed207918),
+    [`d50a68cc6a`](https://github.com/TharkunAB/ghc/commit/d50a68cc6a),
+    [`abbf9c8beb`](https://github.com/TharkunAB/ghc/commit/abbf9c8beb),
+    [`87652fe9f8`](https://github.com/TharkunAB/ghc/commit/87652fe9f8)).
+  - Added `-Wcusks` to `-Wcompat`
+    ([`2203937de2`](https://github.com/TharkunAB/ghc/commit/2203937de2)) and
+    restored the 55-card
+    [`ROADMAP.md`](https://github.com/TharkunAB/ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
+    audit.
+- **Libraries and site:**
+  - Synced `dependent-base` to
+    [`d0d9551`](https://github.com/TharkunAB/dependent-base/commit/d0d9551)
+    (re-exporting `base` list and `Bool` functions with `(..)` via B6) and
+    `dependent-obs-eq` to
+    [`eabd40e`](https://github.com/TharkunAB/dependent-obs-eq/commit/eabd40e).
+  - Synced [Implementation Notes, Ambiguities, and Errata](/ambiguities/) with
+    `B6`, updated `C1`, and `L3` through `L7` (22 live WebAssembly demos).
 
 ## `802864c67f`: Constructor telescopes (`#6`), `TERMINATING` pragma, opt-in `NoListTuplePuns`, and GADT case Givens
 

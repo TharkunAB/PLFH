@@ -19,12 +19,12 @@ PLFH_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
 GHC_REPO=${PLFH_GHC_REPO:-/home/tritlo/Code/ghc}
 
 # Prefer the consolidated verified Stage 1 build under _build/current/
-# requiring at least the promoted compiler revision (`802864c67f`).
+# requiring at least the promoted compiler revision (`f5bca44629`).
 CURRENT_PASS="$GHC_REPO/_build/current/verified.pass"
 CURRENT_GHC="$GHC_REPO/_build/current/source/_build/stage1/bin/ghc"
 CURRENT_LIB="$GHC_REPO/_build/current/source/_build/stage1/lib"
 CURRENT_SRC="$GHC_REPO/_build/current/compiler.source"
-WAVE18_REV="802864c67f8ed04b16f68c2a98ac77479f1c90f9"
+WAVE18_REV="f5bca446298b78007e92b8a76b8c31ad9fdf4d1a"
 
 DEFAULT_COMPILER=""
 DEFAULT_LIBDIR=""

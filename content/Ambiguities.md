@@ -1,6 +1,6 @@
 ---
 title: "Implementation Notes, Ambiguities, and Errata"
-description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B5), constructor telescopes (C1-C3), extensions (E1), termination (T1-T2), and known limitations (L1-L2), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
+description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B6), constructor telescopes (C1-C3), extensions (E1), termination (T1-T2), and known limitations (L1-L7), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
 prev: /changelog/
 next: /status/
 src: content/Ambiguities.md
@@ -16,7 +16,7 @@ and
 in [`TharkunAB/ghc`](https://github.com/TharkunAB/ghc/tree/dependent-haskell).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`802864c67f`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`f5bca44629`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -47,7 +47,8 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [B3](#b3) | Exported body using a withheld function (`-Wexported-body-uses-withheld`, `GHC-52961`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Warning demo |
 | [B4](#b4) | Visibility of typeclass instance method bodies | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [B5](#b5) | Computation with a body that is not exported (`WithheldBodyId`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Open + closed stuck |
-| [C1](#c1) | Equality contexts after and between retained `foreach` fields (`#6`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live GADT + Given |
+| [B6](#b6) | Bodies of functions from modules without `DependentTypes` | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live Prelude Core |
+| [C1](#c1) | Equality contexts and type binders after retained `foreach` fields (`#6`) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live GADT + `forall ->` |
 | [C2](#c2) | Result index computed directly from a retained field | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live computed index |
 | [C3](#c3) | Promotion of a constructor with a field equality | <span class="ambig-status ambig-status--open">Limitation (L1)</span> | See [L1](#l1) |
 | [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
@@ -55,6 +56,11 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [T2](#t2) | The `{-# TERMINATING f #-}` pragma | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live pragma proof |
 | [L1](#l1) | Promotion of a constructor with an equality after a retained field | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
 | [L2](#l2) | Function calling a non-certified helper in one equation | <span class="ambig-status ambig-status--partly">Under investigation</span> | Stuck + workaround |
+| [L3](#l3) | Uncertified call as a retained argument (`GHC-83605`) | <span class="ambig-status ambig-status--open">Open</span> | Rejected demo |
+| [L4](#l4) | Prelude functions with rewrite rules (`-O1`/`-O2`) | <span class="ambig-status ambig-status--implemented">Resolved (boot rules)</span> | Live `map` + `(++)` |
+| [L5](#l5) | Class method with dictionary from a constraint | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
+| [L6](#l6) | Computation over `Int`, `List Int`, and `String` in types | <span class="ambig-status ambig-status--implemented">Resolved (closed calls)</span> | Live `Int` + `String` |
+| [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | <span class="ambig-status ambig-status--open">Open</span> | Spec note |
 
 ---
 
@@ -161,8 +167,9 @@ resolves each boundary question.
 - **Resolution:** In a `-XDependentTypes` module with an export list, the item
   `f` exports only the name and type of `f`. The item `f (..)` also exports the
   body. A module without an export list exports all bodies, because Haskell
-  exports all names in that case. A module without `-XDependentTypes` exports
-  all bodies (the Opt-In Principle).
+  exports all names in that case. A module without `-XDependentTypes` writes a
+  stock interface with no source tables, and `-XDependentTypes` importers build
+  tables from its Core on demand (see [B6](#b6)).
 - **Reason:** The thesis rule, Idris 2, and Lean 4 agree. The rule for modules
   without an export list follows Haskell convention, matching a Lean 4
   `@[expose] public section`.
@@ -372,13 +379,66 @@ openStuck :: foreach (t :: UTerm Zero) -> weakenClosed @Zero t :~: t
 openStuck _ = Refl
 ```
 
+### B6. Bodies of functions from modules without `DependentTypes` {#b6}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (importer-side tables)</span></p>
+
+- **Sources:** The Opt-In Principle of Proposal #378 (*"Users who do not opt
+  into dependent types will not be affected by them"*), and Eisenberg's thesis
+  (§4.4.6): writing `pred(..)` in an export list *"also includes `pred`'s
+  implementation"*.
+- **Resolution:** A module without `-XDependentTypes` writes **no source
+  tables** into its interface unless `-fwrite-source-equations` is passed.
+  Instead, a `-XDependentTypes` module that uses an imported function `f` in a
+  type builds the source table of `f` on demand from the unfolding of `f` in the
+  defining module's interface. For another package/unit, Core can also come from
+  simplified Core (`-fwrite-if-simplified-core`); GHC builds the boot libraries
+  with this flag so recursive functions like `map` have Core available. Because
+  importers build tables from the defining module's Core, a re-export `f (..)`
+  needs no table of its own.
+- **Reason:** Non-`-XDependentTypes` modules emit stock interfaces, so body
+  edits at `-O0` do not recompile importers. Unfoldings participate in the
+  interface ABI hash, so body edits at `-O1` recompile importers that use the
+  table.
+- **Bridge:** Importer-side instance method tables are planned; as a temporary
+  bridge, Hadrian still passes `-fwrite-source-equations` to three
+  `ghc-internal` modules (`GHC.Internal.Base`, `GHC.Internal.Data.Either`, and
+  `GHC.Internal.Data.Foldable`) so `fmap` and `foldr` keep their method tables.
+- **Status:** Implemented for function case tables
+  ([`0524320841`](https://github.com/TharkunAB/ghc/commit/0524320841),
+  [`e6f92b22c3`](https://github.com/TharkunAB/ghc/commit/e6f92b22c3),
+  [`9ed1d8f0a0`](https://github.com/TharkunAB/ghc/commit/9ed1d8f0a0),
+  [`d107faa42c`](https://github.com/TharkunAB/ghc/commit/d107faa42c)). See
+  `Note [Source tables of imported functions]` in `GHC.Tc.Gen.ImportedTable`.
+
+Here, `Prelude` is compiled without `-XDependentTypes`; GHC certifies `map` and
+`foldr` on the importer side from the boot library's Core:
+
+```haskell
+{-# LANGUAGE DependentTypes, NoListTuplePuns #-}
+module B6PreludeFromCore where
+
+import Data.List (List)
+import Data.Type.Equality ((:~:) (Refl))
+
+-- Prelude is compiled without -XDependentTypes; GHC builds source tables on
+-- demand from the boot library's simplified Core (-fwrite-if-simplified-core).
+mapCons :: forall (f :: Bool -> Bool) (x :: Bool) (xs :: List Bool).
+           map f (x : xs) :~: (f x : map f xs)
+mapCons = Refl
+
+foldrNil :: forall (f :: Bool -> Bool -> Bool) (z :: Bool).
+            foldr f z [] :~: z
+foldrNil = Refl
+```
+
 ---
 
 ## C. Constructor telescopes
 
-### C1. An equality after a retained field {#c1}
+### C1. Equalities and type binders after retained fields {#c1}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (issue #6)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (issue #6 + telescope binders)</span></p>
 
 - **Sources:** Eisenberg's thesis (§3.1) uses constructors with *"an equality
   constraint after a runtime argument"*, such as
@@ -388,17 +448,30 @@ openStuck _ = Refl
   core language, a coercion abstraction can occur under a relevant abstraction.
   Proposal #402 permits *"a free order of quantifiers"*.
 - **Resolution:** A constructor with a `foreach` field accepts `(~)` equality
-  contexts after its fields, and also between fields. The constraints can
-  mention earlier fields. The worker takes each coercion at its position in the
-  telescope, and pattern matching brings it into scope as a Given after the
-  earlier field patterns.
-- **Reason:** The equality mentions a field, so its evidence must come after
-  that field. The coercions carry no runtime representation.
+  contexts and `forall` type binders (both invisible existential `forall b.` and
+  required `forall b ->`) after and between its fields. Later binders and
+  constraints can mention earlier fields. Type patterns bind an invisible binder
+  at its position (`MkIx n @t q`), including with a kind signature that mentions
+  an earlier field (`MkIx n @(t :: Tag n) q`). The worker takes each binder and
+  coercion at its position in the telescope, and pattern matching brings it into
+  scope after the earlier field patterns.
+- **Reason:** Equalities and dependent kind binders mention earlier fields, so
+  they must appear after those fields in the telescope. Coercions carry no
+  runtime representation.
 - **Status:** Implemented
   ([`0e7fef8a4c`](https://github.com/TharkunAB/ghc/commit/0e7fef8a4c),
-  [`eec2a84644`](https://github.com/TharkunAB/ghc/commit/eec2a84644)). A class
-  constraint after a field, a `forall` after a field, and such a context paired
-  with a prefix context or existential are not supported yet.
+  [`eec2a84644`](https://github.com/TharkunAB/ghc/commit/eec2a84644),
+  [`727a87cc2f`](https://github.com/TharkunAB/ghc/commit/727a87cc2f),
+  [`17ed207918`](https://github.com/TharkunAB/ghc/commit/17ed207918),
+  [`d50a68cc6a`](https://github.com/TharkunAB/ghc/commit/d50a68cc6a),
+  [`87652fe9f8`](https://github.com/TharkunAB/ghc/commit/87652fe9f8)). Class
+  constraints after a field, a type variable bound after a field appearing in the
+  result type, and telescope binders combined with a prefix context or prefix
+  existential are not supported yet. CorePrep cannot yet pass a constructed
+  index (such as `Succ Zero`) to a field whose later type binder mentions it in
+  its kind (a variable index works). Template Haskell reifies telescope
+  constructors as quotes (strict/unpacked fields after a telescope binder are
+  not reified yet).
 
 ### C2. A result index computed from a retained field {#c2}
 
@@ -422,8 +495,9 @@ openStuck _ = Refl
 - **Resolution:** GHC rejects promoting a constructor that has an equality
   context after its fields. See [L1](#l1) for sources, reason, and workaround.
 
-Both **C1** (equality context after a `foreach` field) and **C2** (computed
-result index) compile and run live in WebAssembly GHCi:
+Both **C1** (equality contexts and required `forall b ->` binders after a
+`foreach` field) and **C2** (computed result index) compile and run live in
+WebAssembly GHCi:
 
 ```haskell
 {-# LANGUAGE DependentTypes #-}
@@ -441,6 +515,13 @@ ltZeroTwo = LTNat (Succ Zero)
 -- Pattern matching on LTNat brings `n ~ plus m (Succ z)` into scope as a Given:
 withDiff :: Cmp m n -> (foreach (z :: Nat) -> (n ~ plus m (Succ z)) => r) -> r
 withDiff (LTNat z) k = k z
+
+-- C1 (telescope binder): required forall after a retained field.
+data Witness where
+  MkW :: foreach (n :: Nat) -> forall b -> b -> Witness
+
+sampleW :: Witness
+sampleW = MkW Zero Int 42
 
 -- C2: result index computed directly from the retained field.
 data CmpA (m :: Nat) (n :: Nat) where
@@ -717,3 +798,219 @@ myTy (Succ k) = stub k
 zeroChecks :: myTy Zero :~: Int
 zeroChecks = Refl
 ```
+
+### L3. A call without checked equations as a retained argument {#l3}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span></p>
+
+- **Sources:** GHC Proposal #378 (*"Dependent application and the Static
+  Subset"*) allows `f (reverse xs)` as a retained argument because *"reverse
+  equals only itself and xs equals only itself"*.
+- **Limit:** A retained argument cannot be a call of a function that has no
+  checked source equations. For example, `fromInt :: Int -> Nat` recurses on
+  `Int`; GHC rejects `vreplicate (fromInt k) 'x'` with `GHC-83605` (*"No
+  checked source equations are available for 'fromInt' in this retained
+  argument"*). The `TERMINATING` pragma does not help here.
+- **Reason:** Without a type-checker plugin, GHC uses a call in a retained
+  argument only through its checked equations. A type signature still accepts
+  the same call as a type equal only to itself (see [T1](#t1)).
+- **Workaround:** Bind the call to a local variable
+  (`let n = fromInt k in vreplicate n 'x'`) when the result type does not name
+  the call. When the signature names `Vec Char (fromInt k)`, the local variable
+  `n` does not match `fromInt k` (`GHC-83865`).
+- **Status:** Open.
+
+Click **Verify Failure (Wasm)** to see GHC reject `vreplicate (fromInt k) 'x'`
+with `GHC-83605`:
+
+```{.haskell .fail data-expect="GHC-83605"}
+{-# LANGUAGE DependentTypes #-}
+module L3RetainedUncertifiedFail where
+
+import Data.Nat.Dependent (Nat (..))
+import Data.Vec.Dependent (Vec (..))
+
+fromInt :: Int -> Nat
+fromInt n
+  | n <= 0    = Zero
+  | otherwise = Succ (fromInt (n - 1))
+
+vreplicate :: foreach (n :: Nat) -> a -> Vec a n
+vreplicate Zero     _ = VNil
+vreplicate (Succ k) x = VCons x (vreplicate k x)
+
+-- L3: `fromInt` has no checked source equations, so passing `(fromInt k)`
+-- directly as a retained argument is rejected with GHC-83605.
+badCall :: Int -> Vec Char (fromInt 2)
+badCall k = vreplicate (fromInt k) 'x'
+```
+
+### L4. Prelude functions with rewrite rules {#l4}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for boot rules (a797886e50, e2901780fa)</span></p>
+
+- **Former limit:** With rewrite rules enabled (`-O1` and `-O2`), GHC previously
+  refused proofs that used the equations of `Prelude` functions such as `map` or
+  `(++)` (`GHC-83605`).
+- **Resolution:** GHC now trusts the rewrite rules of the GHC boot libraries
+  (such as `base`) in source proofs and closed calls, so proofs over `map` and
+  `(++)` compile cleanly at `-O0`, `-O1`, and `-O2`. A trusted boot rule can
+  make a call diverge or throw where its equations give a value, but never
+  returns a different value, preserving soundness up to divergence.
+- **Still refused:** A user `RULES` pragma outside the boot libraries that can
+  alter a call (either directly on the function or transitively through an
+  unfolding or the right-hand side of an active rule, such as a user rule on
+  `build` when `map` rewrites to `build`). Checked user `map` rules in
+  identity, cons, and composition shapes are accepted.
+- **Status:** Implemented for boot library rules
+  ([`a797886e50`](https://github.com/TharkunAB/ghc/commit/a797886e50),
+  [`1fbf7857b8`](https://github.com/TharkunAB/ghc/commit/1fbf7857b8),
+  [`e2901780fa`](https://github.com/TharkunAB/ghc/commit/e2901780fa)). See
+  `Note [Rewrite rules and final-Core tables]` in `GHC.Tc.Gen.SourceTable`.
+
+Both `Prelude` equations compile live here (and natively at `-O1` and `-O2`
+with rewrite rules enabled):
+
+```haskell
+{-# LANGUAGE DependentTypes, NoListTuplePuns #-}
+module L4PreludeRewriteRules where
+
+import Data.List (List)
+import Data.Type.Equality ((:~:) (Refl))
+
+-- L4 (resolved for boot rules): compiles at -O0, -O1, and -O2.
+mapCons :: forall (f :: Bool -> Bool) (x :: Bool) (xs :: List Bool).
+           map f (x : xs) :~: (f x : map f xs)
+mapCons = Refl
+
+appendCons :: foreach (x :: Bool) -> foreach (xs :: List Bool) -> foreach (ys :: List Bool) ->
+              ((x : xs) ++ ys) :~: (x : (xs ++ ys))
+appendCons _ _ _ = Refl
+```
+
+### L5. A class method with a dictionary from a constraint {#l5}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span></p>
+
+- **Limit:** GHC does not reduce a class method in a type when the method gets
+  its dictionary from a class constraint (such as
+  `g :: Size a => foreach (x :: a) -> Vec Char (size x) -> Int`). Calling
+  `g True v` is rejected with `GHC-83605`; binding `let t = True` fails with
+  `GHC-83865` because `size @Bool $dSize t` stays stuck.
+- **Workaround:** Specialize to a known instance (`foreach (x :: Bool) -> ...`),
+  where the method reduces cleanly.
+- **Status:** Open.
+
+Click **Verify Failure (Wasm)** to observe `GHC-83605` on the constrained method
+call:
+
+```{.haskell .fail data-expect="GHC-83605"}
+{-# LANGUAGE DependentTypes #-}
+module L5ClassMethodFail where
+
+import Data.Nat.Dependent (Nat (..))
+import Data.Vec.Dependent (Vec (..))
+
+class Size a where
+  size :: a -> Nat
+
+instance Size Bool where
+  size False = Zero
+  size True  = Succ Zero
+
+g :: Size a => foreach (x :: a) -> Vec Char (size x) -> Int
+g _ _ = 0
+
+-- L5: method dictionary comes from a constraint -> rejected with GHC-83605.
+badMethod :: Vec Char (Succ Zero) -> Int
+badMethod v = g True v
+```
+
+Specializing the signature to the known `Bool` instance compiles cleanly:
+
+```haskell
+{-# LANGUAGE DependentTypes #-}
+module L5KnownInstanceWorkaround where
+
+import Data.Nat.Dependent (Nat (..))
+import Data.Vec.Dependent (Vec (..))
+
+class Size a where
+  size :: a -> Nat
+
+instance Size Bool where
+  size False = Zero
+  size True  = Succ Zero
+
+-- Workaround for L5: specialize to a known instance (Bool).
+h :: foreach (x :: Bool) -> Vec Char (size x) -> Int
+h _ _ = 0
+
+goodMethod :: Vec Char (Succ Zero) -> Int
+goodMethod v = h True v
+```
+
+### L6. Computation over `Int`, `List Int`, and `String` in types {#l6}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for closed calls (ab3d5e7723, daeba445a4, 48afa05bc2)</span></p>
+
+- **Former limit:** Functions over `Int` stayed stuck in types, and closed calls
+  returning `Int` (such as `length [True, False, True]`) failed with
+  `GHC-70565`.
+- **Resolution:** The closed evaluator now supports `Int` arguments and results,
+  promoted lists of numerals at kind `List Int` (such as `[1, 2, 3]`), and
+  promoted string literals at kind `List Char` (such as `"abc"`). An `Int`
+  numeral operand gets kind `Int` when expected, while explicit kind signatures
+  like `compare (2 :: Natural) (3 :: Natural)` remain supported.
+- **Still open:** A nullary `Int` constant used directly in a type gives
+  `GHC-45510` (and `double two` stays stuck). `Word` and `Integer` are not yet
+  supported in closed calls.
+- **Status:** Implemented for closed calls
+  ([`ab3d5e7723`](https://github.com/TharkunAB/ghc/commit/ab3d5e7723),
+  [`daeba445a4`](https://github.com/TharkunAB/ghc/commit/daeba445a4),
+  [`48afa05bc2`](https://github.com/TharkunAB/ghc/commit/48afa05bc2)). See
+  `Note [Int values in closed calls]` in `GHC.Tc.Gen.ClosedEval`.
+
+All four closed calls (`Int`, `length`, `List Int`, and `List Char` string
+literal) reduce live in WebAssembly GHCi:
+
+```haskell
+{-# LANGUAGE DependentTypes, NoListTuplePuns #-}
+module L6IntClosedEval where
+
+import Data.List (List)
+import Data.Type.Equality ((:~:) (Refl))
+
+addOne :: Int -> Int
+addOne x = x + 1
+
+doubleAll :: List Int -> List Int
+doubleAll []       = []
+doubleAll (x : xs) = (x + x) : doubleAll xs
+
+-- L6 (resolved): closed calls over Int, List Int, and String literals reduce.
+closedInt :: addOne 2 :~: 3
+closedInt = Refl
+
+closedLen :: length [True, False, True] :~: 3
+closedLen = Refl
+
+closedListInt :: doubleAll [1, 2, 3] :~: [2, 4, 6]
+closedListInt = Refl
+
+closedStr :: length ("abc" :: List Char) :~: 3
+closedStr = Refl
+```
+
+### L7. Homogeneous equality {#l7}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open (upstream GHC #17368)</span></p>
+
+- **Sources:** The ICFP 2017 specification paper uses homogeneous equality;
+  upstream GHC tracks this in
+  [GHC issue #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368).
+- **Limit:** Primitive equality `~#` in Core remains heterogeneous
+  (`forall k1 k2. k1 -> k2 -> CONSTRAINT ZeroBitRep`). GADT matches and
+  constructor wrappers locally pair coercions with kind coercions when the two
+  kinds differ, without making `~#` itself homogeneous.
+- **Status:** Open upstream.
