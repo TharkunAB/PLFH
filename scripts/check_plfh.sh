@@ -6,11 +6,12 @@
 # verification suite as ONE job to the shared pueue queue so it completes in a single slot.
 #
 # Environment variables:
-#   PLFH_GHC            Path to stage1/bin/ghc from TharkunAB/dependent-ghc
+#   PLFH_GHC            Path to stage1/bin/ghc or worker/ghc from TharkunAB/dependent-ghc
 #   PLFH_GHC_LIBDIR     Optional -B<libdir>
 #   PLFH_GHC_REPO       Path to TharkunAB/dependent-ghc checkout (for _build/current & ghc-build-job)
 #   PLFH_DEPENDENT_BASE Path to TharkunAB/dependent-libraries src/ (defaults to sibling checkout or reference/dependent-base)
 #   PLFH_NO_PUEUE       Set to 1 to run ghc directly instead of via ghc-build-job / pueue
+#   PLFH_NO_WORKER      Set to 1 to bypass _build/current/worker/ghc and use stage1/bin/ghc directly
 set -euo pipefail
 export LC_ALL=C
 
@@ -22,6 +23,7 @@ GHC_REPO=${PLFH_GHC_REPO:-/home/tritlo/Code/ghc}
 # requiring at least the promoted compiler revision (`0f45ea860f`).
 CURRENT_PASS="$GHC_REPO/_build/current/verified.pass"
 CURRENT_GHC="$GHC_REPO/_build/current/source/_build/stage1/bin/ghc"
+CURRENT_WORKER="$GHC_REPO/_build/current/worker/ghc"
 CURRENT_LIB="$GHC_REPO/_build/current/source/_build/stage1/lib"
 CURRENT_SRC="$GHC_REPO/_build/current/compiler.source"
 WAVE18_REV="0f45ea860f312591f7c4ec25d5d0c91e007ccc84"
@@ -30,11 +32,21 @@ DEFAULT_COMPILER=""
 DEFAULT_LIBDIR=""
 if [[ -f "$CURRENT_PASS" && -x "$CURRENT_GHC" && -f "$CURRENT_SRC" ]] \
    && git -C "$GHC_REPO" merge-base --is-ancestor "$WAVE18_REV" "$(cat "$CURRENT_SRC" 2>/dev/null)" 2>/dev/null; then
-  DEFAULT_COMPILER="$CURRENT_GHC"
-  DEFAULT_LIBDIR="$CURRENT_LIB"
+  if [[ "${PLFH_NO_WORKER:-0}" != "1" && -x "$CURRENT_WORKER" ]]; then
+    DEFAULT_COMPILER="$CURRENT_WORKER"
+    DEFAULT_LIBDIR=""
+  else
+    DEFAULT_COMPILER="$CURRENT_GHC"
+    DEFAULT_LIBDIR="$CURRENT_LIB"
+  fi
 elif [[ -x "$CURRENT_GHC" ]]; then
-  DEFAULT_COMPILER="$CURRENT_GHC"
-  DEFAULT_LIBDIR="$CURRENT_LIB"
+  if [[ "${PLFH_NO_WORKER:-0}" != "1" && -x "$CURRENT_WORKER" ]]; then
+    DEFAULT_COMPILER="$CURRENT_WORKER"
+    DEFAULT_LIBDIR=""
+  else
+    DEFAULT_COMPILER="$CURRENT_GHC"
+    DEFAULT_LIBDIR="$CURRENT_LIB"
+  fi
 else
   DEFAULT_COMPILER="$GHC_REPO/_build/stage1/bin/ghc"
 fi
@@ -43,6 +55,9 @@ COMPILER=${PLFH_GHC:-$DEFAULT_COMPILER}
 GHC_LIBDIR=${PLFH_GHC_LIBDIR:-}
 if [[ -z "$GHC_LIBDIR" ]] && [[ "$COMPILER" == "$DEFAULT_COMPILER" ]]; then
   GHC_LIBDIR="$DEFAULT_LIBDIR"
+fi
+if [[ "$COMPILER" == "$CURRENT_WORKER" || -f "${COMPILER}.daemon" ]]; then
+  export GHC_WORKER_MAKE="${GHC_WORKER_MAKE:-${PLFH_JOBS:-8}}"
 fi
 
 GHC_BUILD_JOB=""
@@ -54,7 +69,7 @@ fi
 
 if [[ "${PLFH_NO_PUEUE:-0}" != "1" ]] && [[ -n "$GHC_BUILD_JOB" ]]; then
   jid=$(cd "$GHC_REPO" && CAPPED_MEM=8G "$GHC_BUILD_JOB" plfh-suite \
-    /usr/bin/env "PLFH_NO_PUEUE=1" "PLFH_JOBS=${PLFH_JOBS:-8}" "PLFH_GHC=$COMPILER" "PLFH_GHC_LIBDIR=$GHC_LIBDIR" "PLFH_GHC_REPO=$GHC_REPO" "PLFH_DEPENDENT_BASE=${PLFH_DEPENDENT_BASE:-}" \
+    /usr/bin/env "PLFH_NO_PUEUE=1" "PLFH_NO_WORKER=${PLFH_NO_WORKER:-0}" "GHC_WORKER_MAKE=${GHC_WORKER_MAKE:-}" "PLFH_JOBS=${PLFH_JOBS:-8}" "PLFH_GHC=$COMPILER" "PLFH_GHC_LIBDIR=$GHC_LIBDIR" "PLFH_GHC_REPO=$GHC_REPO" "PLFH_DEPENDENT_BASE=${PLFH_DEPENDENT_BASE:-}" \
     bash "$SCRIPT_DIR/check_plfh.sh" "$@")
   echo "Submitted PLFH verification suite as pueue job $jid"
   env -u XDG_RUNTIME_DIR pueue wait -q "$jid"
@@ -83,7 +98,7 @@ if [[ -n "$GHC_LIBDIR" ]]; then
   echo "Libdir:   $GHC_LIBDIR"
 fi
 echo "Version:  $VERSION"
-if [[ "$COMPILER" == "$CURRENT_GHC" ]]; then
+if [[ "$COMPILER" == "$CURRENT_GHC" || "$COMPILER" == "$CURRENT_WORKER" ]]; then
   CURRENT_REV=$(cat "$GHC_REPO/_build/current/compiler.source" 2>/dev/null || echo "$COMMIT")
   echo "Commit:   $CURRENT_REV (consolidated _build/current stage1; ghc --info: $COMMIT)"
 else
