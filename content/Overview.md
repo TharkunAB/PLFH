@@ -1413,108 +1413,364 @@ firstAndPacked = (headVec combined, packAndRead "plfh")
 ### 4.4 A monad is just a monoid in the category of endofunctors {#card-monad-endofunctors}
 
 <div class="showcase-credits">
-  <strong>Package:</strong>
+  <strong>Self-contained proof</strong> &middot;
+  Full library:
   <a href="https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Monad/Dependent.hs"><code>Data.Category.Monad.Dependent</code></a>
-  (<code>dependent-math</code>) &middot;
-  <a href="/dependent-libraries/#dependent-math">Dependent Libraries</a> &middot;
-  <a href="https://dh-hackage.tharkun.se/">Haddocks</a>
+  (<code>dependent-math</code>, preloaded) &middot;
+  <a href="/dependent-libraries/#dependent-math">Dependent Libraries</a>
 </div>
 
-Haskell's favorite folklore slogan is a real, machine-checked theorem in
-[`dependent-math`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math).
-`Data.Category.Monad.Dependent` defines setoid-enriched categorical monads
-(`CatMonad`), monoidal categories (`MonoidalCategory`), monoid objects
-(`MonoidObject`), and the monoidal category of endofunctors (`EndoCat hom`,
-with unit `IdF` and tensor product given by functor composition `CompF`).
-`monadToMonoidInEndofunctors` and `monoidInEndofunctorsToMonad` prove both
-directions of the correspondence with verified round-trip theorems
-(`monadRoundTrip`, `monoidRoundTrip`), without function extensionality or
-postulates. Click **Check in GHCi (Wasm)** and run `checkEndoMonoids` at the
-`ghci>` prompt:
+Haskell's favorite folklore slogan, proved from first principles right here in
+one file without black-box imports or postulates. We define `class MonoidObject`
+once, generically over **any** monoidal category `hom` (with an open,
+strictly-positive `data family EqMor`), and build the monoidal category of
+endofunctors `[C, C]` (`EndoMor base`, unit `IdE`, tensor `CompE`) over **any**
+base category `base`. One generic `instance` proves that every `CatMonad` on
+`base` is a `MonoidObject` in `EndoMor base`, while `monoidToMonadLUnit`,
+`monoidToMonadRUnit`, and `monoidToMonadAssoc` prove the converse. At the
+bottom, the exact same `MonoidObject` class holds for both the ordinary Haskell
+monoid `(Nat, 0, +)` in `(Type, (), (,))` and (automatically via the generic
+instance) the `Maybe` monad in `[Hask, Hask]`. (The preloaded `dependent-math`
+package extends this construction to `List`, `Reader`, adjunctions, Kleisli, and
+Eilenberg-Moore categories.) Click **Check in GHCi (Wasm)** and run
+`demoMonoids` at the `ghci>` prompt:
 
 ```haskell
-{-# LANGUAGE DependentTypes, ListTuplePuns, TypeApplications #-}
-module MonadEndoDemo where
+{-# LANGUAGE AllowAmbiguousTypes, DataKinds, DependentTypes, FlexibleContexts,
+             FlexibleInstances, ListTuplePuns, MultiParamTypeClasses, PolyKinds,
+             RankNTypes, ScopedTypeVariables, StandaloneKindSignatures,
+             TypeApplications, TypeFamilies, UndecidableInstances #-}
+module MonadIsMonoid where
 
-import Data.Category.Adjunction.Dependent (curryAdjunction)
-import Data.Category.Functor.Dependent
-  ( EqMor (MkEqMor)
-  , HaskCat
-  , HaskCatEq (MkHaskCatEq)
-  , HaskListF
-  , HaskMaybeF
-  )
-import Data.Category.Monad.Dependent
-  ( CatMonad (MkCatMonad)
-  , EndoCatEq (MkEndoCatEq)
-  , EndoMonoid (MkEndoMonoid)
-  , ListEtaNT
-  , ListMuNT
-  , MaybeEtaNT
-  , MaybeMuNT
-  , MonoidObject (MkMonoidObject)
-  , adjunctionToMonad
-  , endoMonoidToMonad
-  , listMonad
-  , maybeMonad
-  , monadRoundTrip
-  , monadToMonoidInEndofunctors
-  , monoidInEndofunctorsToMonad
-  , monoidRoundTrip
-  )
-import Data.Nat.Dependent (Nat (..))
-import Data.Type.Equality.Dependent ((:~:) (Refl))
+import Data.Kind (Constraint, Type)
+import Data.Nat.Dependent (Nat (..), natToInt, plus (..))
+import Data.Nat.Dependent.Properties (plusAssoc, plusZero)
+import Data.Type.Equality.Dependent ((:~:) (Refl), cong, sym, trans)
 
--- 1. Forward theorem: every categorical monad is a monoid object in EndoCat.
-maybeIsMonoid :: EndoMonoid HaskCat HaskMaybeF MaybeEtaNT MaybeMuNT
-maybeIsMonoid = monadToMonoidInEndofunctors maybeMonad
+-- --------------------------------------------------------------------------
+-- 1. Monoidal categories and MonoidObject (generic over ANY category `hom`)
+-- --------------------------------------------------------------------------
 
-listIsMonoid :: EndoMonoid HaskCat HaskListF ListEtaNT ListMuNT
-listIsMonoid = monadToMonoidInEndofunctors listMonad
+type family Unit   (hom :: obj -> obj -> Type) :: obj
+type family Tensor (hom :: obj -> obj -> Type) (a :: obj) (b :: obj) :: obj
+type IdM    :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) -> hom a a
+type family IdM hom a
+type CompM  :: forall {obj}. forall (hom :: obj -> obj -> Type) ->
+               forall {a} {b} {c}. hom b c -> hom a b -> hom a c
+type family CompM hom g f
+type TensM  :: forall {obj}. forall (hom :: obj -> obj -> Type) ->
+               forall {a} {b} {c} {d}.
+               hom a c -> hom b d -> hom (Tensor hom a b) (Tensor hom c d)
+type family TensM hom f g
+type LUnitM :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) ->
+               hom (Tensor hom (Unit hom) a) a
+type family LUnitM hom a
+type RUnitM :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) ->
+               hom (Tensor hom a (Unit hom)) a
+type family RUnitM hom a
+type AssocM :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) (b :: obj) (c :: obj) ->
+               hom (Tensor hom (Tensor hom a b) c) (Tensor hom a (Tensor hom b c))
+type family AssocM hom a b c
 
--- 2. Reverse theorem: every monoid object in EndoCat recovers a CatMonad.
-listBackToMonad :: CatMonad HaskCat HaskListF ListEtaNT ListMuNT
-listBackToMonad = endoMonoidToMonad listIsMonoid
+-- Open, injective, strictly-positive morphism equality per category `hom`:
+type EqMor :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) (b :: obj) ->
+              hom a b -> hom a b -> Type
+data family EqMor hom a b f g
 
--- 3. Any adjunction induces a monad, hence a monoid in endofunctors:
---    currying (- x Bool) -| (Bool -> -) yields the State Bool monad.
-stateBoolMonoid =
-  monadToMonoidInEndofunctors (adjunctionToMonad (curryAdjunction @Bool))
+-- A monoid object (m, unit, mult) in ANY monoidal category `hom`:
+type MonoidObject :: forall {obj}. forall (hom :: obj -> obj -> Type) (m :: obj) ->
+                     hom (Unit hom) m -> hom (Tensor hom m m) m -> Constraint
+class MonoidObject hom m unit mult where
+  -- Left unit:     mult . (unit (x) id) == lUnit
+  monoidLUnit :: EqMor hom (Tensor hom (Unit hom) m) m
+                       (CompM hom mult (TensM hom unit (IdM hom m))) (LUnitM hom m)
+  -- Right unit:    mult . (id (x) unit) == rUnit
+  monoidRUnit :: EqMor hom (Tensor hom m (Unit hom)) m
+                       (CompM hom mult (TensM hom (IdM hom m) unit)) (RUnitM hom m)
+  -- Associativity: mult . (mult (x) id) == mult . (id (x) mult) . assoc
+  monoidAssoc :: EqMor hom (Tensor hom (Tensor hom m m) m) m
+                       (CompM hom mult (TensM hom mult (IdM hom m)))
+                       (CompM hom mult (CompM hom (TensM hom (IdM hom m) mult) (AssocM hom m m m)))
 
--- 4. Witness the three monoid laws (left unit, right unit, associativity)
---    and both round-trip proofs on concrete values at runtime.
-checkEndoMonoids :: Bool
-checkEndoMonoids =
-  let two = Succ (Succ Zero)
+-- --------------------------------------------------------------------------
+-- 2. The monoidal category of endofunctors [C, C] over ANY base category C
+-- --------------------------------------------------------------------------
+
+data Endo = IdE | CompE Endo Endo | BaseE Type
+data Tag (t :: Type) = MkTag
+
+type family FObj (f :: Type) (a :: obj) :: obj
+type family ObjOf (e :: Endo) (a :: obj) :: obj where
+  ObjOf IdE         a = a
+  ObjOf (CompE f g) a = ObjOf f (ObjOf g a)
+  ObjOf (BaseE f)   a = FObj f a
+
+type FMap   :: forall {obj}. forall (base :: obj -> obj -> Type) (f :: Type) ->
+               forall {a} {b}. base a b -> base (FObj f a) (FObj f b)
+type family FMap base f m
+type MapOf  :: forall {obj}. forall (base :: obj -> obj -> Type) (e :: Endo) ->
+               forall {a} {b}. base a b -> base (ObjOf e a) (ObjOf e b)
+type family MapOf base e m where
+  MapOf base IdE         m = m
+  MapOf base (CompE f g) m = MapOf base f (MapOf base g m)
+  MapOf base (BaseE f)   m = FMap base f m
+type CompNT :: forall {obj}. forall (base :: obj -> obj -> Type) -> Type ->
+               forall (f :: Endo) (g :: Endo) (a :: obj) -> base (ObjOf f a) (ObjOf g a)
+type family CompNT base tag f g a
+
+data EndoMor (base :: obj -> obj -> Type) (f :: Endo) (g :: Endo) where
+  PrimN  :: Tag tag -> EndoMor base f g
+  IdN    :: EndoMor base f f
+  CompN  :: EndoMor base g h -> EndoMor base f g -> EndoMor base f h
+  TensN  :: EndoMor base f h -> EndoMor base g k -> EndoMor base (CompE f g) (CompE h k)
+  LUnitN :: EndoMor base (CompE IdE f) f
+  RUnitN :: EndoMor base (CompE f IdE) f
+  AssocN :: EndoMor base (CompE (CompE f g) h) (CompE f (CompE g h))
+
+-- Component at `a`; horizontal composition (beta (x) alpha)_a = beta_{K a} . F(alpha_a):
+type EvalEndo :: forall {obj} {base :: obj -> obj -> Type} {f} {g}.
+                 EndoMor base f g -> forall (a :: obj) -> base (ObjOf f a) (ObjOf g a)
+type family EvalEndo phi a where
+  EvalEndo (PrimN (MkTag :: Tag tag) :: EndoMor base f g) a = CompNT base tag f g a
+  EvalEndo (IdN :: EndoMor base f f) a        = IdM base (ObjOf f a)
+  EvalEndo (CompN g f :: EndoMor base p r) a  = CompM base (EvalEndo g a) (EvalEndo f a)
+  EvalEndo (TensN (beta :: EndoMor base f h) (alpha :: EndoMor base g k)) a =
+    CompM base (EvalEndo beta (ObjOf k a)) (MapOf base f (EvalEndo alpha a))
+  EvalEndo (LUnitN :: EndoMor base (CompE IdE f) f) a = IdM base (ObjOf f a)
+  EvalEndo (RUnitN :: EndoMor base (CompE f IdE) f) a = IdM base (ObjOf f a)
+  EvalEndo (AssocN :: EndoMor base (CompE (CompE f g) h) (CompE f (CompE g h))) a =
+    IdM base (ObjOf f (ObjOf g (ObjOf h a)))
+
+newtype instance EqMor (EndoMor (base :: obj -> obj -> Type)) f g alpha beta =
+  MkEndoEq (forall (a :: obj). EqMor base (ObjOf f a) (ObjOf g a) (EvalEndo alpha a) (EvalEndo beta a))
+
+type instance Unit   (EndoMor base)       = IdE
+type instance Tensor (EndoMor base) f g   = CompE f g
+type instance IdM    (EndoMor base) f     = IdN
+type instance CompM  (EndoMor base) g f   = CompN g f
+type instance TensM  (EndoMor base) f g   = TensN f g
+type instance LUnitM (EndoMor base) f     = LUnitN
+type instance RUnitM (EndoMor base) f     = RUnitN
+type instance AssocM (EndoMor base) f g h = AssocN
+
+-- --------------------------------------------------------------------------
+-- 3. Theorem: in ANY category C, a Monad IS a MonoidObject in [C, C]
+-- --------------------------------------------------------------------------
+
+type CatLaws :: forall {obj}. (obj -> obj -> Type) -> Constraint
+class CatLaws base where
+  symE   :: forall {a} {b} {f :: base a b} {g :: base a b}. EqMor base a b f g -> EqMor base a b g f
+  transE :: forall {a} {b} {f :: base a b} {g :: base a b} {h :: base a b}.
+            EqMor base a b f g -> EqMor base a b g h -> EqMor base a b f h
+  congL  :: forall {a} {b} {c} (g :: base b c) {f1 :: base a b} {f2 :: base a b}.
+            EqMor base a b f1 f2 -> EqMor base a c (CompM base g f1) (CompM base g f2)
+  idL    :: forall {a} {b} (f :: base a b). EqMor base a b (CompM base (IdM base b) f) f
+  idR    :: forall {a} {b} (f :: base a b). EqMor base a b (CompM base f (IdM base a)) f
+
+type FunctorLaws :: forall {obj}. (obj -> obj -> Type) -> Type -> Constraint
+class FunctorLaws (base :: obj -> obj -> Type) f where
+  fId   :: forall (a :: obj). EqMor base (FObj f a) (FObj f a) (FMap base f (IdM base a)) (IdM base (FObj f a))
+  fCong :: forall {a} {b} {m1 :: base a b} {m2 :: base a b}.
+           EqMor base a b m1 m2 -> EqMor base (FObj f a) (FObj f b) (FMap base f m1) (FMap base f m2)
+
+type CatMonad :: forall {obj}. forall (base :: obj -> obj -> Type) (f :: Type) ->
+                 EndoMor base IdE (BaseE f) ->
+                 EndoMor base (CompE (BaseE f) (BaseE f)) (BaseE f) -> Constraint
+class CatMonad (base :: obj -> obj -> Type) f eta mu where
+  -- Left unit:     mu_a . eta_{F a} == id_{F a}
+  monadLUnit :: forall (a :: obj). EqMor base (FObj f a) (FObj f a)
+                  (CompM base (EvalEndo mu a) (EvalEndo eta (FObj f a))) (IdM base (FObj f a))
+  -- Right unit:    mu_a . F(eta_a) == id_{F a}
+  monadRUnit :: forall (a :: obj). EqMor base (FObj f a) (FObj f a)
+                  (CompM base (EvalEndo mu a) (FMap base f (EvalEndo eta a))) (IdM base (FObj f a))
+  -- Associativity: mu_a . mu_{F a} == mu_a . F(mu_a)
+  monadAssoc :: forall (a :: obj). EqMor base (FObj f (FObj f (FObj f a))) (FObj f a)
+                  (CompM base (EvalEndo mu a) (EvalEndo mu (FObj f a)))
+                  (CompM base (EvalEndo mu a) (FMap base f (EvalEndo mu a)))
+
+-- Direction 1: every CatMonad on ANY category `base` IS a MonoidObject in [base, base]!
+instance (CatLaws base, FunctorLaws base f, CatMonad base f eta mu) =>
+         MonoidObject (EndoMor base) (BaseE f) eta mu where
+  monoidLUnit = MkEndoEq (\ @a ->
+    transE (congL @base @(EvalEndo mu a) (idR @base @(EvalEndo eta (FObj f a))))
+           (monadLUnit @base @f @eta @mu @a))
+  monoidRUnit = MkEndoEq (\ @a ->
+    transE (congL @base @(EvalEndo mu a) (idL @base @(FMap base f (EvalEndo eta a))))
+           (monadRUnit @base @f @eta @mu @a))
+  monoidAssoc = MkEndoEq (\ @a ->
+    let ffId = transE (fCong @base @f (fId @base @f @(FObj f a))) (fId @base @f @(FObj f (FObj f a)))
+        lhs  = congL @base @(EvalEndo mu a)
+                 (transE (congL @base @(EvalEndo mu (FObj f a)) ffId) (idR @base @(EvalEndo mu (FObj f a))))
+        rhs  = congL @base @(EvalEndo mu a)
+                 (transE (idR @base @(CompM base (IdM base (FObj f (FObj f a))) (FMap base f (EvalEndo mu a))))
+                         (idL @base @(FMap base f (EvalEndo mu a))))
+    in transE lhs (transE (monadAssoc @base @f @eta @mu @a) (symE rhs)))
+
+-- Direction 2: every MonoidObject in [base, base] recovers all three CatMonad laws!
+monoidToMonadLUnit ::
+  forall {obj} (base :: obj -> obj -> Type) f eta mu (a :: obj).
+  (CatLaws base, MonoidObject (EndoMor base) (BaseE f) eta mu) =>
+  EqMor base (FObj f a) (FObj f a)
+        (CompM base (EvalEndo mu a) (EvalEndo eta (FObj f a))) (IdM base (FObj f a))
+monoidToMonadLUnit = case monoidLUnit @(EndoMor base) @(BaseE f) @eta @mu of
+  MkEndoEq lLaw ->
+    transE (symE (congL @base @(EvalEndo mu a) (idR @base @(EvalEndo eta (FObj f a))))) (lLaw @a)
+
+monoidToMonadRUnit ::
+  forall {obj} (base :: obj -> obj -> Type) f eta mu (a :: obj).
+  (CatLaws base, MonoidObject (EndoMor base) (BaseE f) eta mu) =>
+  EqMor base (FObj f a) (FObj f a)
+        (CompM base (EvalEndo mu a) (FMap base f (EvalEndo eta a))) (IdM base (FObj f a))
+monoidToMonadRUnit = case monoidRUnit @(EndoMor base) @(BaseE f) @eta @mu of
+  MkEndoEq rLaw ->
+    transE (symE (congL @base @(EvalEndo mu a) (idL @base @(FMap base f (EvalEndo eta a))))) (rLaw @a)
+
+monoidToMonadAssoc ::
+  forall {obj} (base :: obj -> obj -> Type) f eta mu (a :: obj).
+  (CatLaws base, FunctorLaws base f, MonoidObject (EndoMor base) (BaseE f) eta mu) =>
+  EqMor base (FObj f (FObj f (FObj f a))) (FObj f a)
+        (CompM base (EvalEndo mu a) (EvalEndo mu (FObj f a)))
+        (CompM base (EvalEndo mu a) (FMap base f (EvalEndo mu a)))
+monoidToMonadAssoc = case monoidAssoc @(EndoMor base) @(BaseE f) @eta @mu of
+  MkEndoEq aLaw ->
+    let ffId = transE (fCong @base @f (fId @base @f @(FObj f a))) (fId @base @f @(FObj f (FObj f a)))
+        lhs  = congL @base @(EvalEndo mu a)
+                 (transE (congL @base @(EvalEndo mu (FObj f a)) ffId) (idR @base @(EvalEndo mu (FObj f a))))
+        rhs  = congL @base @(EvalEndo mu a)
+                 (transE (idR @base @(CompM base (IdM base (FObj f (FObj f a))) (FMap base f (EvalEndo mu a))))
+                         (idL @base @(FMap base f (EvalEndo mu a))))
+    in transE (symE lhs) (transE (aLaw @a) rhs)
+
+-- --------------------------------------------------------------------------
+-- 4. Instantiate in Hask: (Nat, 0, +) AND Maybe share the SAME MonoidObject!
+-- --------------------------------------------------------------------------
+
+data HaskMor a b where
+  IdH        :: HaskMor a a
+  CompH      :: HaskMor b c -> HaskMor a b -> HaskMor a c
+  TensH      :: HaskMor a c -> HaskMor b d -> HaskMor (a, b) (c, d)
+  LUnitH     :: HaskMor ((), a) a
+  RUnitH     :: HaskMor (a, ()) a
+  AssocH     :: HaskMor ((a, b), c) (a, (b, c))
+  ZeroH      :: HaskMor () Nat
+  PlusH      :: HaskMor (Nat, Nat) Nat
+  MapMaybeH  :: HaskMor a b -> HaskMor (Maybe a) (Maybe b)
+  RetMaybeH  :: HaskMor a (Maybe a)
+  JoinMaybeH :: HaskMor (Maybe (Maybe a)) (Maybe a)
+
+type family MapMaybe (f :: HaskMor a b) (m :: Maybe a) :: Maybe b where
+  MapMaybe _ Nothing  = Nothing
+  MapMaybe f (Just x) = Just (EvalHask f x)
+type family JoinMaybe (mm :: Maybe (Maybe a)) :: Maybe a where
+  JoinMaybe Nothing  = Nothing
+  JoinMaybe (Just m) = m
+type EvalHask :: forall {a} {b}. HaskMor a b -> a -> b
+type family EvalHask m x where
+  EvalHask IdH x                 = x
+  EvalHask (CompH g f) x         = EvalHask g (EvalHask f x)
+  EvalHask (TensH f g) '(x, y)   = '(EvalHask f x, EvalHask g y)
+  EvalHask LUnitH '( '(), x)     = x
+  EvalHask RUnitH '(x, '())      = x
+  EvalHask AssocH '( '(x, y), z) = '(x, '(y, z))
+  EvalHask ZeroH '()             = Zero
+  EvalHask PlusH '(m, n)         = plus m n
+  EvalHask (MapMaybeH f) m       = MapMaybe f m
+  EvalHask RetMaybeH x           = Just x
+  EvalHask JoinMaybeH mm         = JoinMaybe mm
+
+newtype instance EqMor HaskMor a b f g =
+  MkHaskEq (foreach (x :: a) -> EvalHask f x :~: EvalHask g x)
+
+type instance Unit   HaskMor       = ()
+type instance Tensor HaskMor a b   = (a, b)
+type instance IdM    HaskMor a     = IdH
+type instance CompM  HaskMor g f   = CompH g f
+type instance TensM  HaskMor f g   = TensH f g
+type instance LUnitM HaskMor a     = LUnitH
+type instance RUnitM HaskMor a     = RUnitH
+type instance AssocM HaskMor a b c = AssocH
+
+instance CatLaws HaskMor where
+  symE   (MkHaskEq p)              = MkHaskEq (\x -> sym (p x))
+  transE (MkHaskEq p) (MkHaskEq q) = MkHaskEq (\x -> trans (p x) (q x))
+  congL  (MkHaskEq p)              = MkHaskEq (\x -> case p x of Refl -> Refl)
+  idL                              = MkHaskEq (\_ -> Refl)
+  idR                              = MkHaskEq (\_ -> Refl)
+
+-- Instance A: ordinary Haskell monoid (Nat, 0, +) in (Type, (), (,))
+natLUnit :: foreach (p :: ((), Nat)) -> EvalHask (CompH PlusH (TensH ZeroH IdH)) p :~: EvalHask LUnitH p
+natLUnit ((), _) = Refl
+natRUnit :: foreach (p :: (Nat, ())) -> EvalHask (CompH PlusH (TensH IdH ZeroH)) p :~: EvalHask RUnitH p
+natRUnit (n, ()) = plusZero n
+natAssoc :: foreach (p :: ((Nat, Nat), Nat)) ->
+            EvalHask (CompH PlusH (TensH PlusH IdH)) p
+              :~: EvalHask (CompH PlusH (CompH (TensH IdH PlusH) AssocH)) p
+natAssoc ((m, n), k) = plusAssoc m n k
+
+instance MonoidObject HaskMor Nat ZeroH PlusH where
+  monoidLUnit = MkHaskEq natLUnit
+  monoidRUnit = MkHaskEq natRUnit
+  monoidAssoc = MkHaskEq natAssoc
+
+-- Instance B: Maybe monad -> AUTOMATICALLY a MonoidObject in [Hask, Hask]!
+data MaybeF; data MaybeRet; data MaybeJoin
+type instance FObj   MaybeF a = Maybe a
+type instance FMap   HaskMor MaybeF m = MapMaybeH m
+type instance CompNT HaskMor MaybeRet  IdE (BaseE MaybeF) a = RetMaybeH
+type instance CompNT HaskMor MaybeJoin (CompE (BaseE MaybeF) (BaseE MaybeF)) (BaseE MaybeF) a = JoinMaybeH
+
+mapMaybeId :: foreach (x :: Maybe a) -> MapMaybe IdH x :~: x
+mapMaybeId Nothing  = Refl
+mapMaybeId (Just _) = Refl
+mapMaybeCong :: forall {a} {b} (f :: HaskMor a b) (g :: HaskMor a b).
+                (foreach (y :: a) -> EvalHask f y :~: EvalHask g y) ->
+                foreach (x :: Maybe a) -> MapMaybe f x :~: MapMaybe g x
+mapMaybeCong _ Nothing  = Refl
+mapMaybeCong p (Just y) = cong Just (p y)
+maybeRUnit :: foreach (x :: Maybe a) -> JoinMaybe (MapMaybe RetMaybeH x) :~: x
+maybeRUnit Nothing  = Refl
+maybeRUnit (Just _) = Refl
+maybeAssoc :: foreach (x :: Maybe (Maybe (Maybe a))) ->
+              JoinMaybe (JoinMaybe x) :~: JoinMaybe (MapMaybe JoinMaybeH x)
+maybeAssoc Nothing         = Refl
+maybeAssoc (Just Nothing)  = Refl
+maybeAssoc (Just (Just _)) = Refl
+
+instance FunctorLaws HaskMor MaybeF where
+  fId = MkHaskEq mapMaybeId
+  fCong (MkHaskEq p :: EqMor HaskMor a b m1 m2) = MkHaskEq (mapMaybeCong @m1 @m2 p)
+
+instance CatMonad HaskMor MaybeF (PrimN (MkTag @MaybeRet)) (PrimN (MkTag @MaybeJoin)) where
+  monadLUnit = MkHaskEq (\_ -> Refl)
+  monadRUnit = MkHaskEq maybeRUnit
+  monadAssoc = MkHaskEq maybeAssoc
+
+joinMaybeVal :: Maybe (Maybe a) -> Maybe a
+joinMaybeVal Nothing  = Nothing
+joinMaybeVal (Just m) = m
+
+-- Witness both MonoidObject instances and the round-trip back to CatMonad in ghci>:
+demoMonoids :: (Int, Maybe Int)
+demoMonoids =
+  let two   = Succ (Succ Zero)
       three = Succ two
-      mNothing :: Maybe Nat
-      mNothing = Nothing
-      maybeOk = case maybeIsMonoid of
-        MkEndoMonoid mo@(MkMonoidObject _ _ lLaw rLaw aLaw) _ _ ->
-          let lOk = case lLaw of
-                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
-                  MkEqMor (MkHaskCatEq h) -> case (h mNothing, h (Just two)) of
-                    (Refl, Refl) -> True
-              rOk = case rLaw of
-                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
-                  MkEqMor (MkHaskCatEq h) -> case h (Just two) of Refl -> True
-              aOk = case aLaw of
-                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
-                  MkEqMor (MkHaskCatEq h) ->
-                    case h (Just (Just (Just two))) of Refl -> True
-              rtOk = case (monoidInEndofunctorsToMonad mo, monoidRoundTrip @Nat mo) of
-                (MkCatMonad _ _ _ _ _, (MkEqMor (MkHaskCatEq h1), MkEqMor (MkHaskCatEq h2))) ->
-                  case (h1 two, h2 (Just (Just two))) of (Refl, Refl) -> True
-          in lOk && rOk && aOk && rtOk
-      listOk = case (listBackToMonad, monadRoundTrip @Nat maybeMonad) of
-        (MkCatMonad _ _ _ rLaw _, (MkEqMor (MkHaskCatEq e1), MkEqMor (MkHaskCatEq e2))) ->
-          let rOk = case rLaw @Nat of
-                MkEqMor (MkHaskCatEq h) -> case h [two, three] of Refl -> True
-              rtOk = case (e1 two, e2 (Just (Just two))) of (Refl, Refl) -> True
-          in rOk && rtOk
-  in maybeOk && listOk
+      natSum = case (monoidLUnit @HaskMor @Nat @ZeroH @PlusH,
+                     monoidRUnit @HaskMor @Nat @ZeroH @PlusH,
+                     monoidAssoc @HaskMor @Nat @ZeroH @PlusH) of
+        (MkHaskEq l, MkHaskEq r, MkHaskEq a) ->
+          case (l ((), two), r (two, ()), a ((two, three), two)) of
+            (Refl, Refl, Refl) -> natToInt (plus two three)
+      joined = case (monoidLUnit @(EndoMor HaskMor) @(BaseE MaybeF) @(PrimN (MkTag @MaybeRet)) @(PrimN (MkTag @MaybeJoin)),
+                     monoidRUnit @(EndoMor HaskMor) @(BaseE MaybeF) @(PrimN (MkTag @MaybeRet)) @(PrimN (MkTag @MaybeJoin)),
+                     monoidAssoc @(EndoMor HaskMor) @(BaseE MaybeF) @(PrimN (MkTag @MaybeRet)) @(PrimN (MkTag @MaybeJoin)),
+                     monoidToMonadAssoc @HaskMor @MaybeF @(PrimN (MkTag @MaybeRet)) @(PrimN (MkTag @MaybeJoin)) @Nat) of
+        (MkEndoEq l, MkEndoEq r, MkEndoEq a, MkHaskEq rt) ->
+          case (l @Nat, r @Nat, a @Nat) of
+            (MkHaskEq l', MkHaskEq r', MkHaskEq a') ->
+              case (l' (Just two), r' (Just two), a' (Just (Just (Just two))), rt (Just (Just (Just two)))) of
+                (Refl, Refl, Refl, Refl) -> joinMaybeVal (Just (Just 42))
+  in (natSum, joined)
 ```
-
 :::::
 
 ::::: {.plfh-showcase-act id="act-5" data-act-num="5" data-act-title="Plugins & Holes"}

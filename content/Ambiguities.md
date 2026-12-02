@@ -1,6 +1,6 @@
 ---
 title: "Implementation Notes, Ambiguities, and Errata"
-description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B6), constructor telescopes and dependent sums (C1-C4), extensions and unification boundaries (E1-E3), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1), and known limitations (L1-L7), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
+description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B7), constructor telescopes and dependent sums (C1-C4), extensions and unification boundaries (E1-E3), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1), and known limitations (L1-L7), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
 prev: /changelog/
 next: /status/
 src: content/Ambiguities.md
@@ -15,11 +15,11 @@ It stays synced with
 and
 [`docs/dependent-haskell/PROPOSAL-378.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md#5-inconsistencies-in-proposal-378-and-their-resolution)
 in [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell).
-For the 55-card tracker against Serokell's Dependent Haskell roadmap, see
+For the 56-card tracker against Serokell's Dependent Haskell roadmap, see
 [Roadmap Status](/roadmap/).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`e45530b2f9`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`0f45ea860f`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -51,6 +51,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [B4](#b4) | Visibility of typeclass instance method bodies | [Function promotion](/roadmap/#dec-b1b6) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [B5](#b5) | Computation with a body that is not exported (`WithheldBodyId`) | [Function promotion](/roadmap/#dec-b1b6) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Open + closed stuck |
 | [B6](#b6) | Bodies of functions from modules without `DependentTypes` | [Function promotion](/roadmap/#dec-b1b6) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live Prelude Core |
+| [B7](#b7) | `Type.Reflection.Fun` stays `U`-only (`Fun'` exposes matchability `ma`) | [Unsaturated type families](/roadmap/#dec-242) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Fun'` |
 | [C1](#c1) | Equality contexts and type binders after retained `foreach` fields (`#6`) | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst), [GHC `#18389`](https://gitlab.haskell.org/ghc/ghc/-/issues/18389) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live GADT + `forall ->` |
 | [C2](#c2) | Result index computed directly from a retained field | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live computed index |
 | [C3](#c3) | Promotion of a constructor with a post-field telescope | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented (L1)</span> | Live promote + `#547` boundary |
@@ -69,7 +70,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [L4](#l4) | Rewrite rules under `-O1`/`-O2` (boot + verified user rules) | [Open term evaluator](/roadmap/#dec-l4) &middot; [GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `map` + `(++)` |
 | [L5](#l5) | Class method with dictionary from a constraint (`ClassAppTy`) | [Promote classes](/roadmap/#partial-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live constrained `Size a` |
 | [L6](#l6) | Computation over numeric types &amp; bare/imported 0-ary constants | [Closed term evaluator](/roadmap/#dec-l6) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Int`/`Word`/`Integer` |
-| [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#open-cards) &middot; [Dependent Core](/core/) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--implemented">Implemented (`e45530b2f9`)</span> | Spec note |
+| [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#closed-cards) &middot; [Dependent Core](/core/) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 
 ---
 
@@ -446,6 +447,33 @@ foldrNil :: forall (f :: Bool -> Bool -> Bool) (z :: Bool).
 foldrNil = Refl
 ```
 
+### B7. The `Fun` pattern in `Type.Reflection` and arrow matchability {#b7}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (7c2d11db93)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-242">Unsaturated type families</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst">Proposal #242</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/23193">GHC #23193</a></span></p>
+
+- **Sources:** Proposal `#242` separates unmatchable term function arrows (`U`,
+  written `a -> b`) from matchable constructor kind arrows (`M`, written
+  `a %M -> b`), but does not specify the signature or matching behavior of
+  `Type.Reflection.Fun`. The Opt-In Principle of Proposal `#378` requires
+  existing code without `-XDependentTypes` to keep working.
+- **Resolution:** `Fun` keeps its stock `base` signature and contract: it
+  matches only unrestricted unmatchable (`U`) function arrows and provides
+  `fun ~~ (arg -> res)`. Its builder `Fun arg res` constructs a `U`/`Many`
+  arrow directly. The `Fun'` pattern matches an unrestricted arrow of any
+  matchability and exposes `TypeRep ma`. Code that inspects constructor kind
+  arrows (`M`) or arrows of arbitrary matchability uses `Fun'` (for example
+  `Data.Typeable.funResultTy` and test `T19288`).
+- **Reason:** Broad `Fun` (with existential `ma`) broke stock Haskell code that
+  matches `Fun arg res` to apply a function (`f x`) and broke unannotated
+  `Fun arg res` builder expressions. Narrow `U`-only `Fun` plus `Fun'`
+  preserves stock `base` compatibility (symmetric with `App`/`App'` and
+  `LinearTypes`, where `Fun` matches only `Many` arrows) and lets GHC warn via
+  `-Woverlapping-patterns` when a static `M` arrow is matched against `Fun`.
+- **Status:** Implemented
+  ([`7c2d11db93`](https://github.com/TharkunAB/dependent-ghc/commit/7c2d11db93)).
+  See [R1](#r1) and `Note [Matchability in reflection]` in
+  `GHC.Internal.Data.Typeable.Internal`.
+
 ---
 
 ## C. Constructor telescopes
@@ -788,20 +816,21 @@ stock GHC because of arrow matchability and primitive `TyCon` module identity.
 
 ### R1. The `Fun` pattern and matchability {#r1}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (866f2a6b23)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-242">Unsaturated type families</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst">Proposal #242</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/23193">GHC #23193</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (7c2d11db93)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-242">Unsaturated type families</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst">Proposal #242</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/23193">GHC #23193</a></span></p>
 
-- **Difference:** `Fun` in `Type.Reflection` matches an unrestricted arrow of
-  **any** matchability. Matching provides `fun ~~ FUN @ma 'Many arg res` and
-  `Typeable ma` for an existential `ma`, rather than `fun ~~ (arg -> res)`.
-- **Reason:** Constructor kind arrows have matchability `M`, while ordinary
-  function arrows have matchability `U`. Code that inspects kinds with `Fun`
-  continues to work; code that uses the matched equality as an ordinary function
-  must compare `ma` with `U` first (for example via `Fun'`), failing at compile
-  time rather than runtime if it omits the check. Constructing `Fun arg res`
-  requires a known result type so the builder obtains `ma` from `Typeable`.
+- **Difference:** `Fun` in `Type.Reflection` matches only unrestricted
+  unmatchable (`U`) function arrows (`fun ~~ (arg -> res)`). It does not match
+  constructor kind arrows, which have matchability `M`. `Fun'` matches an
+  unrestricted arrow of any matchability and exposes `TypeRep ma`.
+- **Reason:** Keeping `Fun` at its stock `U`/`Many` signature preserves
+  compatibility for dynamic function application and unannotated `Fun` builders,
+  symmetric with `App`/`App'` and `LinearTypes`. Code that inspects constructor
+  kind arrows (such as `Data.Typeable.funResultTy` and test `T19288`) uses
+  `Fun'`.
 - **Status:** Implemented
-  ([`866f2a6b23`](https://github.com/TharkunAB/dependent-ghc/commit/866f2a6b23)). See
-  `Note [Matchability in reflection]` in `GHC.Internal.Data.Typeable.Internal`.
+  ([`7c2d11db93`](https://github.com/TharkunAB/dependent-ghc/commit/7c2d11db93)).
+  See [B7](#b7) and `Note [Matchability in reflection]` in
+  `GHC.Internal.Data.Typeable.Internal`.
 
 ### R2. The module of a primitive type constructor {#r2}
 
@@ -827,13 +856,22 @@ module R1R2Reflection where
 import GHC.Exts (Int64#)
 import Type.Reflection
 
--- R1: `Fun` matches an unrestricted arrow of any matchability (M or U).
-isArrow :: TypeRep a -> Bool
-isArrow (Fun _ _) = True
-isArrow _         = False
+-- R1 / B7: `Fun` matches unrestricted `U` function arrows (providing `fun ~~ (arg -> res)`).
+-- `Fun'` matches arrows of any matchability (`M` or `U`) and exposes `TypeRep ma`.
+isFunArrow :: TypeRep a -> Bool
+isFunArrow (Fun _ _) = True
+isFunArrow _         = False
 
-arrowCheck :: (Bool, Bool)
-arrowCheck = (isArrow (typeRep @(Int -> Bool)), isArrow (typeRep @Int))
+isAnyArrow :: TypeRep a -> Bool
+isAnyArrow (Fun' _ _ _) = True
+isAnyArrow _            = False
+
+arrowCheck :: (Bool, Bool, Bool)
+arrowCheck =
+  ( isFunArrow (typeRep @(Int -> Bool))
+  , isFunArrow (typeRep @Int)
+  , isAnyArrow (typeRep @(Int -> Bool))
+  )
 
 -- R2: Primitive type constructors report module "GHC.Internal.Prim".
 primMod :: String
@@ -1156,7 +1194,7 @@ closedStr = Refl
 
 ### L7. Homogeneous equality {#l7}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 10, f167e34312)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#open-cards">Homogeneous equality</a> &middot; <a href="/core/">Dependent Core</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/17368">GHC #17368</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 10, f167e34312)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Homogeneous equality</a> &middot; <a href="/core/">Dependent Core</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/17368">GHC #17368</a></span></p>
 
 - **Sources:** The ICFP 2017 specification paper uses homogeneous equality;
   upstream GHC tracks this in
@@ -1166,5 +1204,4 @@ closedStr = Refl
   decoupled coercion equality/maps from `coercionType`, and enforced
   homogeneity in `GHC.Core.Lint`. See the formal rules in
   [Dependent Core](/core/).
-- **Status:** Implemented in `e45530b2f9` (`ROADMAP.md` card closure syncing in
-  Wave 12).
+- **Status:** Implemented and closed in `ROADMAP.md` (`0f45ea860f`).

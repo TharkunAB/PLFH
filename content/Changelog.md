@@ -9,9 +9,61 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`e45530b2f9`](https://github.com/TharkunAB/dependent-ghc/commit/e45530b2f9). Report
+[`0f45ea860f`](https://github.com/TharkunAB/dependent-ghc/commit/0f45ea860f). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `0f45ea860f` (Wave 12): Upstream `TypeMapG` soundness fix, polymorphic `ExprHoleFit`, `-ferase-total-proofs`, `Type.Reflection.Fun` (`B7`/`R1`), 43/56 roadmap reconciled, and first-principles `MonadIsMonoid`
+
+- **Compiler (`e45530b2f9..0f45ea860f`, Wave 12, `hiVersion 82`):**
+  - **Whole GHC testsuite:** **11,345** expected passes / 0 unexpected
+    functional failures / 0 stat increases / **77 stat decreases**
+    (`ManyAlternatives` **-63.7%** -> `666.8 MB`, `T13820` **-99.7%**,
+    `T27383` **-17.8%**, `RecordUpdPerf` **-14.5%**, `NoDepBaseline`
+    **-10.6%**; `dep-ghci` 210/210, `test-expr-hole-plugin + T4437` 2/2).
+    PLFH verified at both `-O0` (**43/43 PASS**) and `-O2 -dcore-lint
+    -dstg-lint` (**31/31** modules + **192/192** runtime assertions).
+  - **Upstream GHC soundness bug discovered & fixed (`2bb8d70ba9`):** fixed a
+    5-year-old upstream GHC constraint-loss bug in `GHC.Core.Map.Type`
+    (`GenMap TypeMapX`, origin Nov 2021 `3639ad8ffb` `#20641`), where
+    `SingletonMap` compared keys with `eqDeBruijnType` (checking outer `CastTy`
+    kinds and `ForAllTy` visibility) while `TypeMapX` (`lkT`/`xtT`) stripped
+    casts, silently overwriting and dropping unsolved Wanted coercion holes.
+  - **Checked `ExprHoleFit` for polymorphic & linear holes (`1aa556eb1c1`):**
+    handled `TcTvBndr` in `tcCheckExprHoleFit` and checked linear usage via
+    `tcSubMult`. `Dependent.Plugin.EqSat` (`e1f9ea2`) now emits real,
+    type-checked `ExprHoleFit`s even on polymorphic `forall a.` holes like
+    `reassocVec` with zero `RawHoleFit` fallback.
+  - **`-ferase-total-proofs` / `-fno-erase-total-proofs` (`c76537e759`, `49ea8e90fe`):**
+    explicit opt-out flag for STG total-proof erasure (ON by default at
+    `-O1`/`-O2`, citing Danielsson et al., POPL 2006), with warning flags
+    strictly inert on code generation (`a4bc829f3f`).
+  - **`Type.Reflection.Fun` restored to `U`-only (`7c2d11db93`, [B7](/ambiguities/#b7), [R1](/ambiguities/#r1)):**
+    `Fun` keeps its stock `base` signature matching unrestricted unmatchable
+    (`U`) arrows (`fun ~~ (arg -> res)`), while `Fun'` matches arrows of any
+    matchability and exposes `TypeRep ma`.
+  - **Soundness, interface, and tooling hardening:** closed strict-positivity
+    and totality-checker soundness holes (`2853a46091`), hardened rewrite-rule
+    trust and certified dictionary rewrites (`18abdd3436`), enforced lexical
+    Givens and body withholding (`4fba253d33`, `a7091058ba`), pruned proof and
+    `Typeable` bodies from `ghc.type-eval-bodies.v1` (`c8fe184735`), preserved
+    `foreach` multiplicity and class method headers in Haddock (`f5b4bba93b`),
+    and reconciled `ROADMAP.md` (56 cards: **43 closed**, **12 partial**, only
+    **1 open**: `Promote syntactic sugar`).
+- **Site & WebAssembly:**
+  - Rewrote **[Overview Card 4.4 (`MonadIsMonoid`)](/overview/#card-monad-endofunctors)**
+    and the matching Playground preset from first principles: defines a general
+    `class MonoidObject` over any monoidal category (with open, injective,
+    strictly-positive `data family EqMor`), builds `[C, C]` (`EndoMor base`)
+    over any base category, proves both directions generically (`instance
+    CatMonad => MonoidObject` and `monoidToMonad*`), and instantiates the exact
+    same `MonoidObject` class on both `(Nat, 0, +)` and `Maybe`.
+  - Synced [Dependent Core](/core/), [Roadmap Status](/roadmap/) (56 cards,
+    43 closed / 12 partial / 1 open), and [Notes & Errata](/ambiguities/)
+    (added [B7](/ambiguities/#b7) and updated [R1](/ambiguities/#r1) with live
+    `Fun` + `Fun'` reflection demo).
+  - Rebuilt and deployed both Wasm bundles (`rootfs.tar.gz` with Wave 12
+    `0f45ea860f` + `dependent-eqsat` `e1f9ea2` and `liquid-rootfs.tar.gz`).
 
 ## `e45530b2f9` (Wave 9b + 9c + 10 + 11): Homogeneous equality, Dependent Core spec (`/core/`), 43/55 roadmap cards closed, zero-overhead proof erasure, `EqSat`, and `dependent-math` in Wasm
 

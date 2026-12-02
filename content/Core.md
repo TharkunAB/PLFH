@@ -11,7 +11,7 @@ implemented in
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
 (synced with
 [`docs/dependent-haskell/CORE.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/CORE.md)
-at revision `e45530b2f9`). It defines the Core syntax, context and relevance
+at revision `0f45ea860f`). It defines the Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,
 source-equation certification, interface serialization, and erasure to STG.
@@ -330,6 +330,11 @@ and `dataConRepTeleBndrs` remap `ctb_after` from source fields to worker field
 slots; `Note [Unpacked ordinary fields in retained constructors]`). When the
 user quantifier order differs from datatype parameter order, GHC generates a
 wrapper that reorders arguments while the worker quantifies in datatype order.
+Eligible retained constructors with telescopes also promote into type
+constructors via `promotedRetainedConTelescope`
+(`dataConHasPromotedRetainedTele` in `GHC.Core.DataCon`), lifting retained
+fields and post-field equality constraints into promoted `TyCon` binders and
+closed-family branch coercion binders (`cab_cvs`).
 
 ---
 
@@ -689,7 +694,7 @@ constructs:
 | `ScopedSigmaClosure` / `ScopedLambdaClosure` | `N` | Proves nominal equality between defunctionalized higher-order closure representations capturing scoped variables. |
 | `ScopedLambdaEta` | `N` | Proves nominal equality for certified eta-equivalent scoped closure representations. |
 | `ScopedCaseTree` | `N` | Proves nominal equality between equivalent certified case-tree representations. |
-| `FromNaturalNum` | `N` | Proves one nominal reduction step of `FromNatural` on a certified Peano natural type. |
+| `FromNaturalNum` | `N` | Proves one platform-exact nominal reduction step of `FromNatural` on built-in numeric types (`Int`, `Word`, `Integer`) and certified Peano natural types (`proveFromNaturalNum` and `validFromNaturalNumStepWithPlatform`, checked by `GHC.Core.Lint`). |
 | `BoxedPairReconstruction` | `N` | Reconstructs a promoted boxed pair `'((fst p), (snd p)) ~# p` for certified boxed-pair projections. |
 | `typeNatCoAxiomRules` | `N` | Built-in arithmetic identities over `GHC.TypeNats`. |
 
@@ -1043,6 +1048,10 @@ untyped STG:
 - Real constructor fields, ordinary zero-width coercion-token arguments
   (`Note [Coercion tokens]` in `GHC.CoreToStg`), strict `case` evaluation, and
   lazy runtime thunks are preserved.
+- At `-O1` and above (`-ferase-total-proofs`, `coreToStg_eraseTotalProofs` in
+  `GHC.CoreToStg`), STG lowering can erase saturated `case` scrutinees calling
+  total proof-returning functions whose result is an equality proof discarded
+  after matching.
 
 ### 9.3 STG/Cmm Verification and Opt-In Lint Policy
 
