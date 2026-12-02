@@ -506,9 +506,7 @@ const DEP_NAT_EXPORTS = new Set([
   "minus",
   "minNat",
   "maxNat",
-  "minSize",
   "eqNat",
-  "eqSize",
   "compareNat",
   "natToInt",
   "natToInteger",
@@ -702,9 +700,9 @@ async function handleRepl(line) {
 }
 
 const STATIC_PLUGIN_ARG_RE =
-  /^-fplugin(?:-opt)?=Dependent\.Plugin\.(?:ObsEq|ProofSearch|Liquid)(?::\S+)?$/;
+  /^-fplugin(?:-opt)?=Dependent\.Plugin\.(?:ObsEq|ProofSearch|EqSat|Liquid)(?::\S+)?$/;
 
-// Promote in-file `{-# OPTIONS_GHC -fplugin=Dependent.Plugin.{ObsEq,ProofSearch} ... #-}`
+// Promote in-file `{-# OPTIONS_GHC -fplugin=Dependent.Plugin.{ObsEq,ProofSearch,EqSat,Liquid} ... #-}`
 // flags into session `setflags` arguments so GHC uses the statically linked Wasm plugins
 // without shifting line numbers for diagnostics or RenamedSource semantic tokens.
 function extractStaticPluginPragmas(source) {

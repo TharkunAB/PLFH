@@ -18,7 +18,7 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, revision `a8b0343c50`, synced 2026-12-02) against
+(branch `dependent-haskell`, revision `f3c9723d0c`, synced 2026-12-02) against
 the **55 cards** tracked in
 [`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-haskell/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).
@@ -30,14 +30,14 @@ live WebAssembly GHCi demonstrations for every resolved ambiguity and limitation
 
 <div class="roadmap-stats">
   <div class="roadmap-stat roadmap-stat--closed">
-    <div class="roadmap-stat-num">39 / 55</div>
+    <div class="roadmap-stat-num">40 / 55</div>
     <div class="roadmap-stat-label">Closed</div>
-    <div class="roadmap-stat-sub">25 upstream completed + 14 implemented in fork (10 with recorded decisions)</div>
+    <div class="roadmap-stat-sub">25 upstream completed + 15 implemented in fork (11 with recorded decisions)</div>
   </div>
   <div class="roadmap-stat roadmap-stat--partial">
-    <div class="roadmap-stat-num">13 / 55</div>
+    <div class="roadmap-stat-num">12 / 55</div>
     <div class="roadmap-stat-label">Partial</div>
-    <div class="roadmap-stat-sub">8 leaf cards + 5 aggregates (2 also carry closed design decisions)</div>
+    <div class="roadmap-stat-sub">7 leaf cards + 5 aggregates (1 also carries a closed design decision)</div>
   </div>
   <div class="roadmap-stat roadmap-stat--open">
     <div class="roadmap-stat-num">3 / 55</div>
@@ -52,8 +52,8 @@ live WebAssembly GHCi demonstrations for every resolved ambiguity and limitation
 </div>
 
 Jump to: [1. Ambiguities decided (options and decisions)](#ambiguities-decided) &middot;
-[2. Closed cards (39)](#closed-cards) &middot;
-[3. Partial cards (13)](#partial-cards) &middot;
+[2. Closed cards (40)](#closed-cards) &middot;
+[3. Partial cards (12)](#partial-cards) &middot;
 [4. Open cards (3)](#open-cards) &middot;
 [5. Remaining open gaps](#open-gaps)
 
@@ -141,7 +141,7 @@ proposals and GitLab issues, and links to the live WebAssembly GHCi checks on
     <li><strong>Option A (telescopes):</strong> Allow quantifiers and equalities only before the first <code>foreach</code> field, or allow equality contexts and <code>forall</code> / <code>forall -&gt;</code> binders after <code>foreach</code> fields plus computed result indices and strictness bangs (<code>!</code> / <code>StrictData</code>).</li>
     <li><strong>Option B (promotion under #547):</strong> Erase equality coercions from promoted constructor kinds, or reject promoting constructors that carry an equality context after fields.</li>
   </ul>
-  <p><strong>Decision:</strong> Support equality contexts, invisible/required <code>forall</code> binders after <code>foreach</code> fields, multi-index GADT branches, kind-signature retained indices, and <code>!</code> / <code>StrictData</code> bangs (C1) plus computed result indices (C2). Reject promoting constructors with field equalities (C3/L1), because erasing coercions from kinds is unsound alongside type-level function evaluation; use an explicit <code>:~:</code> field when promotion is required.</p>
+  <p><strong>Decision:</strong> Support equality contexts, post-field class constraints, prefix contexts/existentials, invisible/required <code>forall</code> binders after <code>foreach</code> fields, multi-index GADT branches, kind-signature retained indices, and <code>!</code> / <code>StrictData</code> / ordinary <code>UNPACK</code> (C1) plus computed result indices (C2). Promote retained constructors with post-field equality/type telescopes via inferred phantom <code>CoVar</code> binders (C3/L1); constructors with prefix contexts or post-field class constraints stay unpromotable under Proposal #547.</p>
   <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#c1">Ambiguities C1-C3 &amp; L1 (live Wasm demos)</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst">Proposal #402</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst">Proposal #547</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/18389">GHC #18389</a>, <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27425">GHC #27425</a>, <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27426">GHC #27426</a></p>
 </div>
 
@@ -156,7 +156,7 @@ proposals and GitLab issues, and links to the live WebAssembly GHCi checks on
     <li><strong>Option A:</strong> Override <code>HasField</code> globally for dependent records, or let custom user <code>HasField</code> instances keep precedence.</li>
     <li><strong>Option B:</strong> Restrict dot projection to direct variables only, or resolve non-cyclic <code>let</code> receivers, nested projections (<code>b.inner.letters</code>), and multi-constructor dependent records while deferring <code>UNPACK</code> on retained fields.</li>
   </ul>
-  <p><strong>Decision:</strong> Support single, <code>let</code>-bound (non-cyclic), and nested dot projections (<code>b.inner.letters</code>) plus multi-constructor dependent records and updates, while keeping custom user <code>HasField</code> instances higher precedence and supporting <code>!</code> / <code>StrictData</code> on retained fields (<code>UNPACK</code> on retained fields remains open).</p>
+  <p><strong>Decision:</strong> Support single, <code>let</code>-bound (non-cyclic), and nested dot projections (<code>b.inner.letters</code>), multi-constructor dependent records and updates, and <code>UNPACK</code> on ordinary strict fields of retained constructors, while keeping custom user <code>HasField</code> instances higher precedence and supporting <code>!</code> / <code>StrictData</code> on retained fields (<code>UNPACK</code> on retained <code>foreach</code> fields remains open).</p>
   <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#c4">Ambiguities C4 (live Wasm demo)</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst">Proposal #282</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst">Proposal #583</a></p>
 </div>
 
@@ -171,7 +171,7 @@ proposals and GitLab issues, and links to the live WebAssembly GHCi checks on
     <li><strong>Option A:</strong> Evaluate arbitrary-precision <code>Integer</code> representations (<code>IP</code>/<code>IN</code>) and uncertified <code>Num</code> instances inside the typechecker.</li>
     <li><strong>Option B:</strong> Evaluate <code>Natural</code>, <code>Char</code>, <code>Bool</code>, <code>Int</code>, <code>Word</code>, small <code>Integer</code> (<code>'IS n#</code>), <code>fromIntegral</code>, numeral-first <code>List Int</code> equalities, lists, boxed data, and certified guard/<code>if</code> <code>Num</code> instances, while keeping big <code>Integer</code> (<code>IP</code>/<code>IN</code>) and uncertified <code>Num</code> outside closed evaluation.</li>
   </ul>
-  <p><strong>Decision:</strong> Option B. Closed evaluation covers the standard machine-word and small-integer numeric types plus certified guard/<code>if</code> <code>Num</code> instances; big <code>IP</code>/<code>IN</code> literals and 0-ary constant body unfolding remain outside this boundary (tracked under <code>Function promotion</code> / <code>Promote literals</code>).</p>
+  <p><strong>Decision:</strong> Option B. Closed evaluation covers <code>Natural</code>, <code>Char</code>, <code>Bool</code>, <code>Int</code>, <code>Word</code>, <code>Integer</code> (small <code>'IS</code> and large <code>'IP</code>/<code>'IN</code>), <code>Double</code>, <code>Float</code>, <code>fromIntegral</code>, certified guard/<code>if</code> <code>Num</code> instances, bare and <code>-O1</code> imported 0-ary constant unfolding, and dependent-pair calls in types; arbitrary uncertified <code>Num</code> instances remain outside this boundary.</p>
   <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#l6">Ambiguities L6 (live Wasm demo)</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/pull/509">Proposal #509</a></p>
 </div>
 
@@ -187,7 +187,7 @@ proposals and GitLab issues, and links to the live WebAssembly GHCi checks on
     <li><strong>Option B:</strong> Trust all <code>RULES</code> pragmas indiscriminately (allows arbitrary user rules to break soundness).</li>
     <li><strong>Option C:</strong> Trust GHC boot-library rewrite rules (sound up to divergence) while refusing altering user <code>RULES</code>.</li>
   </ul>
-  <p><strong>Decision:</strong> Option C. Open evaluation handles structural functions (including mutual indexed SCCs and sub-pattern recursion), term-only imported callees, imported instance methods, and boot-library rules at <code>-O0</code>, <code>-O1</code>, and <code>-O2</code>. Untrusted user rules that can alter a call remain refused (L4), uncertified bindings stay opaque (T1/T2), and 0-ary constant unfolding stays under <code>Function promotion</code> (L6).</p>
+  <p><strong>Decision:</strong> Option C (extended with equational rule verification). Open evaluation handles structural functions (including mutual indexed SCCs and sub-pattern recursion), term-only imported callees, imported instance methods, bare and imported 0-ary constants, boot-library rules, and equationally verified user <code>RULES</code> at <code>-O0</code>, <code>-O1</code>, and <code>-O2</code>. Unverified user rules that can alter a call remain refused (L4), and uncertified bindings stay opaque (T1/T2).</p>
   <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#l4">Ambiguities L4 (live Wasm demo)</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27413">GHC #27413 (Open Term Evaluator)</a></p>
 </div>
 
@@ -221,35 +221,10 @@ proposals and GitLab issues, and links to the live WebAssembly GHCi checks on
   <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#e3">Ambiguities E3</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/25121">GHC #25121 (Unify HsExpr and HsType)</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/24159">GHC #24159</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/18758">GHC #18758</a></p>
 </div>
 
-</div>
-
-### 1.2 Decisions already closed on partial cards
-
-These three decisions cover two partial cards that still have documented open
-gaps (listed in [Section 3](#partial-cards)), while their specification
-ambiguities have already been decided and shipped:
-
-<div class="roadmap-decisions">
-
-<div class="roadmap-decision-card" id="dec-a1">
-  <div class="roadmap-decision-head">
-    <h4><a href="https://ghc.serokell.io/dh#dependent-products">Dependent products</a>: implicit quantification under <code>foreach .</code></h4>
-    <span class="ambig-status ambig-status--deviation">Decision A1 &middot; Card partial (L3)</span>
-  </div>
-  <p><strong>Ambiguity:</strong> Proposal #378 contradicts itself. Section 4.8 writes <code>vReplicateImplicit :: foreach (n :: Nat). a -&gt; Vec n a</code> and expects <code>@Zero</code> to skip implicit <code>a</code>. Section 4.14 states that the forall-or-nothing rule requires an explicit <code>forall a.</code> when a signature begins with an explicit invisible quantifier.</p>
-  <p><strong>Options considered:</strong></p>
-  <ul>
-    <li><strong>Option A:</strong> Follow &sect;4.8 and implicitly bind <code>a</code> as inferred so <code>@Zero</code> skips it.</li>
-    <li><strong>Option B:</strong> Follow &sect;4.14 and accepted proposals #99, #155, and #448: an outermost invisible <code>foreach .</code> binds no variables implicitly, while outermost visible <code>foreach -&gt;</code> keeps implicit variables first and specified (matching stock <code>forall -&gt;</code>).</li>
-  </ul>
-  <p><strong>Decision:</strong> Option B. GHC rejects unbound <code>a</code> under outermost invisible <code>foreach .</code> with an explicit hint to write <code>forall {a}. foreach (n :: Nat). ...</code>.</p>
-  <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#erratum-378-foreach">Ambiguities A1 (live Wasm demo)</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0099-explicitspecificity.rst">Proposal #99</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0155-type-lambda.rst">Proposal #155</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0448-type-variable-scoping.rst">Proposal #448</a></p>
-</div>
-
 <div class="roadmap-decision-card" id="dec-b1b6">
   <div class="roadmap-decision-head">
     <h4><a href="https://ghc.serokell.io/dh#function-promotion">Function promotion</a>: module boundaries &amp; body visibility</h4>
-    <span class="ambig-status ambig-status--deviation">Decisions B1-B6 &middot; Card partial (L2, L6)</span>
+    <span class="ambig-status ambig-status--deviation">Closed &middot; Decisions B1-B6</span>
   </div>
   <p><strong>Ambiguity:</strong> Proposal #378 does not specify how function bodies cross module boundaries. Eisenberg's thesis (&sect;4.4.6) lets both export and import lists choose <code>f</code> (type only) vs <code>f (..)</code> (type and body), and does not cover withheld helpers, instance methods, or modules compiled without <code>-XDependentTypes</code>.</p>
   <p><strong>Options considered:</strong></p>
@@ -265,7 +240,7 @@ ambiguities have already been decided and shipped:
 <div class="roadmap-decision-card" id="dec-t1t2">
   <div class="roadmap-decision-head">
     <h4><a href="https://ghc.serokell.io/dh#function-promotion">Function promotion</a>: termination of functions in types</h4>
-    <span class="ambig-status ambig-status--deviation">Decisions T1-T2 &middot; Card partial</span>
+    <span class="ambig-status ambig-status--deviation">Closed &middot; Decisions T1-T2</span>
   </div>
   <p><strong>Ambiguity:</strong> Haskell permits general recursion, so GHC must decide how to treat a function whose termination cannot be proved by size-change analysis.</p>
   <p><strong>Options considered:</strong></p>
@@ -274,27 +249,56 @@ ambiguities have already been decided and shipped:
     <li><strong>Option B (Eisenberg thesis &sect;4.4.7):</strong> Always unfold functions in types and rely solely on a reduction-depth counter.</li>
     <li><strong>Option C (Lean 4 <code>partial</code> + opt-in pragma):</strong> Accept unproved functions at runtime while keeping them opaque in types, and offer an explicit opt-in pragma backed by <code>-freduction-depth</code>.</li>
   </ul>
-  <p><strong>Decision:</strong> Option C. Unproved functions remain valid at runtime and opaque in types (<code>T1</code>). Users can assert termination with <code>{-# TERMINATING f #-}</code> (<code>T2</code>), which publishes checked equations bounded by <code>-freduction-depth</code>, reports <code>total assuming TERMINATING</code>, and warns under <code>-Wterminating-pragmas</code> (<code>GHC-92843</code>, part of <code>-Wtotality</code>).</p>
+  <p><strong>Decision:</strong> Option C. Unproved functions remain valid at runtime and opaque in types (<code>T1</code>). Users can assert termination with <code>{-# TERMINATING f #-}</code> (<code>T2</code>), which publishes checked equations bounded by <code>-freduction-depth</code>, reports <code>total assuming TERMINATING</code>, and warns under <code>-Wterminating-pragmas</code> (<code>GHC-92843</code>; <code>{-# TOTAL f #-}</code> requires pragma-free totality, and <code>{-# PARTIAL f #-}</code> suppresses <code>-Wnon-total-bindings</code>).</p>
   <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#t1">Ambiguities T1-T2 (live Wasm demos)</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a></p>
+</div>
+
+</div>
+
+### 1.2 Decisions already closed on partial cards
+
+This decision covers a partial card that still has documented open gaps (listed
+in [Section 3](#partial-cards)), while its specification ambiguity has already
+been decided and shipped:
+
+<div class="roadmap-decisions">
+
+<div class="roadmap-decision-card" id="dec-a1">
+  <div class="roadmap-decision-head">
+    <h4><a href="https://ghc.serokell.io/dh#dependent-products">Dependent products</a>: implicit quantification under <code>foreach .</code></h4>
+    <span class="ambig-status ambig-status--deviation">Decision A1 &middot; Card partial (UNPACK)</span>
+  </div>
+  <p><strong>Ambiguity:</strong> Proposal #378 contradicts itself. Section 4.8 writes <code>vReplicateImplicit :: foreach (n :: Nat). a -&gt; Vec n a</code> and expects <code>@Zero</code> to skip implicit <code>a</code>. Section 4.14 states that the forall-or-nothing rule requires an explicit <code>forall a.</code> when a signature begins with an explicit invisible quantifier.</p>
+  <p><strong>Options considered:</strong></p>
+  <ul>
+    <li><strong>Option A:</strong> Follow &sect;4.8 and implicitly bind <code>a</code> as inferred so <code>@Zero</code> skips it.</li>
+    <li><strong>Option B:</strong> Follow &sect;4.14 and accepted proposals #99, #155, and #448: an outermost invisible <code>foreach .</code> binds no variables implicitly, while outermost visible <code>foreach -&gt;</code> keeps implicit variables first and specified (matching stock <code>forall -&gt;</code>).</li>
+  </ul>
+  <p><strong>Decision:</strong> Option B. GHC rejects unbound <code>a</code> under outermost invisible <code>foreach .</code> with an explicit hint to write <code>forall {a}. foreach (n :: Nat). ...</code>.</p>
+  <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#erratum-378-foreach">Ambiguities A1 (live Wasm demo)</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0099-explicitspecificity.rst">Proposal #99</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0155-type-lambda.rst">Proposal #155</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0448-type-variable-scoping.rst">Proposal #448</a></p>
 </div>
 
 </div>
 
 ---
 
-## 2. Closed cards (39 of 55) {#closed-cards}
+## 2. Closed cards (43 of 55) {#closed-cards}
 
 An aggregate card is marked closed only when all of its subtasks are closed.
-Of the 39 closed cards, 14 were implemented in `TharkunAB/dependent-ghc` and 25
+Of the 43 closed cards, 18 were implemented in `TharkunAB/dependent-ghc` and 25
 were completed in upstream GHC and verified against regressions in the fork.
 
-### 2.1 Implemented in `TharkunAB/dependent-ghc` (14 cards)
+### 2.1 Implemented in `TharkunAB/dependent-ghc` (18 cards)
 
 | Card | Upstream tracking | Status | Notes &amp; decisions | Evidence |
 | :--- | :--- | :--- | :--- | :--- |
-| [Dependent sums](https://ghc.serokell.io/dh#dependent-sums) | Pending ([Proposal #282](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst), [#583](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision C4</span> | `some` types, `Pair`, match refinement, dependent records, `let`-bound dot receivers, nested dot projections (`b.inner.letters`), and multi-constructor dependent records work ([decision](#dec-c4), [C4](/ambiguities/#c4)). | `NativeScopedSumMatch`, `RoadmapDependentSumsBrokenLetDot`, `RoadmapDependentSumsBrokenNestedDot`, `RoadmapDependentSumsBrokenMultiCon` |
-| [Closed term evaluator](https://ghc.serokell.io/dh#closed-term-evaluator) | Pending ([Proposal #509](https://github.com/ghc-proposals/ghc-proposals/pull/509)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L6</span> | Card example works; closed calls over `Natural`, `Char`, `Bool`, `Int`, `Word`, small `Integer` (`'IS n#`), `fromIntegral`, numeral-first `List Int` equalities, lists, boxed data, and certified guard/`if` `Num` instances evaluate ([decision](#dec-l6), [L6](/ambiguities/#l6)). | `RoadmapClosedTermEvaluator`, `RoadmapClosedTermEvaluatorBrokenWord`, `RoadmapClosedTermEvaluatorBrokenInteger`, `RoadmapClosedTermEvaluatorBrokenFromIntegral` |
-| [Open term evaluator](https://ghc.serokell.io/dh#open-term-evaluator) | Pending ([GHC #27413](https://gitlab.haskell.org/ghc/ghc/-/issues/27413)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L4</span> | Card example `id a`, open list equations, mutual indexed SCCs, term-only imported callees, imported instance methods (`bimap`/`fmap`/`foldr`), and sub-pattern recursion reduce; boot-library rewrite rules trusted at `-O1`/`-O2` ([decision](#dec-l4), [L4](/ambiguities/#l4), [T1](/ambiguities/#t1)). | `NativeOpenIdentity`, `NativeOpenMap`, `RoadmapOpenTermEvaluator` |
+| [Function promotion](https://ghc.serokell.io/dh#function-promotion) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst), [GHC #21605](https://gitlab.haskell.org/ghc/ghc/-/issues/21605)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decisions B1-B6, T1-T2</span> | Structural functions (including mutual indexed SCCs and sub-pattern recursion), Prelude list functions, lambdas, imported instance methods, bare and `-O1` imported 0-ary top-level constants, functions returning dependent pairs, and closed calls over `Int`, `Word`, and `Integer` reduce in types ([B1-B6](#dec-b1b6), [T1-T2](#dec-t1t2), [L2](/ambiguities/#l2), [L4](/ambiguities/#l4), [L6](/ambiguities/#l6)). | `NativeSourceTable`, `DepPairInType`, `BareTopLevelConstant`, `BareTopLevelConstantImported` |
+| [Dependent sums](https://ghc.serokell.io/dh#dependent-sums) | Pending ([Proposal #282](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst), [#583](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision C4</span> | `some` types, `Pair`, match refinement, dependent records, `let`-bound dot receivers, nested dot projections (`b.inner.letters`), multi-constructor dependent records, and `UNPACK` on ordinary fields of retained constructors and dependent records work ([decision](#dec-c4), [C4](/ambiguities/#c4)). | `NativeScopedSumMatch`, `UnpackRetainedCon`, `UnpackRetainedRecord`, `RoadmapDependentSumsBrokenNestedDot`, `RoadmapDependentSumsBrokenMultiCon` |
+| [Promote literals](https://ghc.serokell.io/dh#promote-literals) | Pending ([Proposal #154](https://github.com/ghc-proposals/ghc-proposals/pull/154), [GHC #10776](https://gitlab.haskell.org/ghc/ghc/-/issues/10776), [#24763](https://gitlab.haskell.org/ghc/ghc/-/issues/24763)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | `Natural`, `Char`, `Symbol`, `Int`, `Word`, `Integer` (small `'IS` and large `'IP`/`'IN`), `Double`, `Float`, string literals at kind `String`, polymorphic numerals under `Num a`, and certified guard/`if` `Num` instances promote in types and retained arguments. Boundary: arbitrary uncertified `Num` instances and negative polymorphic numerals stay open. | `NativeIntLiterals`, `NativeAutoNumLiterals`, `DependentPromotedLiterals`, `DependentPromotedLiteralsRun` |
+| [Promote unboxed types](https://ghc.serokell.io/dh#promote-unboxed-types) | Pending ([GHC #14180](https://gitlab.haskell.org/ghc/ghc/-/issues/14180), [#18624](https://gitlab.haskell.org/ghc/ghc/-/issues/18624), [#22539](https://gitlab.haskell.org/ghc/ghc/-/issues/22539)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Constructors with `Int` or `Integer` (including large `'IP`/`'IN`) fields promote; primitive literals (`Int#`, `Word#`, `Char#`, `Double#`, `Float#`) and unlifted kinds (`Int#`, `Word#`, `Char#`, `Double#`, `Float#`, `ByteArray#`, `Addr#`, unboxed tuples) work under `-XDependentTypes`. Boundary: `Text` literals stay open. | `NativeUnboxedTupleAndCharPrim`, `RoadmapPromoteUnboxedTypesBrokenIntegerField`, `DependentUnliftedKinds` |
+| [Existential quantification](https://ghc.serokell.io/dh#existential-quantification) | Pending ([Proposal #473](https://github.com/ghc-proposals/ghc-proposals/pull/473)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | `exists` types (including multi-binder and interleaved `exists`/`/\`), implicit packing, `Pack`, `withEvidence`, and lazy implicit opening of qualified pairs `C /\ t` across applications, tuples, lists, `if`, `case`, singleton `let`, equations, and lambdas work. | `NativeExistsQualifiedPack`, `NativeExistsQualifiedOpen`, `NativeExistsTierB`, `RoadmapExistentialQuantification` |
+| [Closed term evaluator](https://ghc.serokell.io/dh#closed-term-evaluator) | Pending ([Proposal #509](https://github.com/ghc-proposals/ghc-proposals/pull/509)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L6</span> | Card example works; closed calls over `Natural`, `Char`, `Bool`, `Int`, `Word`, `Integer` (`'IS`, `'IP`, `'IN`), `Double`, `Float`, `fromIntegral`, numeral-first `List Int` equalities, lists, boxed data, and certified guard/`if` `Num` instances evaluate ([decision](#dec-l6), [L6](/ambiguities/#l6)). | `RoadmapClosedTermEvaluator`, `RoadmapClosedTermEvaluatorBrokenWord`, `RoadmapClosedTermEvaluatorBrokenInteger`, `DependentPromotedLiterals` |
+| [Open term evaluator](https://ghc.serokell.io/dh#open-term-evaluator) | Pending ([GHC #27413](https://gitlab.haskell.org/ghc/ghc/-/issues/27413)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L4</span> | Card example `id a`, open list equations, mutual indexed SCCs, term-only imported callees, imported instance methods (`bimap`/`fmap`/`foldr`), bare and `-O1` imported 0-ary constants, and sub-pattern recursion reduce; boot-library rules and equationally verified user rules trusted at `-O1`/`-O2` ([decision](#dec-l4), [L4](/ambiguities/#l4), [T1](/ambiguities/#t1)). | `NativeOpenIdentity`, `NativeOpenMap`, `VerifiedUserRulesLocal`, `VerifiedUserRulesImported` |
 | [Type-level lambdas](https://ghc.serokell.io/dh#type-level-lambdas) | Pending | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision</span> | Card example needs `Map :: (a %U -> b) -> ...` or no kind signature; Proposal `#242` makes unannotated higher-order kind arrows matchable ([decision](#dec-242)). | `NativeTypeLambda`, `NativeTypeLambdaEta`, `NativeTypeLambdaCaptureU` |
 | [Type-level let-bindings](https://ghc.serokell.io/dh#type-level-let-bindings) | Pending ([Proposal #523](https://github.com/ghc-proposals/ghc-proposals/pull/523)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Type-level `let ... in ...` and local nonrecursive `type` synonyms in term `let`/`where` blocks. | `NativeTypeLet`, `NativeTypeLetParamSynonym` |
 | [Type-level case-expressions](https://ghc.serokell.io/dh#type-level-case-expressions) | Pending | <span class="ambig-status ambig-status--implemented">Implemented</span> | Evaluates scrutinised constructors in types; a `case` on a rigid variable stays stuck. | `NativeTypeCase`, `NativeTypeCaseScopedResult` |
@@ -339,91 +343,82 @@ were completed in upstream GHC and verified against regressions in the fork.
 
 ---
 
-## 3. Partial cards (13 of 55) {#partial-cards}
+## 3. Partial cards (9 of 55) {#partial-cards}
 
 These cards have working implementations in `TharkunAB/dependent-ghc` (including
 five aggregate cards that remain partial because one or more subtasks are still
-partial or open), alongside specific remaining gaps and upstream tracking links.
+partial or open in `ROADMAP.md`), alongside specific remaining gaps and upstream
+tracking links.
 
 | Card | Upstream tracking | Status | What works &amp; remaining open gap | Evidence |
 | :--- | :--- | :--- | :--- | :--- |
 | [Dependent Haskell](https://ghc.serokell.io/dh#dependent-haskell) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)) | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Card example `index :: foreach (xs :: List a) -> Fin (length xs) -> a` works with both static and runtime lists. Aggregate remains partial until subtasks close. | `NativeUserGuideSnippets`, `NativeProposal378Quantifiers`, `RoadmapDependentHaskell` |
 | [Dependent retained quantifiers](https://ghc.serokell.io/dh#dependent-retained-quantifiers) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate of `Dependent products` (partial) and `Dependent sums` (implemented). | See subtasks |
-| [Dependent products](https://ghc.serokell.io/dh#dependent-products) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)) | <span class="ambig-status ambig-status--partly">Partial &middot; Decision A1</span> | `foreach` arguments, dependent matches (including multi-index GADT branches and `!`/`StrictData` retained constructors), and `foreach` callbacks work; implicit quantification resolved ([decision](#dec-a1), [A1](/ambiguities/#erratum-378-foreach)). **Open:** retained argument cannot be a call without checked equations ([L3](/ambiguities/#l3)); `UNPACK` on retained constructors stays open ([C1](/ambiguities/#c1)). | `NativeAbsurdForEachCoverage`, `NativeLinearForEachAndExtendedLet`, `NativeIndexedFin` |
-| [Dependent Core language](https://ghc.serokell.io/dh#dependent-core-language) | Pending ([GHC #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)) | <span class="ambig-status ambig-status--partly">Partial</span> | Native dependent Core (`DepFunTy`, `ExistsTy`, `TermVarTy`, `TermAppTy`) passes Core Lint, STG Lint, and Cmm Lint at `-O2`. **Open:** formal typing rules are not written down, and Core equality stays heterogeneous ([L7](/ambiguities/#l7)). | `NativeDepFunUnfolding`, `NativeSimplifier`, `NativeHomogeneousGadtBinders` |
-| [Universal promotion](https://ghc.serokell.io/dh#universal-promotion) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate of the five promotion cards below (plus [L1](/ambiguities/#l1) on constructors with field equalities under [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst)). | See subtasks |
-| [Promote literals](https://ghc.serokell.io/dh#promote-literals) | Pending ([Proposal #154](https://github.com/ghc-proposals/ghc-proposals/pull/154), [GHC #10776](https://gitlab.haskell.org/ghc/ghc/-/issues/10776), [#24763](https://gitlab.haskell.org/ghc/ghc/-/issues/24763)) | <span class="ambig-status ambig-status--partly">Partial</span> | `Natural`, `Char`, `Symbol`, `Int`, `Word`, and small `Integer` (`'IS n#`) numerals, certified guard/`if` `Num` instances, and `String` literals at kind `String` promote. **Open:** large `Integer` outside `Int#` range, fractional, polymorphic literals, and arbitrary uncertified `Num` instances. | `NativeIntLiterals`, `NativeAutoNumLiterals`, `RoadmapPromoteLiteralsBrokenInteger`, `RoadmapPromoteLiteralsBrokenUserNumIf` |
-| [Promote unboxed types](https://ghc.serokell.io/dh#promote-unboxed-types) | Pending ([GHC #14180](https://gitlab.haskell.org/ghc/ghc/-/issues/14180), [#18624](https://gitlab.haskell.org/ghc/ghc/-/issues/18624), [#22539](https://gitlab.haskell.org/ghc/ghc/-/issues/22539)) | <span class="ambig-status ambig-status--partly">Partial</span> | Constructors with `Int` or small `Integer` fields promote and a family can match `I# 3#`. **Open:** large `Integer` and `Text` literals, and unlifted kinds such as `(x :: Int#)`. | `NativeUnboxedTupleAndCharPrim`, `RoadmapPromoteUnboxedTypesBrokenIntegerField` |
-| [Promote classes](https://ghc.serokell.io/dh#promote-classes) | Pending | <span class="ambig-status ambig-status--partly">Partial</span> | A class method at a known instance reduces in a type. **Open:** a method whose dictionary comes from a class constraint does not reduce ([L5](/ambiguities/#l5)). | `NativeMultiParamMethodOpenEq`, `NativeTableLocalInstance` |
-| [Function promotion](https://ghc.serokell.io/dh#function-promotion) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst), [GHC #21605](https://gitlab.haskell.org/ghc/ghc/-/issues/21605)) | <span class="ambig-status ambig-status--partly">Partial &middot; Decisions B1-B6, T1-T2</span> | Structural functions (including mutual indexed SCCs and sub-pattern recursion), Prelude list functions, lambdas, imported instance methods, and closed calls over `Int`, `Word`, and small `Integer` reduce; imported top-level constants work as opaque retained indices; module boundaries ([decision](#dec-b1b6), [B1-B6](/ambiguities/#b1)) and termination ([decision](#dec-t1t2), [T1-T2](/ambiguities/#t1)) decided. **Open:** caller of an uncertified helper ([L2](/ambiguities/#l2)), user rewrite rules ([L4](/ambiguities/#l4)), 0-ary constant body unfolding ([L6](/ambiguities/#l6)). | `NativeSourceTable`, `NativeMutualLargeElimData`, `RoadmapFunctionPromotionBrokenImportedConstant`, `TopLevelConstantTypeMismatch` |
-| [Data family promotion](https://ghc.serokell.io/dh#data-family-promotion) | Pending ([Proposal #456](https://github.com/ghc-proposals/ghc-proposals/discussions/456), [GHC #15245](https://gitlab.haskell.org/ghc/ghc/-/issues/15245)) | <span class="ambig-status ambig-status--partly">Partial</span> | Data-instance constructors promote. **Open:** a dependent match on a retained data-family value does not refine types. | `NativeDataFamilyPromotion`, `NativeDataFamilyNewtypeExistential` |
-| [Clean up the language](https://ghc.serokell.io/dh#clean-up-the-language) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate; `Existential quantification` and `Visible forall` remain partial. | See subtasks |
-| [Existential quantification](https://ghc.serokell.io/dh#existential-quantification) | Pending ([Proposal #473](https://github.com/ghc-proposals/ghc-proposals/pull/473)) | <span class="ambig-status ambig-status--partly">Partial</span> | `exists` types with implicit packing, `Pack`, and `withEvidence` work. **Open:** type inference does not implicitly open a qualified pair `C /\ t`. | `NativeExistsQualifiedPack`, `NativeExistsInferredResult`, `NativeExistentialSource` |
-| [Visible forall](https://ghc.serokell.io/dh#visible-forall) | Pending ([Proposal #81](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0081-forall-arrow.rst), [#281](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0281-visible-forall.rst)) | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Kinds, required type arguments, and GADTs work. **Open:** class methods and pattern synonyms are not implemented. | See subtasks |
+| [Dependent products](https://ghc.serokell.io/dh#dependent-products) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)) | <span class="ambig-status ambig-status--partly">Partial &middot; Decision A1</span> | `foreach` arguments, dependent matches (including multi-index GADT branches, `!`/`StrictData`, and ordinary `UNPACK`), `foreach` callbacks, and uncertified calls as retained arguments via `U:f` ([L3](/ambiguities/#l3)) work; implicit quantification resolved ([decision](#dec-a1), [A1](/ambiguities/#erratum-378-foreach)). **Open:** `UNPACK` on retained `foreach` fields, dependent payload fields, and equality-bearing fields stay boxed ([C1](/ambiguities/#c1)). | `NativeAbsurdForEachCoverage`, `UnpackRetainedCon`, `RoadmapDependentProductsBroken` |
+| [Dependent Core language](https://ghc.serokell.io/dh#dependent-core-language) | Pending ([GHC #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)) | <span class="ambig-status ambig-status--partly">Partial (Wave 12 doc sync)</span> | Native dependent Core passes Core Lint, STG Lint, and Cmm Lint at `-O2`; Wave 9c+10+11 landed formal typing rules ([Dependent Core](/core/)) and homogeneous primitive equality (`~#`/`~R#`/`~P#`), pending `ROADMAP.md` card closure in Wave 12. | `NativeDepFunUnfolding`, `NativeSimplifier`, `NativeHomogeneousGadtBinders` |
+| [Universal promotion](https://ghc.serokell.io/dh#universal-promotion) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate of the five promotion cards (`Function promotion`, `Promote literals`, and `Promote unboxed types` are implemented; `Promote classes` and `Data family promotion` await Wave 12 `ROADMAP.md` closure). | See subtasks |
+| [Promote classes](https://ghc.serokell.io/dh#promote-classes) | Pending | <span class="ambig-status ambig-status--partly">Partial (Wave 12 doc sync)</span> | Known instances and Wave 10 polymorphic, constrained, and multi-parameter class methods (`ClassAppTy`) reduce in types ([L5](/ambiguities/#l5)); awaiting `ROADMAP.md` closure in Wave 12. | `NativeMultiParamMethodOpenEq`, `NativeTableLocalInstance` |
+| [Data family promotion](https://ghc.serokell.io/dh#data-family-promotion) | Pending ([Proposal #456](https://github.com/ghc-proposals/ghc-proposals/discussions/456), [GHC #15245](https://gitlab.haskell.org/ghc/ghc/-/issues/15245)) | <span class="ambig-status ambig-status--partly">Partial (Wave 12 doc sync)</span> | Data-instance constructors promote and Wave 10 added dependent-match refinement on retained data-family values; awaiting `ROADMAP.md` closure in Wave 12. | `NativeDataFamilyPromotion`, `NativeDataFamilyNewtypeExistential` |
+| [Clean up the language](https://ghc.serokell.io/dh#clean-up-the-language) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate; `Existential quantification` is now closed and `Visible forall` awaits Wave 12 `ROADMAP.md` sync. | See subtasks |
+| [Visible forall](https://ghc.serokell.io/dh#visible-forall) | Pending ([Proposal #81](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0081-forall-arrow.rst), [#281](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0281-visible-forall.rst)) | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Kinds, required type arguments, and GADTs work; Wave 10 also landed `-XClassMethodHeaders` and visible `forall` in pattern synonyms (awaiting `ROADMAP.md` sync). | See subtasks |
 
 ---
 
-## 4. Open cards: not implemented (3 of 55) {#open-cards}
+## 4. Open cards in `ROADMAP.md` (3 of 55, implementations landed in Wave 9c+10+11) {#open-cards}
 
-Three roadmap cards are rejected by `TharkunAB/dependent-ghc` today. Two of them
-already have provisional specifications drafted in the repository, waiting on
-the GHC proposal process before entering the language.
+In `docs/dependent-haskell/ROADMAP.md` at `e45530b2f9`, these three cards are
+still listed as open pending the Wave 12 documentation pass, though their
+compiler implementations already landed in Wave 9c+10+11 (`e45530b2f9`):
 
-| Card | Upstream tracking | Status | Current behavior &amp; path forward | Reference |
+| Card | Upstream tracking | Status | Current behavior in `e45530b2f9` | Reference |
 | :--- | :--- | :--- | :--- | :--- |
-| [Homogeneous equality](https://ghc.serokell.io/dh#homogeneous-equality) | Pending ([GHC #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)) | <span class="ambig-status ambig-status--open">Not implemented</span> | Core primitive equality `~#` remains heterogeneous (`forall k1 k2. k1 -> k2 -> CONSTRAINT ZeroBitRep`). Tracked upstream in [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368). | [Ambiguities L7](/ambiguities/#l7) |
-| [Visible class variables](https://ghc.serokell.io/dh#visible-class-variables) | Pending ([Proposal #267](https://github.com/ghc-proposals/ghc-proposals/pull/267), [GHC #25352](https://gitlab.haskell.org/ghc/ghc/-/issues/25352), [#26247](https://gitlab.haskell.org/ghc/ghc/-/issues/26247)) | <span class="ambig-status ambig-status--open">Not implemented</span> | Method header `bitSize b :: Int` is a parse error. The workaround with an equality constraint works. Needs a GHC proposal. | [Provisional spec](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/specs/visible-class-variables.md) |
-| [Visible forall in pattern synonyms](https://ghc.serokell.io/dh#visible-forall-in-pattern-synonyms) | Pending ([GHC #23704](https://gitlab.haskell.org/ghc/ghc/-/issues/23704)) | <span class="ambig-status ambig-status--open">Not implemented</span> | GHC rejects `pattern P :: forall a -> a -> T a` with `pattern P a x = MkT a x`. Needs a GHC proposal. | [Provisional spec](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/specs/vdq-pattern-synonyms.md) |
+| [Homogeneous equality](https://ghc.serokell.io/dh#homogeneous-equality) | Pending ([GHC #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)) | <span class="ambig-status ambig-status--partly">Landed (Wave 12 doc sync)</span> | Wave 10 made Core primitive equality (`~#`, `~R#`, `~P#`) homogeneous (`f167e34312`), aligned with [Dependent Core](/core/) and `GHC.Core.Lint`. | [Dependent Core](/core/), [Ambiguities L7](/ambiguities/#l7) |
+| [Visible class variables](https://ghc.serokell.io/dh#visible-class-variables) | Pending ([Proposal #267](https://github.com/ghc-proposals/ghc-proposals/pull/267), [GHC #25352](https://gitlab.haskell.org/ghc/ghc/-/issues/25352), [#26247](https://gitlab.haskell.org/ghc/ghc/-/issues/26247)) | <span class="ambig-status ambig-status--partly">Landed (Wave 12 doc sync)</span> | Wave 10 implemented `-XClassMethodHeaders` (`6b9ebbe526`) for method headers such as `bitSize b :: Int`. Still needs an upstream GHC proposal. | [Provisional spec](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/specs/visible-class-variables.md) |
+| [Visible forall in pattern synonyms](https://ghc.serokell.io/dh#visible-forall-in-pattern-synonyms) | Pending ([GHC #23704](https://gitlab.haskell.org/ghc/ghc/-/issues/23704)) | <span class="ambig-status ambig-status--partly">Landed (Wave 12 doc sync)</span> | Wave 10 implemented visible `forall` in pattern synonym signatures, declarations, and Template Haskell (`c08e01153f`). Still needs an upstream GHC proposal. | [Provisional spec](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/specs/vdq-pattern-synonyms.md) |
 
 ---
 
-## 5. Summary of remaining open gaps {#open-gaps}
+## 5. Summary of `L1`-`L7` and remaining open gaps {#open-gaps}
 
 ### Tracked in [Notes & Errata](/ambiguities/) (`L1`-`L7`)
 
-- **[L1](/ambiguities/#l1):** A constructor with an equality context after a
-  retained field, or with one retained field and a computed result index, cannot
-  be promoted (`Universal promotion`, `Nested quantification in GADTs`;
-  [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst)).
-- **[L2](/ambiguities/#l2):** Under investigation. A function whose equation
-  calls a helper without checked equations gets no table at all
-  (`Function promotion`).
-- **[L3](/ambiguities/#l3):** A retained argument cannot be a call of a function
-  without checked equations (`Dependent products`).
-- **[L4](/ambiguities/#l4):** Resolved for GHC boot-library rewrite rules; a
-  user `RULES` pragma that can change a call is still refused
-  (`Open term evaluator`, [GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413)).
-- **[L5](/ambiguities/#l5):** A class method does not reduce in a type when it
-  gets its dictionary from a constraint (`Promote classes`).
-- **[L6](/ambiguities/#l6):** Resolved for closed evaluation over `Int`, `Word`,
-  small `Integer` (`'IS n#`), `fromIntegral`, numeral-first `List Int`
-  equalities, and certified `if`/guard `Num` instances; large `Integer`
-  (`IP`/`IN`), arbitrary uncertified `Num` instances, bare top-level constants
-  in signatures, and 0-ary algebraic constant body unfolding remain open
-  (`Function promotion`, `Promote literals`,
-  [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509)).
-- **[L7](/ambiguities/#l7):** Core equality `~#` stays heterogeneous
-  (`Homogeneous equality`, `Dependent Core language`,
-  [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)).
+- **[L1](/ambiguities/#l1):** Implemented for post-field equality/type
+  telescopes and computed result indices (`C3`); constructors with prefix
+  contexts or post-field class constraints stay unpromotable under
+  [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst).
+- **[L2](/ambiguities/#l2):** Implemented (`uninterpEquationTables` publishes
+  checked equations on the opaque head `U:f` while closed calls run `ClosedEval`
+  first).
+- **[L3](/ambiguities/#l3):** Implemented (saturated uncertified top-level calls
+  accepted as retained `foreach` arguments via opaque `U:f`).
+- **[L4](/ambiguities/#l4):** Implemented for boot-library rules and
+  equationally verified user `RULES`; unverified altering user rules remain
+  refused ([GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413)).
+- **[L5](/ambiguities/#l5):** Wave 10 landed polymorphic, constrained, and
+  multi-parameter class method reduction (`ClassAppTy`); awaiting `ROADMAP.md`
+  closure in Wave 12.
+- **[L6](/ambiguities/#l6):** Implemented for closed evaluation over `Int`,
+  `Word`, small and large `Integer`, `Double`, `Float`, `fromIntegral`,
+  numeral-first `List Int`, certified guard/`if` `Num` instances, bare and
+  `-O1` imported 0-ary top-level constants, and dependent-pair calls; arbitrary
+  uncertified `Num` instances remain open
+  ([Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509)).
+- **[L7](/ambiguities/#l7):** Wave 10 made Core primitive equality (`~#`,
+  `~R#`, `~P#`) homogeneous (`f167e34312`, [Dependent Core](/core/)), awaiting
+  `ROADMAP.md` closure in Wave 12
+  ([GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)).
 
-### Additional open gaps without `L`-entries
+### Additional remaining boundaries
 
-- `UNPACK` pragmas on retained constructor fields (`Dependent products`,
-  `Dependent sums`; `!` and `-XStrictData` work).
-- Dependent pattern match on a retained data-family value
-  (`Data family promotion`, [Proposal `#456`](https://github.com/ghc-proposals/ghc-proposals/discussions/456), [GHC `#15245`](https://gitlab.haskell.org/ghc/ghc/-/issues/15245)).
-- Large `Integer` (`IP`/`IN`), fractional, `Text`, and polymorphic literals
-  (`Promote literals`, [Proposal `#154`](https://github.com/ghc-proposals/ghc-proposals/pull/154), [GHC `#10776`](https://gitlab.haskell.org/ghc/ghc/-/issues/10776), [GHC `#24763`](https://gitlab.haskell.org/ghc/ghc/-/issues/24763)),
-  and unlifted kinds such as `(x :: Int#)` (`Promote unboxed types`,
-  [GHC `#14180`](https://gitlab.haskell.org/ghc/ghc/-/issues/14180), [GHC `#22539`](https://gitlab.haskell.org/ghc/ghc/-/issues/22539)).
-- Implicit opening of a qualified existential pair `C /\ t`
-  (`Existential quantification`, [Proposal `#473`](https://github.com/ghc-proposals/ghc-proposals/pull/473)).
-- Top-level 0-ary constant body unfolding in types (`Function promotion`).
-- Visible `forall` in class methods and pattern synonyms
-  ([Proposal `#267`](https://github.com/ghc-proposals/ghc-proposals/pull/267),
-  [GHC `#25352`](https://gitlab.haskell.org/ghc/ghc/-/issues/25352),
-  [GHC `#26247`](https://gitlab.haskell.org/ghc/ghc/-/issues/26247),
-  [GHC `#23704`](https://gitlab.haskell.org/ghc/ghc/-/issues/23704)).
+- `UNPACK` pragmas on retained `foreach` fields, dependent payload fields, and
+  equality-bearing strict fields (ordinary fields of retained constructors and
+  dependent records unpack; `!` and `-XStrictData` work).
+- `Text` literals, negative polymorphic numerals, and arbitrary uncertified
+  `Num` instances in types (`Promote literals`, `Promote unboxed types`).
+- Upstream GHC proposal adoption for `-XClassMethodHeaders`
+  ([Proposal `#267`](https://github.com/ghc-proposals/ghc-proposals/pull/267))
+  and visible `forall` in pattern synonyms
+  ([GHC `#23704`](https://gitlab.haskell.org/ghc/ghc/-/issues/23704)).
 
 ---
 

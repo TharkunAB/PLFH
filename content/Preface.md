@@ -36,9 +36,9 @@ from Agda appear throughout the text:
 1. **Totality and partiality.** Agda enforces termination and positivity checks
    so every well-typed term denotes a total value. Without totality, a
    non-terminating loop or `undefined` could inhabit any type, including a false
-   proposition. GHC does not enforce totality by default, though `-Wtotality`
+   proposition. GHC does not enforce totality by default, though `-Wnon-total`
    (`-Wnon-positive-datatypes` and `-Wnon-total-bindings`, upgradeable with
-   `-Werror=totality`) provides opt-in checks; see the
+   `-Werror=non-total`) provides opt-in checks; see the
    [Curry's Paradox preset](/playground/?preset=curry-paradox) in the
    Playground. Every proof in PLFH is
    written by structural recursion on finite inductive inputs, without typed

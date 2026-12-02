@@ -64,6 +64,7 @@ main = do
             , "content/DependentLibraries.md"
             , "content/Changelog.md"
             , "content/Roadmap.md"
+            , "content/Core.md"
             , "content/Ambiguities.md"
             , "content/Status.md"
             , "content/Citing.md"
@@ -311,6 +312,7 @@ pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl wasmGhcRev =
     <> field "navDepBase" (mkNavActive "dependent-libraries/index.html")
     <> field "navSetup" (mkNavActive "setup/index.html")
     <> field "navRoadmap" (mkNavActive "roadmap/index.html")
+    <> field "navCore" (mkNavActive "core/index.html")
     <> field "navAmbiguities" (mkNavActive "ambiguities/index.html")
     <> field "navChangelog" (mkNavActive "changelog/index.html")
     <> field "prevUrl" (mkNavUrl "prev")

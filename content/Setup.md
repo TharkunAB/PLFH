@@ -75,7 +75,7 @@ _build/stage1/bin/ghc --version
 
 ## Companion libraries and plugins
 
-Four companion repositories work with this compiler:
+Three companion repositories work with this compiler:
 
 - [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries):
   eight-package standard library monorepo (`dependent-base`, `dependent-linear`,
@@ -85,13 +85,15 @@ Four companion repositories work with this compiler:
 - [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search):
   hole-fit plugin (`-fplugin=Dependent.Plugin.ProofSearch`) for congruence and
   transitivity subgoal refinements and bounded proof search.
-- [`TharkunAB/dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq):
-  typechecker plugin (`-fplugin=Dependent.Plugin.ObsEq`, idea by Jules
-  `@analytichegel`) for QuickCheck observational-equality testing and
-  counterexample shrinking.
-- [`TharkunAB/dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-liquid-haskell-plugin):
-  Liquid Haskell + Z3 bridge plugin (`-fplugin=Dependent.Plugin.Liquid`) for PLE
-  equality proofs (`liquid`, `byLiquid`, `&:`) and `Refined` subset types.
+- [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins):
+  consolidated typechecker plugin monorepo housing `dependent-obs-eq`
+  (`-fplugin=Dependent.Plugin.ObsEq`, QuickCheck observational-equality testing
+  and counterexample shrinking, idea by Jules `@analytichegel`),
+  `dependent-eqsat` (`-fplugin=Dependent.Plugin.EqSat`, equality saturation,
+  zero-`UnivCo` Core proof synthesis, and hole-fit proof-term insertion via
+  `cfta:egraph`), and `dependent-liquid-haskell-plugin`
+  (`-fplugin=Dependent.Plugin.Liquid`, Liquid Haskell PLE and Z3 bridge for
+  `liquid`, `byLiquid`, `&:`, and `Refined` subset types).
 
 ## Installing packages with `dependent.head.hackage` {#dependent-hackage}
 
@@ -177,15 +179,19 @@ for details and live examples.
 
 Useful optional flags:
 
-- `-Wtotality`: opt-in structural totality warnings, split into
+- `-Wnon-total`: opt-in structural totality warnings, split into
   `-Wnon-positive-datatypes` and `-Wnon-total-bindings` (upgrade to errors with
-  `-Werror=totality`; use `-ddump-totality` for a full per-binding dump).
+  `-Werror=non-total`; use `-ddump-totality` for a full per-binding dump and
+  `{-# TOTAL f #-}` / `{-# PARTIAL f #-}` for per-binding annotations).
 - `-frefinement-level-hole-fits=2 -fabstract-refinement-hole-fits`: refinement
   hole fits for interactive typed-hole proofs.
 - `-fplugin=Dependent.Plugin.ProofSearch`: bounded proof search and subgoal
   refinements on typed holes.
 - `-fplugin=Dependent.Plugin.ObsEq`: observational-equality testing on open
   uninterpreted function calls.
+- `-fplugin=Dependent.Plugin.EqSat`: equality saturation (`cfta:egraph`),
+  zero-`UnivCo` Core proofs (`strict-fc`), and clickable hole-fit proof-term
+  synthesis.
 - `-fplugin=Dependent.Plugin.Liquid`: Liquid Haskell PLE and Z3 refinement
   verification for Dependent Haskell equalities and `Refined` types.
 

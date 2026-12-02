@@ -15,12 +15,12 @@ directly on stock GHC `base` runtime datatypes (`Bool`, `Maybe`, `Either`,
 `Haskell2010` modules can import compiled `.hi` interfaces without enabling
 `-XDependentTypes`.
 
-Every module in **`dependent-base`** is precompiled into the browser WebAssembly
-bundle and ready to use in PLFH's interactive GHCi sessions. All eight packages
-build natively together with `cabal build --with-compiler=/path/to/ghc all`,
-generated Haddock documentation is published at
-[`dh-hackage.tharkun.se`](https://dh-hackage.tharkun.se/), and prepackaged releases
-plus patched ecosystem tools are served via the
+Every module in **`dependent-base`** and **`dependent-math`** is precompiled
+into the browser WebAssembly bundle and ready to use in PLFH's interactive GHCi
+sessions. All eight packages build natively together with
+`cabal build --with-compiler=/path/to/ghc all`, generated Haddock documentation
+is published at [`dh-hackage.tharkun.se`](https://dh-hackage.tharkun.se/), and
+prepackaged releases plus patched ecosystem tools are served via the
 [`dependent-hackage`](#dependent-hackage) Cabal overlay.
 
 Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-hackage) &middot;
@@ -32,7 +32,7 @@ Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-h
 | :--- | :--- | :--- | :--- |
 | [`dependent-base`](#dependent-base) | Core runtime datatypes, certified total operations, indexed `Vec`/`Fin`/`List`/`NonEmpty`, `Decision`, `Sigma`, `Exists`, and proof combinators (`base`-only, standalone) | Preloaded in GHCi | [`dependent-base/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-base) |
 | [`dependent-linear`](#dependent-linear) | Dependent linear-type bridge built on `linear-base`: `Consumable`/`Dupable`/`Movable` for `dependent-base`, length-indexed linear `LVec`, indexed protocols (`LTrans`, `Budget`, `LinearChannel`), and Rank-2 regions (`Region`/`Handle`) &amp; resource pools (`Pool`/`Lease`) | Native Cabal | [`dependent-linear/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-linear) |
-| [`dependent-math`](#dependent-math) | Isomorphisms, orders and relations, algebraic structures, lattices and Kleene fixed points, abstract rewriting (Takahashi confluence), and category theory | Native Cabal | [`dependent-math/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math) |
+| [`dependent-math`](#dependent-math) | Isomorphisms, orders and relations, algebraic structures, lattices and Kleene fixed points, abstract rewriting (Takahashi confluence), and category theory (monads as monoids in endofunctors, Yoneda, adjunctions, limits, sheaves, elementary topoi) | Preloaded in GHCi | [`dependent-math/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math) |
 | [`dependent-containers`](#dependent-containers) | Verified sorted lists, zero-bit BST / AVL / Red-Black trees, Leftist heaps with `heapSort`, radix `NatMap`/`NatSet`, Patricia `IntMap`/`IntSet`, prefix `Trie`, size-indexed 2-3 finger trees (`Seq`), Banker's `Queue`, finite directed/weighted graphs (BFS, Dijkstra, Kahn, Kosaraju), `Map`/`Set`, and rose trees | Native Cabal | [`dependent-containers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-containers) |
 | [`dependent-array`](#dependent-array) | Length-indexed immutable and linear mutable arrays (`Array#` and unboxed `ByteArray#`), dimension-indexed 2D matrices, bit-packed `BitSet`, positive-capacity `RingBuffer`, linear union-find (`DisjointSet`), zero-copy `ByteSlice`, linear `ByteBuffer`, and RFC 3629 `Utf8Text` (`-XDependentTypes` + `dependent-linear`) | Native Cabal | [`dependent-array/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-array) |
 | [`dependent-transformers`](#dependent-transformers) | Verified monad transformers (`IdentityT`, `ReaderT`, `StateT`, `ExceptT`, accumulating `WriterT`) with FunExt-free setoid monad, lifting, and algebraic effect laws | Native Cabal | [`dependent-transformers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-transformers) |
@@ -64,8 +64,10 @@ GHC 10.1 source overrides on top of central Hackage and `head.hackage`.
 
 ### Included packages
 
-- **Companion libraries and plugins:** `dependent-base`, `dependent-obs-eq`,
-  `dependent-proof-search`, and `dependent-liquid-haskell-plugin`.
+- **Companion libraries and plugins:** `dependent-base` (and all 8
+  `dependent-libraries` packages), `dependent-obs-eq`,
+  `dependent-proof-search`, `dependent-eqsat` (`cfta`, `core-eqsat-plugin`),
+  and `dependent-liquid-haskell-plugin`.
 - **Patched ecosystem tools:** `fourmolu`, `cabal-gild`, `ghc-exactprint`,
   `liquidhaskell` (`liquid-fixpoint`, `liquidhaskell-boot`, `liquid-prelude`,
   `liquidhaskell`), and `haskell-language-server` (`hls-graph`,
@@ -143,8 +145,15 @@ certified laws. Source: [`dependent-math/`](https://github.com/TharkunAB/depende
 | [`Data.Lattice.FixedPoint.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Lattice/FixedPoint/Dependent.hs) | Finite-height Kleene / Knaster-Tarski least prefixed points, invariant-guarded least fixed points (`InvFiniteHeightSystem`), dual greatest postfixed points with slack-measure termination, and pointwise list lifting |
 | [`Data.Lattice.Order.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Lattice/Order/Dependent.hs) | Algebraic join-semilattices, meet-semilattices, bounded lattices, ordered monoids, induced partial orders (`JoinLE`, `MeetLE`), and canonical `Bool`/`Nat` instances |
 | [`Data.Relation.Rewriting.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Relation/Rewriting/Dependent.hs) | Abstract Rewriting Systems: `Star`, `Conv`, `Join`, deterministic normal-form uniqueness, erased and retained-endpoint Takahashi complete-development confluence (`Triangle`/`Diamond`/`Strip`/`Confluent`), sandwich confluence, and weak simulation lifting |
-| [`Data.Algebra.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Algebra/Dependent.hs) | Law records (`IsSemigroup`, `IsMonoid`, `IsCommutativeMonoid`, `IsSemiring`), first-class bundles, homomorphisms (`IsSemigroupHom`, `IsMonoidHom`), and canonical `Nat`/`Bool`/`[]`/`Ordering` instances |
+| [`Data.Algebra.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Algebra/Dependent.hs) | Law records (`IsSemigroup`, `IsMonoid`, `IsCommutativeMonoid`, `IsSemiring`), first-class bundles, homomorphisms (`SemigroupHom`, `MonoidHom`), and canonical `Nat`/`Bool`/`[]`/`Ordering` instances |
 | [`Data.Category.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Dependent.hs) | `Category` class, `MorEq`/`IdMor`/`CompMor` open type families, `CatIso`, `Hask`, `Discrete`, `Preorder`, `Op`, `Prod`, erased-function `IsFunctor` and `IsNatTrans` bundles, and `Maybe`/`[]`/`Vec` instances |
+| [`Data.Category.Functor.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Functor/Dependent.hs) | General setoid-enriched categories (`GenCat`), functors (`GenFunctor`), full/faithful/essentially surjective predicates, natural transformations (`GenNatTrans`) with interchange law, equivalence of categories, and functor categories (`FunCat`) |
+| [`Data.Category.Yoneda.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Yoneda/Dependent.hs) | Setoids (`IsSetoid`, `SetoidHom`), presheaves (`PSh`), representable presheaves (`YonedaObj`), the Yoneda embedding (`YonedaEmb`), the Yoneda Lemma with round-trip and naturality proofs, and fullness/faithfulness of Yoneda |
+| [`Data.Category.Adjunction.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Adjunction/Dependent.hs) | Unit-counit adjunctions (`Adjunction`), hom-setoid bijection adjunctions (`HomAdjunction`), two-way equivalence, composition of adjunctions, uniqueness of adjoints, currying, and Peano `plus`/`monus` Galois connection |
+| [`Data.Category.Monad.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Monad/Dependent.hs) | Categorical monads/comonads (`CatMonad`, `CatComonad`), monoidal categories (`MonoidalCategory`, `MonoidObject`, `EndoCat`), the two-way proof that a monad is a monoid in the category of endofunctors (`monadToMonoidInEndofunctors`, `monoidInEndofunctorsToMonad`), Kleisli (`Kleisli`), and Eilenberg-Moore (`EMCat`) adjunctions |
+| [`Data.Category.Limits.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Limits/Dependent.hs) | Initial/terminal objects, binary products/coproducts, equalizers/coequalizers, pullbacks/pushouts with pullback pasting, general cones/limits/colimits (`IsLimit`, `IsColimit`), and right adjoints preserve limits (`rightAdjointPreservesLimit`) |
+| [`Data.Category.Sheaf.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Sheaf/Dependent.hs) | Sieves (`Sieve`), Grothendieck pretopologies/topologies, sites (`Site`), matching families, separated presheaves (`IsSeparated`), sheaves (`IsSheaf`), `Sh` category, and trivial/dense/Alexandrov sites |
+| [`Data.Category.Topos.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Topos/Dependent.hs) | Monomorphisms (`IsMono`), finite limits, exponentials and Cartesian closed categories (`CCC`, `setoidCCC`), subobject classifiers (`SubobjectClassifier`), elementary topoi (`ElementaryTopos`), internal logic, and constructive Heyting algebras (`HeytingAlgebra`) |
 
 ### `dependent-containers` {#dependent-containers}
 
@@ -445,9 +454,7 @@ mul        :: Nat -> Nat -> Nat
 minus      :: Nat -> Nat -> Nat
 minNat     :: Nat -> Nat -> Nat
 maxNat     :: Nat -> Nat -> Nat
-minSize    :: Nat -> Nat -> Nat
 eqNat      :: Nat -> Nat -> Bool
-eqSize     :: Nat -> Nat -> Bool
 compareNat :: Nat -> Nat -> Ordering
 
 natToInt     :: Nat -> Int
@@ -471,8 +478,7 @@ Arithmetic and order lemmas for Peano naturals.
 congSucc      :: forall (m :: Nat) (n :: Nat). m :~: n -> Succ m :~: Succ n
 congFirst     :: forall (f :: Nat %U -> Nat %U -> Nat) r m n. m :~: n -> f m r :~: f n r
 succInjective :: forall {m :: Nat} {n :: Nat}. Succ m :~: Succ n -> m :~: n
-eqSizeRefl    :: foreach (n :: Nat) -> eqSize n n :~: True
-eqNatRefl     :: foreach (n :: Nat) -> eqSize n n :~: True
+eqNatRefl     :: foreach (n :: Nat) -> eqNat n n :~: True
 
 -- Addition
 plusZero  :: foreach (m :: Nat) -> plus m Zero :~: m
@@ -518,9 +524,7 @@ Certified total operations directly over stock `Prelude` lists `[a]`.
 
 ```haskell
 size         :: forall a. [a] -> Nat
-lengthNat    :: forall a. [a] -> Nat
 (++)         :: [a] -> [a] -> [a]
-append       :: forall a. [a] -> [a] -> [a]
 map          :: (a -> b) -> [a] -> [b]
 foldr        :: (a -> b -> b) -> b -> [a] -> b
 zip          :: [a] -> [b] -> [(a, b)]
@@ -554,19 +558,17 @@ mapAppend  :: forall a b. foreach (f :: a -> b) -> foreach (xs :: [a]) -> foreac
 
 lengthAppend     :: forall a. foreach (xs :: [a]) -> foreach (ys :: [a])
                  -> size (xs ++ ys) :~: plus (size xs) (size ys)
-lengthAppendList :: forall a. foreach (xs :: [a]) -> foreach (ys :: [a])
-                 -> size (append xs ys) :~: plus (size xs) (size ys)
 lengthMap        :: forall a b. foreach (f :: a -> b) -> foreach (xs :: [a])
                  -> size (map f xs) :~: size xs
 lengthZip        :: forall a b. foreach (xs :: [a]) -> foreach (ys :: [b])
-                 -> size (zip xs ys) :~: minSize (size xs) (size ys)
+                 -> size (zip xs ys) :~: minNat (size xs) (size ys)
 lengthZipWith    :: forall a b c. foreach (f :: a -> b -> c) -> foreach (xs :: [a]) -> foreach (ys :: [b])
-                 -> size (zipWith f xs ys) :~: minSize (size xs) (size ys)
+                 -> size (zipWith f xs ys) :~: minNat (size xs) (size ys)
 lengthZipMap     :: forall a b c d. foreach (pre :: a -> b) -> foreach (combine :: b -> c -> d)
                  -> foreach (xs :: [a]) -> foreach (ys :: [c])
-                 -> size (zipWith combine (map pre xs) ys) :~: minSize (size xs) (size ys)
+                 -> size (zipWith combine (map pre xs) ys) :~: minNat (size xs) (size ys)
 lengthMapZip     :: forall a b c. foreach (f :: (a, b) -> c) -> foreach (xs :: [a]) -> foreach (ys :: [b])
-                 -> size (map f (zip xs ys)) :~: minSize (size xs) (size ys)
+                 -> size (map f (zip xs ys)) :~: minNat (size xs) (size ys)
 
 lengthReverse          :: forall a. foreach (xs :: [a]) -> size (reverse xs) :~: size xs
 lengthShunt            :: forall a. foreach (xs :: [a]) -> foreach (acc :: [a])
@@ -576,7 +578,7 @@ shuntAppend            :: forall a. foreach (xs :: [a]) -> foreach (ys :: [a])
                        -> shunt xs ys :~: (reverseShunt xs ++ ys)
 reverseShuntInvolutive :: forall a. foreach (xs :: [a]) -> reverseShunt (reverseShunt xs) :~: xs
 lengthTakeSize         :: forall a. foreach (n :: Nat) -> foreach (xs :: [a])
-                       -> size (takeSize n xs) :~: minSize n (size xs)
+                       -> size (takeSize n xs) :~: minNat n (size xs)
 ```
 
 ### `Data.List.Dependent.All` {#datalistdependentall}

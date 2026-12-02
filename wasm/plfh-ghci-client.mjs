@@ -462,7 +462,8 @@ function parseTypedHoles(diagText) {
             indent <= baseIndent &&
             !trimmed.startsWith("::") &&
             !trimmed.startsWith("with ") &&
-            !trimmed.startsWith("where ")
+            !trimmed.startsWith("where ") &&
+            !trimmed.startsWith("--")
           ) {
             if (current) rawItems.push(current.join("\n"));
             current = [trimmed];
@@ -473,17 +474,49 @@ function parseTypedHoles(diagText) {
         if (current) rawItems.push(current.join("\n"));
       }
 
+      const joinExprLines = (exprLines) => {
+        const out = [];
+        for (let i = 0; i < exprLines.length; i++) {
+          const line = exprLines[i];
+          if (/\bof$/.test(line) && i + 1 < exprLines.length && !exprLines[i + 1].startsWith("{")) {
+            const alts = [];
+            for (const rawAlt of exprLines.slice(i + 1)) {
+              if (
+                alts.length === 0 ||
+                (!rawAlt.startsWith("->") && alts[alts.length - 1].includes("->") && rawAlt.includes("->"))
+              ) {
+                alts.push(rawAlt);
+              } else {
+                alts[alts.length - 1] += " " + rawAlt;
+              }
+            }
+            out.push(`${line} { ${alts.join(" ; ")} }`);
+            break;
+          }
+          out.push(line);
+        }
+        return out.join(" ").replace(/\s+/g, " ").trim();
+      };
+
       for (const item of rawItems) {
         const lines = item.split("\n");
-        const headLines = [];
+        const exprLines = [];
+        const sigLines = [];
         const metaLines = [];
-        let inMeta = false;
+        let section = "expr";
         for (const l of lines) {
-          if (/^(?:where|with)\s+/.test(l)) inMeta = true;
-          if (inMeta) metaLines.push(l);
-          else headLines.push(l);
+          if (/^(?:where|with)\s+/.test(l) || /^--/.test(l)) {
+            section = "meta";
+          } else if (section === "expr" && l.startsWith("::")) {
+            section = "sig";
+          }
+          if (section === "meta") metaLines.push(l);
+          else if (section === "sig") sigLines.push(l);
+          else exprLines.push(l);
         }
-        const headJoined = headLines.join(" ").replace(/\s+/g, " ").trim();
+        const exprJoined = joinExprLines(exprLines);
+        const sigJoined = sigLines.join(" ").replace(/\s+/g, " ").trim();
+        const headJoined = [exprJoined, sigJoined].filter(Boolean).join(" ").trim();
         const metaJoined = metaLines.join(" ").replace(/\s+/g, " ").trim();
         if (!headJoined) continue;
 
@@ -2154,6 +2187,90 @@ firstWord = headVec combined
 `,
   },
   {
+    id: "monad-endofunctors",
+    label: "Monad = Monoid in Endofunctors (dependent-math)",
+    replHint: "checkEndoMonoids",
+    code: `{-# LANGUAGE DependentTypes, ListTuplePuns, TypeApplications #-}
+module Playground where
+
+import Data.Category.Adjunction.Dependent (curryAdjunction)
+import Data.Category.Functor.Dependent
+  ( EqMor (MkEqMor)
+  , HaskCat
+  , HaskCatEq (MkHaskCatEq)
+  , HaskListF
+  , HaskMaybeF
+  )
+import Data.Category.Monad.Dependent
+  ( CatMonad (MkCatMonad)
+  , EndoCatEq (MkEndoCatEq)
+  , EndoMonoid (MkEndoMonoid)
+  , ListEtaNT
+  , ListMuNT
+  , MaybeEtaNT
+  , MaybeMuNT
+  , MonoidObject (MkMonoidObject)
+  , adjunctionToMonad
+  , endoMonoidToMonad
+  , listMonad
+  , maybeMonad
+  , monadRoundTrip
+  , monadToMonoidInEndofunctors
+  , monoidInEndofunctorsToMonad
+  , monoidRoundTrip
+  )
+import Data.Nat.Dependent (Nat (..))
+import Data.Type.Equality.Dependent ((:~:) (Refl))
+
+-- Every categorical monad is a monoid object in EndoCat:
+maybeIsMonoid :: EndoMonoid HaskCat HaskMaybeF MaybeEtaNT MaybeMuNT
+maybeIsMonoid = monadToMonoidInEndofunctors maybeMonad
+
+listIsMonoid :: EndoMonoid HaskCat HaskListF ListEtaNT ListMuNT
+listIsMonoid = monadToMonoidInEndofunctors listMonad
+
+-- And every monoid object in EndoCat recovers a categorical monad:
+listBackToMonad :: CatMonad HaskCat HaskListF ListEtaNT ListMuNT
+listBackToMonad = endoMonoidToMonad listIsMonoid
+
+-- Currying (- x Bool) -| (Bool -> -) induces the State Bool monad -> EndoMonoid:
+stateBoolMonoid =
+  monadToMonoidInEndofunctors (adjunctionToMonad (curryAdjunction @Bool))
+
+-- Witness the monoid laws and round-trip proofs on concrete values:
+checkEndoMonoids :: Bool
+checkEndoMonoids =
+  let two = Succ (Succ Zero)
+      three = Succ two
+      mNothing :: Maybe Nat
+      mNothing = Nothing
+      maybeOk = case maybeIsMonoid of
+        MkEndoMonoid mo@(MkMonoidObject _ _ lLaw rLaw aLaw) _ _ ->
+          let lOk = case lLaw of
+                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
+                  MkEqMor (MkHaskCatEq h) -> case (h mNothing, h (Just two)) of
+                    (Refl, Refl) -> True
+              rOk = case rLaw of
+                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
+                  MkEqMor (MkHaskCatEq h) -> case h (Just two) of Refl -> True
+              aOk = case aLaw of
+                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
+                  MkEqMor (MkHaskCatEq h) ->
+                    case h (Just (Just (Just two))) of Refl -> True
+              rtOk = case (monoidInEndofunctorsToMonad mo, monoidRoundTrip @Nat mo) of
+                (MkCatMonad _ _ _ _ _, (MkEqMor (MkHaskCatEq h1), MkEqMor (MkHaskCatEq h2))) ->
+                  case (h1 two, h2 (Just (Just two))) of (Refl, Refl) -> True
+          in lOk && rOk && aOk && rtOk
+      listOk = case (listBackToMonad, monadRoundTrip @Nat maybeMonad) of
+        (MkCatMonad _ _ _ rLaw _, (MkEqMor (MkHaskCatEq e1), MkEqMor (MkHaskCatEq e2))) ->
+          let rOk = case rLaw @Nat of
+                MkEqMor (MkHaskCatEq h) -> case h [two, three] of Refl -> True
+              rtOk = case (e1 two, e2 (Just (Just two))) of (Refl, Refl) -> True
+          in rOk && rtOk
+  in maybeOk && listOk
+`,
+  },
+  {
     id: "linear-protocol",
     label: "Linear Session Protocol",
     replHint: "runSession",
@@ -2811,6 +2928,61 @@ fourColorDemo = (colorPlanar [0], colorPlanar [0, 1, 2, 0])
 `,
   },
   {
+    id: "eqsat-proofs",
+    label: "EqSat Proof Search & Insertion (EqSat)",
+    replHint: "sampleReassocVec",
+    code: `{-# LANGUAGE DataKinds, DependentTypes, GADTs, ListTuplePuns #-}
+{-# OPTIONS_GHC -fplugin=Dependent.Plugin.EqSat -fplugin-opt=Dependent.Plugin.EqSat:strict-fc #-}
+module Playground where
+
+import Data.Nat.Dependent (Nat (..), plus (..))
+import Data.Type.Equality ((:~:) (Refl))
+import Data.Vec.Dependent (Vec (..), toListVec)
+import Dependent.EqSat (EqSatLaw (..), castEqSat, eqSat)
+
+plusZeroR :: foreach (m :: Nat) -> plus m Zero :~: m
+plusZeroR Zero     = Refl
+plusZeroR (Succ m) = case plusZeroR m of Refl -> Refl
+
+plusSuccR :: foreach (m :: Nat) (n :: Nat) -> plus m (Succ n) :~: Succ (plus m n)
+plusSuccR Zero     _ = Refl
+plusSuccR (Succ m) n = case plusSuccR m n of Refl -> Refl
+
+plusAssoc :: foreach (m :: Nat) (n :: Nat) (k :: Nat) -> plus (plus m n) k :~: plus m (plus n k)
+plusAssoc Zero     _ _ = Refl
+plusAssoc (Succ m) n k = case plusAssoc m n k of Refl -> Refl
+
+plusComm :: foreach (m :: Nat) (n :: Nat) -> plus m n :~: plus n m
+plusComm Zero     n = case plusZeroR n of Refl -> Refl
+plusComm (Succ m) n = case (plusComm m n, plusSuccR n m) of (Refl, Refl) -> Refl
+
+lawPlusAssoc :: EqSatLaw (foreach (m :: Nat) (n :: Nat) (k :: Nat) -> plus (plus m n) k :~: plus m (plus n k))
+lawPlusAssoc = EqSatLaw plusAssoc
+
+lawPlusComm :: EqSatLaw (foreach (m :: Nat) (n :: Nat) -> plus m n :~: plus n m)
+lawPlusComm = EqSatLaw plusComm
+
+-- Click Check & Load in GHCi, then click the synthesized proof chip to insert
+-- the 3-step ProofTree term directly over _ (compiles standalone without EqSat!):
+reassocVec ::
+  foreach (n :: Nat) (m :: Nat) (k :: Nat) ->
+  Vec a (plus n (plus m k)) ->
+  Vec a (plus (plus k n) m)
+reassocVec n m k v = _
+
+-- Or discharge automatically with zero UnivCo via castEqSat / eqSat:
+givenPlusLaw ::
+  foreach (n :: Nat) (m :: Nat) (k :: Nat) ->
+  (plus n m ~ k) =>
+  plus (Succ m) n :~: Succ k
+givenPlusLaw _ _ _ = eqSat
+
+sampleReassocVec :: [Int]
+sampleReassocVec =
+  toListVec (reassocVec (Succ Zero) (Succ Zero) (Succ Zero) (VCons 10 (VCons 20 (VCons 30 VNil))))
+`,
+  },
+  {
     id: "liquid-z3",
     label: "Liquid Haskell + Z3 (Optional ~22 MB)",
     replHint: "sampleVecComm",
@@ -2899,7 +3071,7 @@ bogus = Refl
     label: "Totality Warning (Curry's Paradox)",
     replHint: "twoPlusTwoIsFive",
     code: `{-# LANGUAGE DependentTypes #-}
-{-# OPTIONS_GHC -Wtotality #-}
+{-# OPTIONS_GHC -Wnon-total #-}
 module Playground where
 
 import Data.Nat.Dependent (Nat (..), type (+))
@@ -2908,7 +3080,7 @@ import Data.Void (Void, absurd)
 
 -- Curry's paradox (TharkunAB/dependent-ghc#4): a non-strictly-positive datatype inhabits
 -- Void without explicit recursion. GHC flags this with -Wnon-positive-datatypes
--- and -Wnon-total-bindings (change -Wtotality to -Werror=totality to reject it).
+-- and -Wnon-total-bindings (change -Wnon-total to -Werror=non-total to reject it).
 data Bad = MkBad (Bad -> Void)
 
 {-# NOINLINE selfApp #-}

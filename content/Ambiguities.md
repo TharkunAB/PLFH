@@ -19,7 +19,7 @@ For the 55-card tracker against Serokell's Dependent Haskell roadmap, see
 [Roadmap Status](/roadmap/).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`a8b0343c50`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`e45530b2f9`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -53,7 +53,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [B6](#b6) | Bodies of functions from modules without `DependentTypes` | [Function promotion](/roadmap/#dec-b1b6) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live Prelude Core |
 | [C1](#c1) | Equality contexts and type binders after retained `foreach` fields (`#6`) | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst), [GHC `#18389`](https://gitlab.haskell.org/ghc/ghc/-/issues/18389) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live GADT + `forall ->` |
 | [C2](#c2) | Result index computed directly from a retained field | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live computed index |
-| [C3](#c3) | Promotion of a constructor with a field equality | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--open">Limitation (L1)</span> | See [L1](#l1) |
+| [C3](#c3) | Promotion of a constructor with a post-field telescope | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented (L1)</span> | Live promote + `#547` boundary |
 | [C4](#c4) | Dependent record projections &amp; multi-constructor sums | [Dependent sums](/roadmap/#dec-c4) &middot; [Proposal `#282`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst), [`#583`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live nested dot |
 | [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | [No list or tuple puns](/roadmap/#dec-e1) &middot; [Proposal `#475`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0475-tuple-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
 | [E2](#e2) | Deprecation of `-XCUSKs` (warns without removing in legacy editions) | [Deprecate CUSKs](/roadmap/#dec-cusks) &middot; [Proposal `#54`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0054-kind-signatures.rst), [GHC `#12928`](https://gitlab.haskell.org/ghc/ghc/-/issues/12928) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `-XCUSKs` warn |
@@ -63,13 +63,13 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [R1](#r1) | `Type.Reflection.Fun` pattern and arrow matchability | [Unsaturated type families](/roadmap/#dec-242) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [GHC `#23193`](https://gitlab.haskell.org/ghc/ghc/-/issues/23193) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
 | [R2](#r2) | Module of a primitive `TyCon` (`GHC.Internal.Prim`) | [Unsaturated type families](/roadmap/#dec-242) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
 | [M1](#m1) | Coercion between matchable (`M`) and unmatchable (`U`) functions | [Visibility coercions](/roadmap/#dec-m1) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [`#558`](https://github.com/ghc-proposals/ghc-proposals/issues/558), [GHC `#18863`](https://gitlab.haskell.org/ghc/ghc/-/issues/18863) | <span class="ambig-status ambig-status--implemented">Implemented (#242)</span> | Live `@U` VDQ coerce |
-| [L1](#l1) | Promotion of a constructor with an equality after a retained field | [Universal promotion](/roadmap/#open-gaps) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
-| [L2](#l2) | Function calling a non-certified helper in one equation | [Function promotion](/roadmap/#partial-cards) | <span class="ambig-status ambig-status--partly">Under investigation</span> | Stuck + workaround |
-| [L3](#l3) | Uncertified call as a retained argument (`GHC-83605`) | [Dependent products](/roadmap/#partial-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--open">Open</span> | Rejected demo |
-| [L4](#l4) | Prelude functions with rewrite rules (`-O1`/`-O2`) | [Open term evaluator](/roadmap/#dec-l4) &middot; [GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413) | <span class="ambig-status ambig-status--implemented">Resolved (boot rules)</span> | Live `map` + `(++)` |
-| [L5](#l5) | Class method with dictionary from a constraint | [Promote classes](/roadmap/#partial-cards) | <span class="ambig-status ambig-status--open">Open</span> | Rejected + workaround |
-| [L6](#l6) | Computation over numeric types (`Int`, `Word`, small `Integer`) &amp; constants | [Closed term evaluator](/roadmap/#dec-l6) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Resolved (closed eval)</span> | Live `Int`/`Word`/`Integer` |
-| [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#open-cards) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--open">Open</span> | Spec note |
+| [L1](#l1) | Promotion of a constructor with a post-field telescope | [Universal promotion](/roadmap/#open-gaps) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live promote + class fail |
+| [L2](#l2) | Function calling a non-certified helper in one equation | [Function promotion](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented (`U:f`)</span> | Live `U:f` reduction |
+| [L3](#l3) | Uncertified call as a retained argument (`U:f`) | [Dependent products](/roadmap/#partial-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented (`U:f`)</span> | Live retained `U:f` |
+| [L4](#l4) | Rewrite rules under `-O1`/`-O2` (boot + verified user rules) | [Open term evaluator](/roadmap/#dec-l4) &middot; [GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `map` + `(++)` |
+| [L5](#l5) | Class method with dictionary from a constraint (`ClassAppTy`) | [Promote classes](/roadmap/#partial-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live constrained `Size a` |
+| [L6](#l6) | Computation over numeric types &amp; bare/imported 0-ary constants | [Closed term evaluator](/roadmap/#dec-l6) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Int`/`Word`/`Integer` |
+| [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#open-cards) &middot; [Dependent Core](/core/) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--implemented">Implemented (`e45530b2f9`)</span> | Spec note |
 
 ---
 
@@ -461,33 +461,32 @@ foldrNil = Refl
   (thesis §5), *"later binders may depend on earlier ones"*. In the ICFP 2017
   core language, a coercion abstraction can occur under a relevant abstraction.
   Proposal #402 permits *"a free order of quantifiers"*.
-- **Resolution:** A constructor with a `foreach` field accepts `(~)` equality
-  contexts and `forall` type binders (both invisible existential `forall b.` and
-  required `forall b ->`) after and between its fields. Later binders and
-  constraints can mention earlier fields. Type patterns bind an invisible binder
-  at its position (`MkIx n @t q`), including with a kind signature that mentions
-  an earlier field (`MkIx n @(t :: Tag n) q`). The worker takes each binder and
-  coercion at its position in the telescope, and pattern matching brings it into
-  scope after the earlier field patterns.
-- **Reason:** Equalities and dependent kind binders mention earlier fields, so
-  they must appear after those fields in the telescope. Coercions carry no
-  runtime representation.
-- **Status:** Implemented
-  ([`0e7fef8a4c`](https://github.com/TharkunAB/dependent-ghc/commit/0e7fef8a4c),
-  [`eec2a84644`](https://github.com/TharkunAB/dependent-ghc/commit/eec2a84644),
-  [`727a87cc2f`](https://github.com/TharkunAB/dependent-ghc/commit/727a87cc2f),
-  [`17ed207918`](https://github.com/TharkunAB/dependent-ghc/commit/17ed207918),
-  [`d50a68cc6a`](https://github.com/TharkunAB/dependent-ghc/commit/d50a68cc6a),
-  [`87652fe9f8`](https://github.com/TharkunAB/dependent-ghc/commit/87652fe9f8)). Retained
-  constructor fields also support strictness annotations (`!`) and `-XStrictData`,
-  multi-index GADT branches, and in-scope retained indices in kind signatures.
-  Class constraints after a field, a type variable bound after a field appearing
-  in the result type, telescope binders combined with a prefix context or prefix
-  existential, and `UNPACK` on retained constructor fields are not supported yet. CorePrep cannot yet pass a constructed
-  index (such as `Succ Zero`) to a field whose later type binder mentions it in
-  its kind (a variable index works). Template Haskell reifies telescope
-  constructors as quotes (strict/unpacked fields after a telescope binder are
-  not reified yet).
+- **Resolution:** A constructor with a `foreach` field accepts `(~)`, `(~~)`,
+  and ordinary class constraints after and between its fields, combined with
+  prefix contexts or prefix existential type variables, plus `forall` type
+  binders (both invisible existential `forall b.` and required `forall b ->`)
+  after and between its fields. Later binders and constraints can mention
+  earlier fields and prefix type variables. Type patterns bind an invisible
+  binder at its position (`MkIx n @t q`), including with a kind signature that
+  mentions an earlier field (`MkIx n @(t :: Tag n) q`). The worker binds prefix
+  existentials and dictionaries before the fields, takes each post-field
+  coercion or class dictionary at its position in the telescope, and pattern
+  matching brings each group into scope as Givens at its position.
+- **Reason:** Equalities, class constraints, and dependent kind binders can
+  mention earlier fields, so they must appear after those fields in the
+  telescope. Coercions carry no runtime representation; class dictionaries are
+  ordinary lazy dictionary fields.
+- **Status:** Implemented (including passing constructed indices such as
+  `Succ Zero` through CorePrep at `-O0` and `-O2`, strictness bangs `!` /
+  `-XStrictData`, multi-index GADT branches, in-scope retained indices in kind
+  signatures, and `UNPACK` / `-funbox-small-strict-fields` on ordinary strict
+  fields). Remaining boundaries: a type variable bound after a field cannot
+  occur in the result type (Core `DataAlt` binds universal type parameters
+  before fields), implicit parameters and non-class constraint variables are
+  rejected in post-field contexts, and `UNPACK` on retained `foreach` fields,
+  dependent payload fields, and equality-bearing fields stays boxed. Template
+  Haskell reifies telescope constructors as quotes (strict/unpacked fields
+  after a telescope binder are not reified yet).
 
 ### C2. A result index computed from a retained field {#c2}
 
@@ -504,12 +503,15 @@ foldrNil = Refl
 - **Status:** Implemented
   ([`037afa04e8`](https://github.com/TharkunAB/dependent-ghc/commit/037afa04e8)).
 
-### C3. Promotion of a constructor with a field equality {#c3}
+### C3. Promotion of a constructor with a post-field telescope {#c3}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Limitation (see L1)</span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 10, see L1)</span></p>
 
-- **Resolution:** GHC rejects promoting a constructor that has an equality
-  context after its fields. See [L1](#l1) for sources, reason, and workaround.
+- **Resolution:** GHC promotes retained constructors with post-field type or
+  nominal equality binders (`dcTeleBndrs`) and retained constructors with a
+  result equality (`dcEqSpec`) via inferred phantom `CoVar` binders. Constructors
+  with prefix contexts or post-field class constraints stay unpromotable under
+  GHC Proposal `#547`. See [L1](#l1).
 
 Both **C1** (equality contexts and required `forall b ->` binders after a
 `foreach` field) and **C2** (computed result index) compile and run live in
@@ -560,7 +562,8 @@ ltZeroTwoA = LTNatA (Succ Zero)
   - `let`-bound dot receivers must be non-cyclic.
   - Custom user `HasField` instances keep precedence over dependent selector
     rewriting.
-  - `UNPACK` pragmas on retained constructor fields are not supported yet (`!`
+  - `UNPACK` pragmas on ordinary strict fields of retained constructors work
+    (`UnpackRetainedCon`); `UNPACK` on retained `foreach` fields stays open (`!`
     and `-XStrictData` work; see [C1](#c1)).
 
 Both `let`-bound and nested dependent dot projections compile and run live in
@@ -741,11 +744,14 @@ opaqueStuck _ = Refl
   pragma is allowed under Safe Haskell (like `UndecidableInstances`). The
   advisory totality report classifies an asserted function (with no other
   totality failure) and its callers as `total assuming TERMINATING`, listing
-  the assumed functions transitively. `-Wnon-total-bindings` accepts these
-  bindings, while `-Wterminating-pragmas` (`GHC-92843`, included in
-  `-Wtotality`) warns on each use so `-Werror=totality` enforces the
-  pragma-free subset. Without `-XDependentTypes`, the lexer warns under
-  `-Wunrecognised-pragmas` and ignores it.
+  the assumed functions transitively. `-Wnon-total-bindings` and `-Wnon-total`
+  accept these bindings, while the standalone audit flag `-Wterminating-pragmas`
+  (`GHC-92843`) warns on each use so `-Werror=terminating-pragmas` enforces the
+  pragma-free subset. Per-binding `{-# TOTAL f #-}` requires verified totality
+  without `TERMINATING` assumptions, and `{-# PARTIAL f #-}` suppresses
+  `-Wnon-total-bindings` on `f` while keeping `f` uncertified in types. Without
+  `-XDependentTypes`, the lexer warns under `-Wunrecognised-pragmas` and ignores
+  these pragmas.
 - **Status:** Implemented in both certifiers
   ([`43f6eef884`](https://github.com/TharkunAB/dependent-ghc/commit/43f6eef884),
   [`24dd1aca2e`](https://github.com/TharkunAB/dependent-ghc/commit/24dd1aca2e),
@@ -893,157 +899,107 @@ coerceVisible = coerce @(forall t. t -> t) id
 The entries below track programs that the Dependent Haskell specification allows
 but that `TharkunAB/dependent-ghc` does not yet accept, or accepts only in part.
 
-### L1. Promotion of a constructor with an equality after a retained field {#l1}
+### L1. Promotion of a constructor with a post-field telescope {#l1}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-c1c3">Nested GADT quantification</a> &middot; <a href="/roadmap/#open-gaps">Open gaps</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst">Proposal #547</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 10)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-c1c3">Nested GADT quantification</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst">Proposal #547</a></span></p>
 
-- **Limit:** Although [C1](#c1) accepts declaring
-  `LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n`, `LTNat`
-  cannot be used as a **promoted constructor** in a type.
-- **Reason:** The kind of the promoted constructor would contain the equality.
-  Accepted GHC Proposal #547 removed constraints from kinds, so such a kind
-  needs a coercion argument to a promoted constructor, for which GHC has no
-  design. Erasing the coercion from the kind is expected to be unsound together
-  with evaluating functions in types.
-- **Workaround:** Use an explicit propositional equality field (`:~:`) instead
-  of an equality context when the constructor must be promoted.
-- **Related limit:** GHC also does not promote a constructor with exactly one
-  retained field and a computed result index, such as
-  `LTNatA :: foreach (z :: Nat) -> CmpA m (plus m (Succ z))`, even though its
-  kind needs no coercion.
-- **Status:** Open. A solution needs its own design under the Proposal #547
-  constraint.
+- **Former limit:** Constructors with a post-field equality context
+  (`LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n`) or a
+  single retained field with a computed result index could not be promoted.
+- **Resolution:** GHC now promotes retained constructors with post-field type
+  or nominal equality binders (`dcTeleBndrs`) and retained constructors with a
+  result equality (`dcEqSpec`). Each post-field nominal equality becomes an
+  inferred `CoVar` binder (`Phantom` role); type-level applications emit a
+  Wanted nominal equality, and type-family LHS patterns bind a fresh pattern
+  `CoVar` in `CoAxBranch.cab_cvs`.
+- **Remaining boundary:** Constructors with prefix contexts or post-field
+  **class** constraints (`Show a =>`) remain unpromotable per accepted GHC
+  Proposal `#547`.
 
-Click **Verify Failure (Wasm)** to see C1 accept `data Cmp`, while promoting
-`LTNat` in a type is rejected with `GHC-83605` (*"A constructor with an equality
-context after its fields cannot be promoted. A kind cannot contain
-constraints."*):
-
-```{.haskell .fail data-expect="GHC-83605"}
-{-# LANGUAGE DependentTypes #-}
-module L1PromoteFieldEqualityFail where
-
-import Data.Nat.Dependent (Nat (..), plus (..))
-import Data.Type.Equality ((:~:) (Refl))
-
--- C1 accepts this constructor declaration:
-data Cmp (m :: Nat) (n :: Nat) where
-  LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n
-
--- L1 / C3: promoting LTNat in a type is rejected (#547).
-badPromote :: (LTNat Zero :: Cmp Zero (Succ Zero)) :~: LTNat Zero
-badPromote = Refl
-```
-
-Using an explicit `:~:` field instead compiles cleanly:
+Promoting `LTNat` with a post-field nominal equality now compiles live in
+WebAssembly GHCi:
 
 ```haskell
 {-# LANGUAGE DependentTypes #-}
-module L1EqFieldWorkaround where
+module L1PromoteFieldEqualityOk where
 
 import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality ((:~:) (Refl))
 
--- Workaround for L1: store equality as an explicit `:~:` field.
+-- C1 + C3/L1: post-field equality telescopes now promote cleanly!
 data Cmp (m :: Nat) (n :: Nat) where
-  LTNat :: foreach (z :: Nat) -> (n :~: plus m (Succ z)) -> Cmp m n
+  LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n
 
-ltZeroOne :: Cmp Zero (Succ Zero)
-ltZeroOne = LTNat Zero Refl
+goodPromote :: (LTNat Zero :: Cmp Zero (Succ Zero)) :~: LTNat Zero
+goodPromote = Refl
 ```
 
 ### L2. A function that calls a function without a table {#l2}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--partly">Under investigation</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Function promotion</a> &middot; <a href="https://ghc.serokell.io/dh#function-promotion">Serokell card</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 10, U:f)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Function promotion</a> &middot; <a href="https://ghc.serokell.io/dh#function-promotion">Serokell card</a></span></p>
 
-- **Sources:** Eisenberg's thesis (§3.3.3): *"Idris embraces partiality, but
-  then refuses to evaluate partial functions during type-checking. Dependent
-  Haskell, on the other hand, does not care about totality."* Proposal #378
-  makes an unreduced call equal only to itself.
-- **Problem:** A function whose equation calls a helper without checked
-  equations (for example, a `Type`-returning stub defined as `undefined`) gets
-  no table at all. A data declaration sees only the opaque head `U:f`, and no
-  equation of `f` reduces, including equations that never make the call.
-- **Intended rule:** `f` gets its table, and only the uncertified call becomes
-  the opaque head `U:g`. The closed evaluator still runs first, with the table
-  as fallback.
-- **Workaround:** Give the helper checked equations, or move the uncovered case
-  into a separate function.
-- **Status:** Under investigation. A first attempt installed the incomplete
-  table as `T:f`; the next design places the equations on the opaque head `U:f`
-  instead.
+- **Former problem:** A function whose equation called a helper without checked
+  equations (such as `stub = undefined`) received no table at all, so even
+  equations that never touched `stub` stayed stuck.
+- **Resolution:** `GHC.Tc.Gen.SourceTable.uninterpEquationTables` now publishes
+  checked structural equations directly on the opaque head `U:f` (referencing
+  uncertified callees via their opaque `U:g` families) without installing a
+  `T:f` table. Closed calls still run `ClosedEval` first, and body withholding
+  (`withholdSourceBodies`) still strips equations from `U:f` when the export
+  list hides the body of `f`.
 
-Here, the `Succ` branch calls `stub = undefined`, so `myTy` receives no checked
-equations and even `myTy Zero :~: Int` stays stuck (`GHC-83865`):
-
-```{.haskell .fail data-expect="GHC-83865"}
-{-# LANGUAGE DependentTypes #-}
-module L2WholeFunctionStuck where
-
-import Data.Kind (Type)
-import Data.Nat.Dependent (Nat (..))
-import Data.Type.Equality ((:~:) (Refl))
-
-stub :: Nat -> Type
-stub = undefined
-
-myTy :: Nat -> Type
-myTy Zero     = Int
-myTy (Succ k) = stub k
-
--- Even though `myTy Zero` does not touch `stub`, `myTy` has no equations (L2).
-stuckOnZero :: myTy Zero :~: Int
-stuckOnZero = Refl
-```
-
-Giving `stub` checked equations restores reduction for `myTy`:
+Even though the `Just` branch calls uncertified `fromInt` (which recurses on
+`Int` and has no `T:fromInt` table), `orZero Nothing :~: Zero`, open
+`orZero (Just k) :~: fromInt k`, and closed `orZero (Just 2) :~: 2` all reduce
+live via `U:orZero`:
 
 ```haskell
 {-# LANGUAGE DependentTypes #-}
-module L2Workaround where
+module L2UninterpEquationsOk where
 
-import Data.Kind (Type)
 import Data.Nat.Dependent (Nat (..))
 import Data.Type.Equality ((:~:) (Refl))
 
-stub :: Nat -> Type
-stub _ = Bool
+-- Uncertified recursion on Int (no T:fromInt table):
+fromInt :: Int -> Nat
+fromInt 0 = Zero
+fromInt k = Succ (fromInt (k - 1))
 
-myTy :: Nat -> Type
-myTy Zero     = Int
-myTy (Succ k) = stub k
+orZero :: Maybe Int -> Nat
+orZero Nothing  = Zero
+orZero (Just k) = fromInt k
 
-zeroChecks :: myTy Zero :~: Int
-zeroChecks = Refl
+-- L2 (implemented): checked equations on `U:orZero` reduce both branches,
+-- and closed calls still run ClosedEval first.
+eqNothing :: orZero Nothing :~: Zero
+eqNothing = Refl
+
+eqJustRigid :: foreach (k :: Int) -> orZero (Just k) :~: fromInt k
+eqJustRigid _ = Refl
+
+eqJustClosed :: orZero (Just (2 :: Int)) :~: Succ (Succ Zero)
+eqJustClosed = Refl
 ```
 
 ### L3. A call without checked equations as a retained argument {#l3}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Dependent products</a> &middot; <a href="https://ghc.serokell.io/dh#dependent-products">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 10, U:f)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Dependent products</a> &middot; <a href="https://ghc.serokell.io/dh#dependent-products">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a></span></p>
 
-- **Sources:** GHC Proposal #378 (*"Dependent application and the Static
-  Subset"*) allows `f (reverse xs)` as a retained argument because *"reverse
-  equals only itself and xs equals only itself"*.
-- **Limit:** A retained argument cannot be a call of a function that has no
-  checked source equations. For example, `fromInt :: Int -> Nat` recurses on
-  `Int`; GHC rejects `vreplicate (fromInt k) 'x'` with `GHC-83605` (*"No
-  checked source equations are available for 'fromInt' in this retained
-  argument"*). The `TERMINATING` pragma does not help here.
-- **Reason:** Without a type-checker plugin, GHC uses a call in a retained
-  argument only through its checked equations. A type signature still accepts
-  the same call as a type equal only to itself (see [T1](#t1)).
-- **Workaround:** Bind the call to a local variable
-  (`let n = fromInt k in vreplicate n 'x'`) when the result type does not name
-  the call. When the signature names `Vec Char (fromInt k)`, the local variable
-  `n` does not match `fromInt k` (`GHC-83865`).
-- **Status:** Open.
+- **Former limit:** Passing an uncertified top-level call such as
+  `vreplicate (fromInt k) 'x'` as a retained `foreach` argument failed with
+  `GHC-83605`.
+- **Resolution:** Under `-XDependentTypes`, a saturated call of a top-level
+  function `g` without checked equations is accepted as a retained `foreach`
+  argument with opaque index `U:g args` (`UninterpTableId`). Two distinct
+  uncertified calls never unify, and body withholding (`WithheldBodyId`) stays
+  preserved.
 
-Click **Verify Failure (Wasm)** to see GHC reject `vreplicate (fromInt k) 'x'`
-with `GHC-83605`:
+Passing `(fromInt k)` directly as a retained `foreach` argument now compiles
+live in WebAssembly GHCi:
 
-```{.haskell .fail data-expect="GHC-83605"}
+```haskell
 {-# LANGUAGE DependentTypes #-}
-module L3RetainedUncertifiedFail where
+module L3RetainedUncertifiedOk where
 
 import Data.Nat.Dependent (Nat (..))
 import Data.Vec.Dependent (Vec (..))
@@ -1057,34 +1013,27 @@ vreplicate :: foreach (n :: Nat) -> a -> Vec a n
 vreplicate Zero     _ = VNil
 vreplicate (Succ k) x = VCons x (vreplicate k x)
 
--- L3: `fromInt` has no checked source equations, so passing `(fromInt k)`
--- directly as a retained argument is rejected with GHC-83605.
-badCall :: Int -> Vec Char (fromInt 2)
-badCall k = vreplicate (fromInt k) 'x'
+-- L3 (implemented): saturated uncertified call `(fromInt k)` works as a retained argument via U:fromInt.
+goodCall :: foreach (k :: Int) -> Vec Char (fromInt k)
+goodCall k = vreplicate (fromInt k) 'x'
 ```
 
-### L4. Prelude functions with rewrite rules {#l4}
+### L4. Prelude functions and user rewrite rules {#l4}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for boot rules (a797886e50, e2901780fa)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-l4">Open term evaluator</a> &middot; <a href="https://ghc.serokell.io/dh#open-term-evaluator">Serokell card</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27413">GHC #27413</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (boot + verified user rules)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-l4">Open term evaluator</a> &middot; <a href="https://ghc.serokell.io/dh#open-term-evaluator">Serokell card</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27413">GHC #27413</a></span></p>
 
 - **Former limit:** With rewrite rules enabled (`-O1` and `-O2`), GHC previously
   refused proofs that used the equations of `Prelude` functions such as `map` or
   `(++)` (`GHC-83605`).
-- **Resolution:** GHC now trusts the rewrite rules of the GHC boot libraries
-  (such as `base`) in source proofs and closed calls, so proofs over `map` and
-  `(++)` compile cleanly at `-O0`, `-O1`, and `-O2`. A trusted boot rule can
-  make a call diverge or throw where its equations give a value, but never
-  returns a different value, preserving soundness up to divergence.
-- **Still refused:** A user `RULES` pragma outside the boot libraries that can
-  alter a call (either directly on the function or transitively through an
-  unfolding or the right-hand side of an active rule, such as a user rule on
-  `build` when `map` rewrites to `build`). Checked user `map` rules in
-  identity, cons, and composition shapes are accepted.
-- **Status:** Implemented for boot library rules
-  ([`a797886e50`](https://github.com/TharkunAB/dependent-ghc/commit/a797886e50),
-  [`1fbf7857b8`](https://github.com/TharkunAB/dependent-ghc/commit/1fbf7857b8),
-  [`e2901780fa`](https://github.com/TharkunAB/dependent-ghc/commit/e2901780fa)). See
-  `Note [Rewrite rules and final-Core tables]` in `GHC.Tc.Gen.SourceTable`.
+- **Resolution:** GHC trusts the rewrite rules of the GHC boot libraries (such
+  as `base`) and also accepts user `RULES` pragmas whose left-hand and
+  right-hand sides normalize to equivalent open Core expressions under
+  `GHC.Core.OpenWhnf.openExprEqM` (including transitive RHS closure and
+  exhaustive splitting on small finite datatypes such as `Bool`).
+- **Still refused:** Unverified user `RULES` pragmas that can alter a call
+  (such as `map f xs = []` or `double n = Succ (double n)`) remain refused with
+  `GHC-83605`. See `Note [Equational verification of user rewrite rules]` in
+  `GHC.Tc.Gen.SourceTable`.
 
 Both `Prelude` equations compile live here (and natively at `-O1` and `-O2`
 with rewrite rules enabled):
@@ -1108,23 +1057,23 @@ appendCons _ _ _ = Refl
 
 ### L5. A class method with a dictionary from a constraint {#l5}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Promote classes</a> &middot; <a href="https://ghc.serokell.io/dh#promote-classes">Serokell card</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 10, ClassAppTy)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Promote classes</a> &middot; <a href="https://ghc.serokell.io/dh#promote-classes">Serokell card</a></span></p>
 
-- **Limit:** GHC does not reduce a class method in a type when the method gets
-  its dictionary from a class constraint (such as
-  `g :: Size a => foreach (x :: a) -> Vec Char (size x) -> Int`). Calling
-  `g True v` is rejected with `GHC-83605`; binding `let t = True` fails with
-  `GHC-83865` because `size @Bool $dSize t` stays stuck.
-- **Workaround:** Specialize to a known instance (`foreach (x :: Bool) -> ...`),
-  where the method reduces cleanly.
-- **Status:** Open.
+- **Former limit:** Calling a polymorphic function whose type mentioned a class
+  method (`g :: Size a => foreach (x :: a) -> Vec Char (size x) -> Int`) at a
+  concrete argument (`g True v`) failed because `size @Bool $dSize True` stayed
+  stuck.
+- **Resolution:** Wave 10 generalized `ClassAppTy` / `IfaceClassAppTy` to
+  multi-parameter, polymorphic, and constrained class instances, reducing class
+  methods in types via certified instances and verified superclass dictionary
+  projections.
 
-Click **Verify Failure (Wasm)** to observe `GHC-83605` on the constrained method
-call:
+Both the constrained polymorphic `g` and the concrete `Size Bool` call now
+compile live in WebAssembly GHCi:
 
-```{.haskell .fail data-expect="GHC-83605"}
+```haskell
 {-# LANGUAGE DependentTypes #-}
-module L5ClassMethodFail where
+module L5ClassMethodOk where
 
 import Data.Nat.Dependent (Nat (..))
 import Data.Vec.Dependent (Vec (..))
@@ -1139,62 +1088,28 @@ instance Size Bool where
 g :: Size a => foreach (x :: a) -> Vec Char (size x) -> Int
 g _ _ = 0
 
--- L5: method dictionary comes from a constraint -> rejected with GHC-83605.
-badMethod :: Vec Char (Succ Zero) -> Int
-badMethod v = g True v
-```
-
-Specializing the signature to the known `Bool` instance compiles cleanly:
-
-```haskell
-{-# LANGUAGE DependentTypes #-}
-module L5KnownInstanceWorkaround where
-
-import Data.Nat.Dependent (Nat (..))
-import Data.Vec.Dependent (Vec (..))
-
-class Size a where
-  size :: a -> Nat
-
-instance Size Bool where
-  size False = Zero
-  size True  = Succ Zero
-
--- Workaround for L5: specialize to a known instance (Bool).
-h :: foreach (x :: Bool) -> Vec Char (size x) -> Int
-h _ _ = 0
-
+-- L5 (implemented): constrained class method reduces cleanly at `Size Bool`.
 goodMethod :: Vec Char (Succ Zero) -> Int
-goodMethod v = h True v
+goodMethod v = g True v
 ```
 
 ### L6. Computation over numeric types and constants in types {#l6}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Resolved for closed evaluation (Wave 9a)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-l6">Closed term evaluator</a> &middot; <a href="https://ghc.serokell.io/dh#closed-term-evaluator">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/pull/509">Proposal #509</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 9b + 10)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-l6">Closed term evaluator</a> &middot; <a href="https://ghc.serokell.io/dh#closed-term-evaluator">Serokell card</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/pull/509">Proposal #509</a></span></p>
 
 - **Former limit:** Functions over `Int`, `Word`, or `Integer` stayed stuck in
   types, and closed calls returning `Int` (such as `length [True, False, True]`)
   failed with `GHC-70565`.
-- **Resolution:** The closed evaluator supports `Int`, `Word`, and small
-  `Integer` values (`'IS n#`) as arguments and results (including in lists),
-  `fromIntegral`, numeral-first `List Int` equalities
-  (`[2, 4, 6] :~: doubleAll [1, 2, 3]`), promoted string literals at kind
-  `List Char` (`"abc"`), certified guard/`if` `Num` instances, and nullary `Int`
-  constants as arguments to closed calls (`addOne two` reduces to `3`). Imported
-  0-ary top-level constants work as opaque retained indices (`TermVarTy`) with
-  structural unification.
-- **Still open / boundaries:** Large arbitrary-precision `Integer` literals
-  outside `Int#` range (`IP`/`IN`) and arbitrary uncertified `Num` instances
-  stay outside closed evaluation. A bare top-level constant in a type signature
-  (`two` gives `GHC-45510`) and body unfolding of a 0-ary algebraic top-level
-  constant (`double two` stays stuck) remain open under `Function promotion`.
-- **Status:** Implemented for closed evaluation
-  ([`ab3d5e7723`](https://github.com/TharkunAB/dependent-ghc/commit/ab3d5e7723),
-  [`daeba445a4`](https://github.com/TharkunAB/dependent-ghc/commit/daeba445a4),
-  [`48afa05bc2`](https://github.com/TharkunAB/dependent-ghc/commit/48afa05bc2),
-  [`f6670ee449`](https://github.com/TharkunAB/dependent-ghc/commit/f6670ee449),
-  [`44a33e4e44`](https://github.com/TharkunAB/dependent-ghc/commit/44a33e4e44)). See
-  `Note [Int values in closed calls]` in `GHC.Tc.Gen.ClosedEval`.
+- **Resolution:** The closed evaluator supports `Int`, `Word`, small and large
+  `Integer` (`'IS`, `'IP`, `'IN`), `Double`, and `Float` values as arguments and
+  results (including in lists), `fromIntegral`, numeral-first `List Int`
+  equalities (`[2, 4, 6] :~: doubleAll [1, 2, 3]`), promoted string literals at
+  kind `List Char` (`"abc"`), certified guard/`if` `Num` instances, bare and
+  `-O1` imported 0-ary top-level constants (`two :~: 2`, `addOne two :~: 3`,
+  `double two`), and calls of total functions returning dependent pairs
+  (`DepPairInType`).
+- **Still open / boundaries:** Arbitrary uncertified `Num` instances remain
+  outside closed evaluation.
 
 Closed calls over `Int`, `Word`, small `Integer`, `length`, numeral-first
 `List Int`, and `List Char` string literals all reduce live in WebAssembly GHCi:
@@ -1241,13 +1156,15 @@ closedStr = Refl
 
 ### L7. Homogeneous equality {#l7}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--open">Open (upstream GHC #17368)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#open-cards">Homogeneous equality</a> &middot; <a href="https://ghc.serokell.io/dh#homogeneous-equality">Serokell card</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/17368">GHC #17368</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 10, f167e34312)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#open-cards">Homogeneous equality</a> &middot; <a href="/core/">Dependent Core</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/17368">GHC #17368</a></span></p>
 
 - **Sources:** The ICFP 2017 specification paper uses homogeneous equality;
   upstream GHC tracks this in
   [GHC issue #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368).
-- **Limit:** Primitive equality `~#` in Core remains heterogeneous
-  (`forall k1 k2. k1 -> k2 -> CONSTRAINT ZeroBitRep`). GADT matches and
-  constructor wrappers locally pair coercions with kind coercions when the two
-  kinds differ, without making `~#` itself homogeneous.
-- **Status:** Open upstream.
+- **Resolution:** Wave 10 (`f167e34312`) made Core primitive equality (`~#`,
+  `~R#`, `~P#`) homogeneous (`forall {k}. k -> k -> CONSTRAINT ZeroBitRep`),
+  decoupled coercion equality/maps from `coercionType`, and enforced
+  homogeneity in `GHC.Core.Lint`. See the formal rules in
+  [Dependent Core](/core/).
+- **Status:** Implemented in `e45530b2f9` (`ROADMAP.md` card closure syncing in
+  Wave 12).

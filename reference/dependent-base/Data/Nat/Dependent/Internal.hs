@@ -1,9 +1,11 @@
 {-# LANGUAGE DependentTypes #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE UndecidableInstances #-}
+-- Keep -fno-cse at -O2 so CSE does not merge 'compareNat' with derived
+-- 'Ord' 'compare' and drop its source-equation table.
 {-# OPTIONS_GHC -fwrite-source-equations -fno-cse #-}
 
-{- | Canonical Peano natural numbers ('Nat'), numeral conversion instances, and
+{- | Canonical Peano natural numbers ('Data.Nat.Dependent.Internal.Nat'), numeral conversion instances, and
 certified total arithmetic operations.
 -}
 module Data.Nat.Dependent.Internal (
@@ -12,10 +14,8 @@ module Data.Nat.Dependent.Internal (
     plus (..),
     mul (..),
     minus (..),
-    minSize (..),
     minNat (..),
     maxNat (..),
-    eqSize (..),
     eqNat (..),
     compareNat (..),
 ) where
@@ -39,7 +39,7 @@ plus :: Nat -> Nat -> Nat
 plus Zero n = n
 plus (Succ m) n = Succ (plus m n)
 
-{- | Convert a type-level 'TN.Nat' literal into a Peano 'Nat'.
+{- | Convert a type-level 'TN.Nat' literal into a Peano 'Data.Nat.Dependent.Internal.Nat'.
 See Note [Peano numeral literals].
 -}
 type family ToPeano (n :: TN.Nat) :: Nat where
@@ -87,12 +87,6 @@ minus (Succ m) Zero = Succ m
 minus (Succ m) (Succ n) = minus m n
 
 -- | Return the smaller of two Peano naturals.
-minSize :: Nat -> Nat -> Nat
-minSize Zero _ = Zero
-minSize (Succ _) Zero = Zero
-minSize (Succ m) (Succ n) = Succ (minSize m n)
-
--- | Return the smaller of two Peano naturals.
 minNat :: Nat -> Nat -> Nat
 minNat Zero _ = Zero
 minNat (Succ _) Zero = Zero
@@ -103,13 +97,6 @@ maxNat :: Nat -> Nat -> Nat
 maxNat Zero n = n
 maxNat (Succ m) Zero = Succ m
 maxNat (Succ m) (Succ n) = Succ (maxNat m n)
-
--- | Compare two Peano naturals for equality by structural recursion.
-eqSize :: Nat -> Nat -> Bool
-eqSize Zero Zero = True
-eqSize Zero (Succ _) = False
-eqSize (Succ _) Zero = False
-eqSize (Succ m) (Succ n) = eqSize m n
 
 -- | Test whether two Peano naturals are equal by structural recursion.
 eqNat :: Nat -> Nat -> Bool

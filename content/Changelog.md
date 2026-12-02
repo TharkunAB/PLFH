@@ -9,9 +9,73 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`a8b0343c50`](https://github.com/TharkunAB/dependent-ghc/commit/a8b0343c50). Report
+[`e45530b2f9`](https://github.com/TharkunAB/dependent-ghc/commit/e45530b2f9). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `e45530b2f9` (Wave 9b + 9c + 10 + 11): Homogeneous equality, Dependent Core spec (`/core/`), 43/55 roadmap cards closed, zero-overhead proof erasure, `EqSat`, and `dependent-math` in Wasm
+
+- **Compiler (`a8b0343c50..e45530b2f9`, Wave 9b + 9c + 10 + 11, `hiVersion 82`):**
+  - **Whole GHC testsuite:** **11,343** expected passes / 0 unexpected functional
+    failures (`dep-normal` 1,452/1,452, `dep-ghci` 203/203, `expr-hole-plugin`
+    2/2).
+  - **Roadmap closures (`ROADMAP.md` -> 43/55 closed):** closed
+    [`Function promotion`](/roadmap/#dec-b1b6),
+    [`Promote literals`](/roadmap/#closed-cards) (large `Integer`, `Double`,
+    `Float`, polymorphic numerals),
+    [`Promote unboxed types`](/roadmap/#closed-cards) (unlifted kinds &
+    promoted unboxed tuples), and
+    [`Existential quantification`](/roadmap/#closed-cards) (lazy implicit
+    opening of qualified pairs `C /\ t`).
+  - **Homogeneous Core equality & formal specification (`CORE.md`):** made
+    Core primitive equality (`~#`, `~R#`, `~P#`) homogeneous (`#17368`) and
+    published the formal Dependent Core typing, coercion, kinding, and erasure
+    rules aligned with `GHC.Core.Lint`.
+  - **Promotion, telescopes, classes, and rules:** promoted retained
+    constructors with post-field equality/type telescopes ([C3](/ambiguities/#c3),
+    [L1](/ambiguities/#l1)); added prefix contexts, prefix existentials, and
+    post-field class constraints ([C1](/ambiguities/#c1)); implemented opaque
+    `U:f` calls and equations ([L2](/ambiguities/#l2), [L3](/ambiguities/#l3));
+    added equational verification of user `RULES` ([L4](/ambiguities/#l4));
+    added polymorphic, constrained, and multi-parameter class method reduction
+    ([L5](/ambiguities/#l5)); added dependent matches on retained data-family
+    values; added bare 0-ary top-level constant unfolding ([L6](/ambiguities/#l6));
+    added visible class variables (`-XClassMethodHeaders`) and visible `forall`
+    in pattern synonyms; added `TOTAL`/`PARTIAL` pragmas and renamed
+    `-Wtotality` to `-Wnon-total` ([T2](/ambiguities/#t2)); removed the
+    3-module Hadrian `-fwrite-source-equations` bridge ([B6](/ambiguities/#b6));
+    and added the Layer 1 checked compound hole-fit API (`ExprHoleFit`,
+    `tcCheckExprHoleFit`, `tcCheckPsExprHoleFit`).
+  - **Performance & automatic proof erasure (`W11-7`):** `DepSpectralFib -O2`
+    runtime allocation dropped **-95.6%** (`35.75 MiB -> 1.57 MiB`, **`1.00x`**
+    vs plain Haskell); Unicode char-table `.hi` files shrank **-92.9%**
+    (`61.8 KiB -> 4.4 KiB`); `dependent-math` compile times improved **-17.9%**
+    (`-O0`) / **-12.8%** (`-O2`); and `DHCore.Dep.{Par,Complete} -O2` dropped
+    **-46.3%** / **-44.2%**.
+- **Site & WebAssembly:**
+  - Added the new top-level **[Dependent Core](/core/)** specification page and
+    header tab presenting all 10 sections and 61 formal inference rules from
+    `docs/dependent-haskell/CORE.md`.
+  - Added **Card 5.4 (`Dependent.Plugin.EqSat`)** on
+    [Overview](/overview/#card-eqsat) and an **EqSat Proof Search & Insertion**
+    preset in the [Playground](/playground/), bundling `cfta:egraph` and
+    `dependent-eqsat` in the base WebAssembly GHCi image for zero-`UnivCo` Core
+    proofs (`eqSat` / `castEqSat`) and one-click `ProofTree` surface proof
+    insertion over typed holes `_` (using `ExprHoleFit` on monomorphic holes
+    with a `TcTvBndr` fallback until Wave 12).
+  - Preloaded **`dependent-math`** into the base WebAssembly GHCi image, added
+    **Card 4.4 ("A monad is just a monoid in the category of endofunctors")**
+    on [Overview](/overview/#card-monad-endofunctors) plus a matching
+    Playground preset, and synced `reference/dependent-base` and
+    [Dependent Libraries](/dependent-libraries/) with
+    `TharkunAB/dependent-libraries` `ac8fee8` (`-4,797` LOC `dependent-base`
+    trim, Slice 16a/16b category theory & topoi, and `AUDIT.md` fixes).
+  - Updated plugin links across [Overview](/overview/),
+    [Playground](/playground/), and [Setup](/setup/) for the consolidated
+    [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins)
+    monorepo, synced [Roadmap Status](/roadmap/), [Notes & Errata](/ambiguities/),
+    and [Chapter Coverage](/status/), and rebuilt both the base and Liquid + Z3
+    WebAssembly bundles for `hiVersion 82`.
 
 ## `a8b0343c50` (Wave 9-Perf): 2x faster dependent `-O0` compilation, `ghcup` Linux `x86_64` bindist, and live `dh-hackage.tharkun.se`
 

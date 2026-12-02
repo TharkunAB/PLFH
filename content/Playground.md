@@ -15,9 +15,11 @@ browser through WebAssembly. Pick a preset or edit the code, then press
 
 ### Preloaded environment and shortcuts
 
-The WebAssembly session preloads [`dependent-base`](/dependent-libraries/),
-[`dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq),
+The WebAssembly session preloads [`dependent-base`](/dependent-libraries/#dependent-base),
+[`dependent-math`](/dependent-libraries/#dependent-math),
 [`dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search),
+[`dependent-obs-eq`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-obs-eq),
+[`dependent-eqsat`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-eqsat),
 `transformers`, `mtl`, and all 25 `PLFH.*` chapter modules.
 
 - **Agda-mode highlighting and warnings:** Edited code dims until GHC checks it,
@@ -25,9 +27,9 @@ The WebAssembly session preloads [`dependent-base`](/dependent-libraries/),
   boxes, yellow warning badges (`Warning ⚠`) on compiler warnings such as
   `-Wnon-positive-datatypes`, and red error spans.
 - **Totality Warning (Curry's Paradox):** Select
-  **Totality Warning (Curry's Paradox)** to see `-Wtotality`
+  **Totality Warning (Curry's Paradox)** to see `-Wnon-total`
   (`-Wnon-positive-datatypes` and `-Wnon-total-bindings`) flag a non-positive
-  proof of `2 + 2 = 5`, change `-Wtotality` to `-Werror=totality` to reject it
+  proof of `2 + 2 = 5`, change `-Wnon-total` to `-Werror=non-total` to reject it
   at compile time, or ignore the warning and force `twoPlusTwoIsFive` at `ghci>`
   to see divergence preserve runtime type safety.
 - **Typed holes & ProofSearch:** Select **Agda-mode & ProofSearch** (or replace
@@ -37,8 +39,12 @@ The WebAssembly session preloads [`dependent-base`](/dependent-libraries/),
 - **Observational Equality (ObsEq):** Select **Observational Equality (ObsEq)**
   to check non-structural functions with `Dependent.Plugin.ObsEq`, or break an
   equation to see a shrunk counterexample.
+- **Equality Saturation & Proof Insertion (EqSat):** Select **EqSat Proof
+  Search & Insertion (EqSat)** to run `Dependent.Plugin.EqSat` (`cfta:egraph`)
+  for zero-`UnivCo` Core proofs (`eqSat` / `castEqSat`) or click the synthesized
+  `ProofTree` hole-fit chip to insert a standalone proof term over `_`.
 - **Liquid Haskell + Z3 (optional):** Select **Liquid Haskell + Z3 (Optional ~22 MB)**
-  to lazy-load [`dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-liquid-haskell-plugin)
+  to lazy-load [`dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-liquid-haskell-plugin)
   and Z3 5.3.0 into the browser WebAssembly session for PLE equality proofs and
   `Refined` subset types.
 - **Interactive prompt:** Use `ghci>` below the editor for `:t`, `:k!`, `:i`,

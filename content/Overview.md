@@ -1228,15 +1228,17 @@ congConsLeft eq = cong (x :) eq
 
 :::::
 
-::::: {.plfh-showcase-act id="act-4" data-act-num="4" data-act-title="Exists & Base"}
+::::: {.plfh-showcase-act id="act-4" data-act-num="4" data-act-title="Exists & Libraries"}
 
-## 4. Erased existentials and `dependent-base`
+## 4. Erased existentials, `dependent-base`, and `dependent-math`
 
 [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries)
 (documented in [Dependent Libraries](/dependent-libraries/)) builds a
 standard library directly on stock `Prelude` types (`Bool`, `Maybe`, `Either`,
 `(,)`, `[a]`, `(:~:)`, `Void`) and compiles `.hi` interfaces that ordinary
-`Haskell2010` modules can import without enabling `-XDependentTypes`.
+`Haskell2010` modules can import without enabling `-XDependentTypes`. Both
+`dependent-base` and `dependent-math` are preloaded in the browser WebAssembly
+bundle.
 
 ### 4.1 Erased existentials (`GHC.Exists` & `Data.Exists.Dependent`) {#card-exists}
 
@@ -1408,16 +1410,122 @@ firstAndPacked :: (String, (Int, String))
 firstAndPacked = (headVec combined, packAndRead "plfh")
 ```
 
+### 4.4 A monad is just a monoid in the category of endofunctors {#card-monad-endofunctors}
+
+<div class="showcase-credits">
+  <strong>Package:</strong>
+  <a href="https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-math/src/Data/Category/Monad/Dependent.hs"><code>Data.Category.Monad.Dependent</code></a>
+  (<code>dependent-math</code>) &middot;
+  <a href="/dependent-libraries/#dependent-math">Dependent Libraries</a> &middot;
+  <a href="https://dh-hackage.tharkun.se/">Haddocks</a>
+</div>
+
+Haskell's favorite folklore slogan is a real, machine-checked theorem in
+[`dependent-math`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math).
+`Data.Category.Monad.Dependent` defines setoid-enriched categorical monads
+(`CatMonad`), monoidal categories (`MonoidalCategory`), monoid objects
+(`MonoidObject`), and the monoidal category of endofunctors (`EndoCat hom`,
+with unit `IdF` and tensor product given by functor composition `CompF`).
+`monadToMonoidInEndofunctors` and `monoidInEndofunctorsToMonad` prove both
+directions of the correspondence with verified round-trip theorems
+(`monadRoundTrip`, `monoidRoundTrip`), without function extensionality or
+postulates. Click **Check in GHCi (Wasm)** and run `checkEndoMonoids` at the
+`ghci>` prompt:
+
+```haskell
+{-# LANGUAGE DependentTypes, ListTuplePuns, TypeApplications #-}
+module MonadEndoDemo where
+
+import Data.Category.Adjunction.Dependent (curryAdjunction)
+import Data.Category.Functor.Dependent
+  ( EqMor (MkEqMor)
+  , HaskCat
+  , HaskCatEq (MkHaskCatEq)
+  , HaskListF
+  , HaskMaybeF
+  )
+import Data.Category.Monad.Dependent
+  ( CatMonad (MkCatMonad)
+  , EndoCatEq (MkEndoCatEq)
+  , EndoMonoid (MkEndoMonoid)
+  , ListEtaNT
+  , ListMuNT
+  , MaybeEtaNT
+  , MaybeMuNT
+  , MonoidObject (MkMonoidObject)
+  , adjunctionToMonad
+  , endoMonoidToMonad
+  , listMonad
+  , maybeMonad
+  , monadRoundTrip
+  , monadToMonoidInEndofunctors
+  , monoidInEndofunctorsToMonad
+  , monoidRoundTrip
+  )
+import Data.Nat.Dependent (Nat (..))
+import Data.Type.Equality.Dependent ((:~:) (Refl))
+
+-- 1. Forward theorem: every categorical monad is a monoid object in EndoCat.
+maybeIsMonoid :: EndoMonoid HaskCat HaskMaybeF MaybeEtaNT MaybeMuNT
+maybeIsMonoid = monadToMonoidInEndofunctors maybeMonad
+
+listIsMonoid :: EndoMonoid HaskCat HaskListF ListEtaNT ListMuNT
+listIsMonoid = monadToMonoidInEndofunctors listMonad
+
+-- 2. Reverse theorem: every monoid object in EndoCat recovers a CatMonad.
+listBackToMonad :: CatMonad HaskCat HaskListF ListEtaNT ListMuNT
+listBackToMonad = endoMonoidToMonad listIsMonoid
+
+-- 3. Any adjunction induces a monad, hence a monoid in endofunctors:
+--    currying (- x Bool) -| (Bool -> -) yields the State Bool monad.
+stateBoolMonoid =
+  monadToMonoidInEndofunctors (adjunctionToMonad (curryAdjunction @Bool))
+
+-- 4. Witness the three monoid laws (left unit, right unit, associativity)
+--    and both round-trip proofs on concrete values at runtime.
+checkEndoMonoids :: Bool
+checkEndoMonoids =
+  let two = Succ (Succ Zero)
+      three = Succ two
+      mNothing :: Maybe Nat
+      mNothing = Nothing
+      maybeOk = case maybeIsMonoid of
+        MkEndoMonoid mo@(MkMonoidObject _ _ lLaw rLaw aLaw) _ _ ->
+          let lOk = case lLaw of
+                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
+                  MkEqMor (MkHaskCatEq h) -> case (h mNothing, h (Just two)) of
+                    (Refl, Refl) -> True
+              rOk = case rLaw of
+                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
+                  MkEqMor (MkHaskCatEq h) -> case h (Just two) of Refl -> True
+              aOk = case aLaw of
+                MkEqMor (MkEndoCatEq eq) -> case eq @Nat of
+                  MkEqMor (MkHaskCatEq h) ->
+                    case h (Just (Just (Just two))) of Refl -> True
+              rtOk = case (monoidInEndofunctorsToMonad mo, monoidRoundTrip @Nat mo) of
+                (MkCatMonad _ _ _ _ _, (MkEqMor (MkHaskCatEq h1), MkEqMor (MkHaskCatEq h2))) ->
+                  case (h1 two, h2 (Just (Just two))) of (Refl, Refl) -> True
+          in lOk && rOk && aOk && rtOk
+      listOk = case (listBackToMonad, monadRoundTrip @Nat maybeMonad) of
+        (MkCatMonad _ _ _ rLaw _, (MkEqMor (MkHaskCatEq e1), MkEqMor (MkHaskCatEq e2))) ->
+          let rOk = case rLaw @Nat of
+                MkEqMor (MkHaskCatEq h) -> case h [two, three] of Refl -> True
+              rtOk = case (e1 two, e2 (Just (Just two))) of (Refl, Refl) -> True
+          in rOk && rtOk
+  in maybeOk && listOk
+```
+
 :::::
 
 ::::: {.plfh-showcase-act id="act-5" data-act-num="5" data-act-title="Plugins & Holes"}
 
 ## 5. Interactive Agda-mode and compiler plugins
 
-Proof search, observational equality, and Liquid Haskell SMT verification are
-external GHC plugins. GHC's core solver and typed-hole machinery stay general:
-`ProofSearch` and `ObsEq` are statically linked into the base WebAssembly build,
-while `Dependent.Plugin.Liquid` + Z3 5.3.0 loads on demand when you run Card 5.4.
+Proof search, observational equality, equality saturation, and Liquid Haskell
+SMT verification are external GHC plugins. GHC's core solver and typed-hole
+machinery stay general: `ProofSearch`, `ObsEq`, and `EqSat` are statically
+linked into the base WebAssembly build, while `Dependent.Plugin.Liquid` + Z3
+5.3.0 loads on demand when you run Card 5.5.
 
 ### 5.1 Typed holes, case splits, and `Dependent.Plugin.ProofSearch` {#card-agda-mode}
 
@@ -1455,7 +1563,7 @@ plusAssoc m n p = _
 
 <div class="showcase-credits">
   <strong>Plugin &amp; credit:</strong>
-  <a href="https://github.com/TharkunAB/dependent-obs-eq"><code>TharkunAB/dependent-obs-eq</code></a>
+  <a href="https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-obs-eq"><code>TharkunAB/dependent-plugins</code> (<code>dependent-obs-eq</code>)</a>
   (<code>-fplugin=Dependent.Plugin.ObsEq</code>) &middot;
   Idea by <strong>Jules (<code>@analytichegel</code>)</strong>
 </div>
@@ -1579,7 +1687,7 @@ sampleAccVec = toListVec (roundtripAccVec 2 1 (VCons 10 (VCons 20 (VCons 30 VNil
 
 <div class="showcase-credits">
   <strong>Plugin:</strong>
-  <a href="https://github.com/TharkunAB/dependent-obs-eq"><code>TharkunAB/dependent-obs-eq</code></a>
+  <a href="https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-obs-eq"><code>TharkunAB/dependent-plugins</code> (<code>dependent-obs-eq</code>)</a>
   (<code>-fplugin=Dependent.Plugin.ObsEq</code>) &middot;
   <strong>Pattern:</strong> Hard general theorem, fast polynomial witness check
 </div>
@@ -1673,11 +1781,95 @@ fourColorDemo :: ([(Int, Color)], [(Int, Color)])
 fourColorDemo = (colorPlanar [0], colorPlanar [0, 1, 2, 0])
 ```
 
-### 5.4 SMT refinement types and PLE proofs with `Dependent.Plugin.Liquid` {#card-liquid}
+### 5.4 Equality saturation, zero-`UnivCo` proofs, and proof-term synthesis with `Dependent.Plugin.EqSat` {#card-eqsat}
 
 <div class="showcase-credits">
   <strong>Plugin:</strong>
-  <a href="https://github.com/TharkunAB/dependent-liquid-haskell-plugin"><code>TharkunAB/dependent-liquid-haskell-plugin</code></a>
+  <a href="https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-eqsat"><code>TharkunAB/dependent-plugins</code> (<code>dependent-eqsat</code>)</a>
+  (<code>-fplugin=Dependent.Plugin.EqSat</code>) &middot;
+  <strong>Engine:</strong> <a href="https://github.com/TharkunAB/cfta"><code>cfta:egraph</code></a>
+  (sorted e-graphs + congruence-closure <code>ProofTree</code> extraction)
+</div>
+
+`Dependent.Plugin.EqSat` combines sorted e-graphs (`Data.CFTA.EGraph`),
+proof-producing congruence closure (`Data.CFTA.EGraph.Proof`), and slotted
+e-graphs (`Data.CFTA.SlottedEGraph`) to discharge algebraic equalities from
+in-scope Givens, reachable `SourceTable` axioms, and certified `EqSatLaw`
+lemmas. Under `strict-fc`, `eqSat` and `castEqSat` compile the extracted
+`ProofTree` directly into a **100% `UnivCo`-free Core proof term** checked by
+GHC's Core Lint.
+
+Even better, `Dependent.Plugin.EqSat` also runs as a `HoleFitPlugin`: leave a
+typed hole `_` on an equality or indexed transport, and it renders the extracted
+`ProofTree` as a clickable surface Haskell proof term (`case (...) of { (Refl,
+...) -> ... }`) that compiles standalone with **no plugin required afterward**.
+
+Click **Check in GHCi (Wasm)** to verify both zero-`UnivCo` transports and
+evaluate `sampleReassocVec` at `ghci>`. Then click **Edit**, replace
+`reassocVec _ _ _ = castEqSat` with **`reassocVec n m k v = _`**, press
+**`Ctrl/Cmd+Enter`**, and click the synthesized proof chip to splice the 3-step
+proof directly into the editor (you can even delete the `-fplugin=` pragma
+afterward and re-check!).
+
+```haskell
+{-# LANGUAGE DataKinds, DependentTypes, GADTs, ListTuplePuns #-}
+{-# OPTIONS_GHC -fplugin=Dependent.Plugin.EqSat -fplugin-opt=Dependent.Plugin.EqSat:strict-fc #-}
+module EqSatDemo where
+
+import Data.Nat.Dependent (Nat (..), plus (..))
+import Data.Type.Equality ((:~:) (Refl))
+import Data.Vec.Dependent (Vec (..), toListVec)
+import Dependent.EqSat (EqSatLaw (..), castEqSat, eqSat)
+
+-- Verified inductive lemmas (standard Dependent Haskell, zero UnivCo):
+plusZeroR :: foreach (m :: Nat) -> plus m Zero :~: m
+plusZeroR Zero     = Refl
+plusZeroR (Succ m) = case plusZeroR m of Refl -> Refl
+
+plusSuccR :: foreach (m :: Nat) (n :: Nat) -> plus m (Succ n) :~: Succ (plus m n)
+plusSuccR Zero     _ = Refl
+plusSuccR (Succ m) n = case plusSuccR m n of Refl -> Refl
+
+plusAssoc :: foreach (m :: Nat) (n :: Nat) (k :: Nat) -> plus (plus m n) k :~: plus m (plus n k)
+plusAssoc Zero     _ _ = Refl
+plusAssoc (Succ m) n k = case plusAssoc m n k of Refl -> Refl
+
+plusComm :: foreach (m :: Nat) (n :: Nat) -> plus m n :~: plus n m
+plusComm Zero     n = case plusZeroR n of Refl -> Refl
+plusComm (Succ m) n = case (plusComm m n, plusSuccR n m) of (Refl, Refl) -> Refl
+
+-- Register verified laws for e-graph saturation:
+lawPlusAssoc :: EqSatLaw (foreach (m :: Nat) (n :: Nat) (k :: Nat) -> plus (plus m n) k :~: plus m (plus n k))
+lawPlusAssoc = EqSatLaw plusAssoc
+
+lawPlusComm :: EqSatLaw (foreach (m :: Nat) (n :: Nat) -> plus m n :~: plus n m)
+lawPlusComm = EqSatLaw plusComm
+
+-- 1. 3-step AC Vec transport synthesized with zero UnivCo under strict-fc.
+--    Try replacing this equation with `reassocVec n m k v = _` and clicking the hole fit!
+reassocVec ::
+  foreach (n :: Nat) (m :: Nat) (k :: Nat) ->
+  Vec a (plus n (plus m k)) ->
+  Vec a (plus (plus k n) m)
+reassocVec _ _ _ = castEqSat
+
+-- 2. Combining an in-scope Given equality + SourceTable axiom + EqSatLaw:
+givenPlusLaw ::
+  foreach (n :: Nat) (m :: Nat) (k :: Nat) ->
+  (plus n m ~ k) =>
+  plus (Succ m) n :~: Succ k
+givenPlusLaw _ _ _ = eqSat
+
+sampleReassocVec :: [Int]
+sampleReassocVec =
+  toListVec (reassocVec (Succ Zero) (Succ Zero) (Succ Zero) (VCons 10 (VCons 20 (VCons 30 VNil))))
+```
+
+### 5.5 SMT refinement types and PLE proofs with `Dependent.Plugin.Liquid` {#card-liquid}
+
+<div class="showcase-credits">
+  <strong>Plugin:</strong>
+  <a href="https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-liquid-haskell-plugin"><code>TharkunAB/dependent-plugins</code> (<code>dependent-liquid-haskell-plugin</code>)</a>
   (<code>-fplugin=Dependent.Plugin.Liquid</code>) &middot;
   <strong>Solver:</strong> Liquid Haskell + Z3 5.3.0 (WebAssembly, loaded on demand)
 </div>
@@ -1774,8 +1966,7 @@ sampleVecComm =
 | [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell) | GHC 10.1 fork implementing `-XDependentTypes`, native dependent Core (`DepFunTy`, `TermVarTy`, `ExistsTy`), and the [Serokell roadmap](https://ghc.serokell.io/dh) ([`ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md), [Issue Tracker](https://github.com/TharkunAB/dependent-ghc/issues)) |
 | [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries) | Standard library monorepo (`dependent-base`, `dependent-linear`, `dependent-math`, `dependent-containers`, `dependent-array`, `dependent-transformers`, `dependent-mtl`, `dependent-stm`); see [Dependent Libraries](/dependent-libraries/) |
 | [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search) | `HoleFitPlugin` (`-fplugin=Dependent.Plugin.ProofSearch`) for congruence/transitivity subgoal refinements and bounded proof synthesis |
-| [`TharkunAB/dependent-obs-eq`](https://github.com/TharkunAB/dependent-obs-eq) | `TcPlugin` (`-fplugin=Dependent.Plugin.ObsEq`, idea by Jules `@analytichegel`) for observational-equality testing and counterexample shrinking |
-| [`TharkunAB/dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-liquid-haskell-plugin) | `TcPlugin` + `LiquidHaskellBoot` bridge (`-fplugin=Dependent.Plugin.Liquid`) discharging Dependent Haskell equalities and `Refined` types via Liquid Haskell PLE and Z3 |
+| [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins) | Consolidated typechecker plugin monorepo: `dependent-obs-eq` (`Dependent.Plugin.ObsEq`, observational equality & shrunk counterexamples, idea by Jules `@analytichegel`), `dependent-eqsat` (`Dependent.Plugin.EqSat`, equality saturation, zero-`UnivCo` Core synthesis & hole-fit proof insertion via `cfta:egraph`), and `dependent-liquid-haskell-plugin` (`Dependent.Plugin.Liquid`, Liquid Haskell PLE + Z3) |
 | [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hackage) | TUF-signed static Hackage overlay and Haddock docs (`dependent.head.hackage` at [`https://dh-hackage.tharkun.se/`](https://dh-hackage.tharkun.se/)) serving all eight `dependent-libraries` packages, companion plugins, Liquid Haskell (`liquidhaskell`, `liquid-fixpoint`), Day-0 `haskell-language-server`, GHC 10.1 compatibility patches, and patched tooling (`fourmolu`, `cabal-gild`, `ghc-exactprint`); see [Setup](/setup/#dependent-hackage) |
 | [`TharkunAB/PLFH`](https://github.com/TharkunAB/PLFH) | 25-chapter interactive textbook adapted from PLFA ([Table of Contents](/), [Coverage](/status/), [Setup](/setup/)) |
 
@@ -1798,9 +1989,9 @@ sampleVecComm =
     <h3>3. Type safety without forced totality</h3>
     <p>Following Weirich et al. (ICFP 2017), System FC stays type-safe even with
     general recursion and non-termination. Structural totality warnings are opt-in
-    (<code>-Wtotality</code>: <code>-Wnon-positive-datatypes</code> and
+    (<code>-Wnon-total</code>: <code>-Wnon-positive-datatypes</code> and
     <code>-Wnon-total-bindings</code>, upgradeable with
-    <code>-Werror=totality</code>; try the
+    <code>-Werror=non-total</code>; try the
     <a href="/playground/?preset=curry-paradox">Curry's Paradox preset</a>),
     while proof search and observational equality live in external GHC plugins.</p>
   </div>
