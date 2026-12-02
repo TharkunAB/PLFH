@@ -19,7 +19,7 @@ For the 55-card tracker against Serokell's Dependent Haskell roadmap, see
 [Roadmap Status](/roadmap/).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`b894f8af5a`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`a8b0343c50`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 

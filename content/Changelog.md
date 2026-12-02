@@ -9,9 +9,41 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`b894f8af5a`](https://github.com/TharkunAB/dependent-ghc/commit/b894f8af5a). Report
+[`a8b0343c50`](https://github.com/TharkunAB/dependent-ghc/commit/a8b0343c50). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `a8b0343c50` (Wave 9-Perf): 2x faster dependent `-O0` compilation, `ghcup` Linux `x86_64` bindist, and live `dh-hackage.tharkun.se`
+
+- **Compiler (`b894f8af5a..a8b0343c50`, 4 commits):**
+  - Enabled retained beta-reduction, narrowed optimizer guards, and peeled
+    `DepFunTy` in Core optimization
+    ([`6070da5618`](https://github.com/TharkunAB/dependent-ghc/commit/6070da5618)).
+  - Eliminated quadratic scans in `CoreTidy`, `CorePrep`, and pattern-match
+    checking, gating `CoreLint`-only coercion work and avoiding duplicate forced
+    variable checks in `HsToCore.Match`
+    ([`d7f21f898d`](https://github.com/TharkunAB/dependent-ghc/commit/d7f21f898d),
+    [`3d9c924757`](https://github.com/TharkunAB/dependent-ghc/commit/3d9c924757)).
+  - Measured wins: ~2x faster `-O0` compilation on large dependent proof modules
+    (`CoreTidy` 8.4x faster, `Desugar/PMC` 2.15x faster), `-8.3%` runtime
+    allocation on `DepSpectralVec`, `-7.9%` compile allocation on
+    `DepFibOpenProof`, and `+0.0%` overhead on ordinary non-dependent Haskell.
+  - Updated testsuite resolution for `dependent-libraries/dependent-base` and
+    fixed `ForeachLinearArgDesugarLint`
+    ([`a8b0343c50`](https://github.com/TharkunAB/dependent-ghc/commit/a8b0343c50)).
+- **Distribution & Site:**
+  - Published the first `ghcup`-ready Linux `x86_64` Stage 2 `-O1` binary
+    distribution
+    ([`snapshot-2026-12-02-a8b0343c50`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-02-a8b0343c50),
+    92 MB, includes `ghc` and `haddock` 2.30.0) and added `ghcup` install
+    instructions to [Setup](/setup/#ghcup).
+  - [`https://dh-hackage.tharkun.se/`](https://dh-hackage.tharkun.se/) is now
+    live, serving both the TUF-signed `dependent.head.hackage` overlay and
+    generated Haddock documentation for all 8 `dependent-libraries` packages
+    plus the 3 companion plugins.
+  - Updated the WebAssembly GHCi compiler bundle (`wasm-ghc/` prefix on
+    `cdn.tharkun.se`) and verified all 43 native PLFH checks and all 3 headless
+    Chromium Wasm suites.
 
 ## `b894f8af5a` (Flip 8c + Wave 9a): 5 more roadmap cards closed (39/55), nested dependent record dots, strict retained constructors, `Word`/small `Integer` closed eval, and PRs `#9`/`#10`
 

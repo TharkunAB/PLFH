@@ -1,6 +1,6 @@
 ---
-title: "Setup: Building Dependent Haskell GHC"
-description: "Build the Dependent Haskell GHC 10.1 fork (TharkunAB/dependent-ghc), install dependent-base and plugins via dependent.head.hackage, and use -XDependentTypes in GHCi."
+title: "Setup: Installing and Building Dependent Haskell GHC"
+description: "Install the prebuilt Dependent Haskell GHC 10.1 bindist with ghcup or build TharkunAB/dependent-ghc from source, configure dependent.head.hackage at dh-hackage.tharkun.se, and use -XDependentTypes in GHCi."
 prev: /preface/
 next: /naturals/
 src: content/Setup.md
@@ -9,12 +9,33 @@ src: content/Setup.md
 PLFH compiles against the Dependent Haskell fork of GHC
 ([`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell),
 branch `dependent-haskell`, tag `dependent-haskell-alpha`, GHC `10.1`). You can
-run every chapter and example directly in your browser on this site, or build
-the compiler locally to work from the command line and GHCi. If you discover a
-compiler bug or unexpected behavior, please
+run every chapter and example directly in your browser on this site, install a
+prebuilt Linux `x86_64` bindist with `ghcup`, or build the compiler from source
+to work from the command line and GHCi. If you discover a compiler bug or
+unexpected behavior, please
 [file an issue on `TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/issues).
 
-## Prerequisites
+## Installing with `ghcup` (Linux `x86_64`) {#ghcup}
+
+On Linux `x86_64` (Ubuntu 24.04 and compatible glibc systems), the fastest way
+to get started is the prebuilt Stage 2 `-O1` binary distribution (92 MB,
+includes `ghc` and `haddock` 2.30.0) published on
+[`TharkunAB/dependent-ghc` Releases](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-02-a8b0343c50):
+
+```bash
+ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-02-a8b0343c50/ghc-10.1.20261115.1-x86_64-ubuntu24.04-linux-dependent-a8b0343c50.tar.xz 10.1-dependent-20261202
+ghcup set ghc 10.1-dependent-20261202
+```
+
+Verify the installed compiler:
+
+```bash
+ghc --version
+```
+
+The release page attaches a `SHA256SUMS` file (`5d5a42d97376cb9fd93fddd28c6800fc2f8208f95c928f65a5048df8b9448e12` for `snapshot-2026-12-02-a8b0343c50`). On macOS or other platforms, build from source below.
+
+## Prerequisites (building from source)
 
 To build GHC from source you need:
 
@@ -54,13 +75,13 @@ _build/stage1/bin/ghc --version
 
 ## Companion libraries and plugins
 
-Three companion repositories work with this compiler:
+Four companion repositories work with this compiler:
 
 - [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries):
-  standard library (`Prelude.Dependent`, `Data.Function.Dependent`,
-  `Data.Nat.Dependent`, `Data.List.Dependent`, `Data.Vec.Dependent`,
-  `Data.Fin.Dependent`, `Data.Sigma.Dependent`, `Data.Exists.Dependent`,
-  `Data.Type.Equality.Dependent`, `Data.Decision`).
+  eight-package standard library monorepo (`dependent-base`, `dependent-linear`,
+  `dependent-math`, `dependent-containers`, `dependent-array`,
+  `dependent-transformers`, `dependent-mtl`, and `dependent-stm`); see
+  [Dependent Libraries](/dependent-libraries/).
 - [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search):
   hole-fit plugin (`-fplugin=Dependent.Plugin.ProofSearch`) for congruence and
   transitivity subgoal refinements and bounded proof search.
@@ -75,11 +96,13 @@ Three companion repositories work with this compiler:
 ## Installing packages with `dependent.head.hackage` {#dependent-hackage}
 
 The [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hackage)
-repository publishes a TUF-signed static Hackage overlay at
-`https://cdn.tharkun.se/dependent-hackage/`. It layers `dependent-base`,
-`dependent-proof-search`, `dependent-obs-eq`, `dependent-liquid-haskell-plugin`,
-`liquidhaskell` / `liquid-fixpoint`, Day-0 `haskell-language-server`, GHC `10.1`
-compatibility patches, and patched ecosystem tools (`fourmolu`, `cabal-gild`,
+repository publishes a TUF-signed static Hackage overlay and generated Haddock
+documentation at
+[`https://dh-hackage.tharkun.se/`](https://dh-hackage.tharkun.se/). It layers
+all eight `dependent-libraries` packages, `dependent-proof-search`,
+`dependent-obs-eq`, `dependent-liquid-haskell-plugin`, `liquidhaskell` /
+`liquid-fixpoint`, Day-0 `haskell-language-server`, GHC `10.1` compatibility
+patches, and patched ecosystem tools (`fourmolu`, `cabal-gild`,
 `ghc-exactprint`) on top of Hackage and `head.hackage`.
 
 Add both overlays to your `cabal.project`:
@@ -95,7 +118,7 @@ repository head.hackage.ghc.haskell.org
     7541f32a4ccca4f97aea3b22f5e593ba2c0267546016b992dfadcd2fe944e55d
 
 repository dependent.head.hackage
-  url: https://cdn.tharkun.se/dependent-hackage/
+  url: https://dh-hackage.tharkun.se/
   secure: True
   key-threshold: 3
   root-keys:
@@ -109,11 +132,12 @@ active-repositories:
   dependent.head.hackage:override
 ```
 
-Fetch the overlay index and build with your stage-2 compiler:
+Fetch the overlay index and build with your `ghcup`-installed compiler (or pass
+`-w /path/to/ghc/_build/stage1/bin/ghc` for a source build):
 
 ```bash
 cabal update dependent.head.hackage
-cabal build -w /path/to/ghc/_build/stage1/bin/ghc
+cabal build
 ```
 
 ## Language extension and flags

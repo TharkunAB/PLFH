@@ -1,42 +1,37 @@
 # PLFH deployment handoff
 
-Updated 2026-12-02, Europe/Stockholm. Wave 9a (`b894f8af5a`) is live
-on [plfh.tharkun.se](https://plfh.tharkun.se) (together with **39/55** on
-`/roadmap/`, the **Dependent Libraries** page + `dependent-hackage` +
-`dh-hackage.tharkun.se`, and the `wasm-ghc/` R2 prefix with automatic 2-version
-retention pruning). Both WebAssembly archives are built and verified, and the
-zero-polling kernel `inotify` monitor is armed on
-`_build/current/compiler.source` (`b894f8af5a`) and
+Updated 2026-12-02, Europe/Stockholm. Wave 9-Perf (`a8b0343c50`) is live
+on [plfh.tharkun.se](https://plfh.tharkun.se) (together with the first
+`ghcup`-ready Linux `x86_64` bindist on GitHub Releases, live
+`dh-hackage.tharkun.se` overlay + Haddocks, **39/55** on `/roadmap/`, the
+**Dependent Libraries** page, and the `wasm-ghc/` R2 prefix with automatic
+2-version retention pruning). Both WebAssembly archives are built and verified,
+and the zero-polling kernel `inotify` monitor is armed on
+`_build/current/compiler.source` (`a8b0343c50`) and
 `/home/tritlo/Code/ghc/PLFH-NOTES.md`.
 
-## Current live release state (Wave 9a + Flip 8c)
+## Current live release state (Wave 9-Perf)
 
-- **GHC commit:** `b894f8af5a215acdbd7aa4017012e58e46df6cde` (Wave 9a + Flip 8c:
-  11,229/11,229 Stage 2 testsuite passes / 0 unexpected failures, 5 more
-  Serokell roadmap cards closed -> 39/55, nested & `let`-bound dependent record
-  dots `C4`, strict `!`/`StrictData` retained constructors `C1`, `Word` + small
-  `Integer` closed eval `L6`, `-XCUSKs` deprecation `E2`, and PRs `#9`/`#10`).
+- **GHC commit:** `a8b0343c503fa5e8590414af4a9ac0d4e0c5c3c3` (Wave 9-Perf:
+  ~2x faster `-O0` compilation on large dependent proof modules, `CoreTidy`
+  8.4x faster, `Desugar/PMC` 2.15x faster, `-8.3%` runtime allocation on
+  `DepSpectralVec`, `-7.9%` compile allocation on `DepFibOpenProof`, `+0.0%`
+  overhead on non-dependent Haskell, and `ForeachLinearArgDesugarLint` fixed).
 - **Live GitHub variables** (verified against live `/overview/`, `/playground/`,
   and `/ambiguities/` HTML attributes):
 
   | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `b894f8af5a215acdbd7aa4017012e58e46df6cde` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-79d0f24dbf7d.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-79d0f24dbf7d.tar.gz) (50 MB) |
-  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-74e8537f963e.tar.gz](https://cdn.tharkun.se/wasm-ghc/liquid-rootfs-74e8537f963e.tar.gz) (22 MB) |
+  | `PLFH_WASM_GHC_REV` | `a8b0343c503fa5e8590414af4a9ac0d4e0c5c3c3` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-ccc5ccee1812.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-ccc5ccee1812.tar.gz) (50 MB) |
+  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-9ae71dd9ad8f.tar.gz](https://cdn.tharkun.se/wasm-ghc/liquid-rootfs-9ae71dd9ad8f.tar.gz) (22 MB) |
 
 - **Verification passed:**
   - Native `scripts/check_plfh.sh`: 43/43 passed.
   - Headless Chromium `showcase` (21/21 Overview, ProofSearch, ObsEq, FourColor,
     Playground Agda highlight, Curry's Paradox, watchdog): passed.
   - Headless Chromium `liquid` (Card 5.4 + Playground Liquid Haskell + Z3): passed.
-  - Headless Chromium `exercises`: 37/37 across 24 chapters, 0 failures.
-  - Wave 9a `/ambiguities/` demos (`C4NestedDot`, `E2DeprecateCusksWarn`,
-    `L6IntClosedEval` with `Word` & small `Integer`): verified clean under Wave 9a GHC.
-  - Headless Chromium `/roadmap/` (55/55 cards, 39/55 closed, 12 decisions) and
-    `/dependent-libraries/` (8 packages, `dependent-hackage`, mini-Hoogle 303
-    symbols, `/dependent-base/` redirect): passed with 0 broken links/anchors
-    and single-row 10-tab header at 1280px.
+  - Headless Chromium `exercises`: 37/37 across 24 chapters in 82.9s, 0 failures.
 - **Infrastructure & R2 topology:**
   - `tharkun-cdn` (`https://cdn.tharkun.se/wasm-ghc/`): Wasm GHCi base + Liquid
     bundles with CORS for `https://plfh.tharkun.se` and automatic 2-version
@@ -45,13 +40,16 @@ zero-polling kernel `inotify` monitor is armed on
     and GitHub Pages has a 100 GB/month soft bandwidth cap. Old `plfh/` prefix
     was pruned from 31 -> 4 archives (~1.03 GB freed).
   - `dh-hackage` (`https://dh-hackage.tharkun.se/`): Dedicated R2 bucket
-    (`WEUR`, `Standard`) with Cloudflare URL Rewrite Transform Rule
+    (`WEUR`, `Standard`, live with 57 MB across TUF index + all 11 Haddock doc
+    sites) with Cloudflare URL Rewrite Transform Rule
     `c77204cc05164a5d86034e07230ce70f` appending `index.html` to trailing `/`
     paths, unifying `dependent-hackage` and Haddock docs for
     `TharkunAB/dependent-libraries` (bucket-scoped CI secrets configured in
     `TharkunAB/dependent-libraries`).
-  - Native Linux x86_64 `dependent-ghc` bindists will be hosted on GitHub
-    Releases (`TharkunAB/dependent-ghc`, consumed via `ghcup install ghc -u ...`).
+  - Native Linux `x86_64` `dependent-ghc` bindists are hosted on GitHub
+    Releases (`TharkunAB/dependent-ghc`, first release
+    `snapshot-2026-12-02-a8b0343c50`, 92 MB, documented in `/setup/#ghcup` via
+    `ghcup install ghc -u ...`).
 - **Dependency checkouts at release:** `TharkunAB/dependent-libraries`
   `origin/main` (8 packages: `dependent-base`, `dependent-linear`,
   `dependent-math`, `dependent-containers`, `dependent-array`,
@@ -74,7 +72,7 @@ cd /home/tritlo/Code/PLFH
 GHC_REPO=/home/tritlo/Code/ghc
 AREA="$GHC_REPO/_build/on-demand/wasm-spike-20261124"
 WORK="$GHC_REPO/_build/on-demand/z3-wasm"
-PREV_REV=b894f8af5a215acdbd7aa4017012e58e46df6cde
+PREV_REV=a8b0343c503fa5e8590414af4a9ac0d4e0c5c3c3
 REV=$(cat "$GHC_REPO/_build/current/compiler.source")
 BUNDLE="$AREA/plfh-browser-bundle-$(git -C "$GHC_REPO" rev-parse --short=10 "$REV")"
 
