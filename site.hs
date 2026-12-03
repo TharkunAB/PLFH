@@ -9,7 +9,7 @@ import qualified Data.Text as T
 import Hakyll
 import System.Environment (lookupEnv)
 import System.FilePath (dropExtension, splitDirectories, takeBaseName, takeFileName, (</>))
-import Text.Pandoc.Definition
+import Text.Pandoc
   ( Block (..)
   , Inline (..)
   , Pandoc (..)
