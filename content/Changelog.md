@@ -9,9 +9,72 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`dd81c9d3e2`](https://github.com/TharkunAB/dependent-ghc/commit/dd81c9d3e2). Report
+[`72a72fbbf7`](https://github.com/TharkunAB/dependent-ghc/commit/72a72fbbf7). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `72a72fbbf7` (Waves 17–18): 51/56 roadmap closed (only 5 partial, 0 open!), `totalityCheckPlugin` (`hiVersion 84`), promoted unboxed sums & data families, `dependent-refined` totality hook, and direct section permalinks
+
+- **Compiler (`dd81c9d3e2..72a72fbbf7`, Waves 17–18, `hiVersion 84`):**
+  - **Roadmap milestone (`51/56` closed, `5/56` partial, `0/56` open!):**
+    closed **7 more cards** on [Roadmap Status](/roadmap/) (`Dependent products`,
+    `Dependent retained quantifiers`, `Promote literals`, `Promote unboxed types`,
+    `Promote classes`, `Data family promotion`, and `Universal promotion`),
+    leaving only 2 leaf cards (`Dependent Core language` and `Syntactic
+    unification`, both tracking upstream GHC / separate mechanization work in
+    [L9](/ambiguities/#l9)) plus their 3 aggregates partial.
+  - **Wave 17 (`17a91696fa`, `hiVersion 84`) — `totalityCheckPlugin` &
+    `TotalityProvenance` ([P2](/ambiguities/#p2), [X3](/ambiguities/#x3)):**
+    added fallback `Plugin.totalityCheckPlugin` dispatch for `UnknownTotality`
+    SCCs, four-way `TotalityVerdict` with `CoreTotalityProv` / transitive
+    `PluginTotalityProv`, plugin-preserving coercions in `typeEvalPlugin`,
+    open registered type numerals, dependent annotated type-lambda binders,
+    and unmatchable arrows in TH reified kinds.
+  - **Wave 18 (`72a72fbbf7`) — promotion, unpacking, literals, and classes:**
+    promoted unlifted and retained data-family constructors across interfaces
+    ([C5](/ambiguities/#c5)); unpacked indexed product payloads, equality
+    evidence, and independent strict retained witnesses in positional
+    constructors ([C1](/ambiguities/#c1), [C4](/ambiguities/#c4)); inferred
+    unlifted kinds in closed families, added promoted unboxed sum arms
+    (`(# x | #)`, [E4](/ambiguities/#e4)), and read back primitive `Int#`,
+    `Word#`, `Char#`, `Float#`, `Double#` and boxed floating-point results
+    ([L8](/ambiguities/#l8)); generalized polymorphic/negative numerals and
+    standalone ground `IsString` (`Text`) literals ([L6](/ambiguities/#l6));
+    and added curried/polymorphic scoped class calls, GADT-refined scoped
+    arguments, and superclass dictionary observation ([L5](/ambiguities/#l5)).
+- **Plugins, Site & WebAssembly:**
+  - Added **[Overview Card 3.4 (`PromotedSugar`)](/overview/#3.4)** (type-level
+    list comprehensions, ranges, `if`, `\case`, operator sections, and
+    signed/float literals with zero `TypeFamilies`),
+    **[Card 3.5 (`PromotedClasses`)](/overview/#3.5)** (stock
+    `deriving (Eq, Ord)` `compare`/`min`/`max` in types, polymorphic/constrained
+    instances, boxed `Int` results, GADT-refined scoped class arguments,
+    polymorphic `Functor` `fmap`, and `-XClassMethodHeaders`), and
+    **[Card 3.6 (`UnboxedAndFamilies`)](/overview/#3.6)** (unlifted kind
+    inference, promoted unboxed sum arms `(# | 7# | #)`, open primitive
+    readback across `Int#`/`Word#`/`Char#`/`Float#`/`Double#`, and promoted
+    retained `data family` constructors), and added a live Z3-verified
+    `{-# TOTAL countdown #-}` proof (`totalityCheckPlugin`) to
+    **[Card 5.5 (`RefinedDemo`)](/overview/#5.5)** and the Playground preset.
+  - Preloaded all eight [`dependent-libraries`](/dependent-libraries/) packages
+    (`dependent-base`, `dependent-linear`, `dependent-math`,
+    `dependent-containers`, `dependent-array`, `dependent-transformers`,
+    `dependent-mtl`, and `dependent-stm`) directly into the browser WebAssembly
+    Playground and exposed them by default in `ghci>`.
+  - Updated bundled **`dependent-refined`** (`dependent-plugins@13ea160`) to
+    wire its Z3 arithmetic termination checker directly onto GHC's new
+    `totalityCheckPlugin` hook (`hiVersion 84`), alongside
+    `dependent-libraries@37cef2b`.
+  - Added clickable copy-URL `#` permalinks to every `h2`–`h4` heading across
+    the site, short numeric aliases (`/overview/#5.5`, `/overview/#1.4`,
+    `/core/#3.4`), deep-link tab activation on Overview, and Playground preset
+    hash syncing (`/playground/#refined`), plus binary-cached GitHub Pages CI.
+  - Synced [Roadmap Status](/roadmap/) (`51/56`), [Dependent Core](/core/),
+    and [Notes & Errata](/ambiguities/) (adding [C5](/ambiguities/#c5),
+    [E4](/ambiguities/#e4), [P2](/ambiguities/#p2), [L8](/ambiguities/#l8),
+    and [L9](/ambiguities/#l9)).
+  - Rebuilt and deployed the unified WebAssembly bundle (`rootfs.tar.gz`) on
+    `72a72fbbf7` (`hiVersion 84`).
 
 ## `dd81c9d3e2` (Waves 13–16 + upstream merge): 44/56 roadmap closed (0/56 open!), `typeEvalPlugin`, Miller contraction, late-binder results, fork extensions (`X1`–`X6`), and zero-`TypeFamilies` `MonadIsMonoid`
 

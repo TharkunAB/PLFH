@@ -48,10 +48,11 @@ for dependent pairs, and erased **`exists (x :: a) | b`** (Proposal `#473`) for
 erased existentials.
 
 Pick a domain below to see what disappears when types can inspect ordinary
-Haskell values directly. None of the 21 modules on this page (and none of the
-25 book chapters) uses `TypeFamilies`. Every tab compiles and runs in your
-browser through WebAssembly, and **Check Part 1 (8 modules)** above verifies
-all eight tabs together.
+Haskell values directly. Twenty-six of the 27 modules on this page (and all
+25 book chapters) use zero `TypeFamilies`; only Card 3.6 explicitly showcases
+`data family` promotion and unlifted kind inference. Every tab compiles and
+runs in your browser through WebAssembly, and **Check Part 1 (8 modules)**
+above verifies all eight tabs together.
 
 :::: {.plfh-domain-tabs id="domain-showcase"}
 
@@ -1024,8 +1025,12 @@ zippedDemo =
 
 Under `-XDependentTypes`, ordinary functions compute inside types alongside
 inline `case`, `let`, local `type` synonyms inside term `let`/`where` blocks,
-type-level lambdas, and explicit matchability (`%M` / `%U` / `%m`). None of the
-three modules below uses `TypeFamilies`.
+type-level lambdas, explicit matchability (`%M` / `%U` / `%m`), promoted
+syntactic sugar (list comprehensions, ranges, `if`, `\case`, operator sections),
+promoted classes, signed/floating literals, unlifted kinds, promoted unboxed
+sums, and retained `data family` constructors. Cards 3.1–3.5 use zero
+`TypeFamilies`; Card 3.6 showcases `data family` promotion and unlifted kind
+inference.
 
 ### 3.1 Stock `Prelude` lists and open function evaluation {#card-lists}
 
@@ -1226,6 +1231,274 @@ congConsLeft :: forall a (x :: a) (ys1 ys2 :: List a).
 congConsLeft eq = cong (x :) eq
 ```
 
+### 3.4 Promoted syntactic sugar and signed/floating literals {#card-promoted-sugar}
+
+<div class="showcase-credits">
+  <strong>Roadmap cards:</strong>
+  <a href="https://ghc.serokell.io/dh#promote-syntactic-sugar">Promote syntactic sugar</a> &middot;
+  <a href="https://ghc.serokell.io/dh#promote-literals">Promote literals</a> &middot;
+  Zero <code>TypeFamilies</code>
+</div>
+
+Waves 16–18 closed **Promote syntactic sugar** and **Promote literals**
+(bringing [Roadmap Status](/roadmap/) to **51 / 56 closed**). Types directly
+evaluate guarded list comprehensions (`[b | b <- [False .. True], b]`), ranges,
+`if`, operator sections, and `\case` (`-XLambdaCase`), alongside negative `Int`
+and `Double` literals — all without `TypeFamilies`.
+
+```haskell
+{-# LANGUAGE DependentTypes, LambdaCase, NegativeLiterals, NoListTuplePuns #-}
+module PromotedSugar where
+
+import Data.List (List)
+import Data.Type.Equality ((:~:) (Refl))
+
+-- 1. Type-level list comprehensions, ranges, guards, `if`, sections, and `\case` (no TypeFamilies!):
+type Selected = [b | b <- [False .. True], b]
+
+onlyTrue :: Selected :~: [True]
+onlyTrue = Refl
+
+boolOr :: Bool -> Bool -> Bool
+boolOr True  _ = True
+boolOr False b = b
+
+leftSection :: forall (b :: Bool). (False `boolOr`) b :~: b
+leftSection = Refl
+
+openCaseVsIf ::
+  foreach (b :: Bool) ->
+  ((\case { True -> False; False -> True }) b) :~: (if b then False else True)
+openCaseVsIf True  = Refl
+openCaseVsIf False = Refl
+
+-- 2. Signed and floating-point literals in types:
+negIntEq :: (-7 :: Int) :~: (-7 :: Int)
+negIntEq = Refl
+
+negDoubleEq :: (-3.5 :: Double) :~: (-3.5 :: Double)
+negDoubleEq = Refl
+
+demoSugar :: List Bool
+demoSugar = [b | b <- [False .. True], b]
+```
+
+### 3.5 Promoted type classes, `deriving (Eq, Ord)`, and `-XClassMethodHeaders` {#card-promoted-classes}
+
+<div class="showcase-credits">
+  <strong>Roadmap cards:</strong>
+  <a href="https://ghc.serokell.io/dh#promote-classes">Promote classes</a> &middot;
+  <a href="https://ghc.serokell.io/dh#visible-class-variables">Visible class variables</a> (<code>-XClassMethodHeaders</code>, #267) &middot;
+  <a href="/ambiguities/#l5">L5</a> &middot;
+  Zero <code>TypeFamilies</code>
+</div>
+
+Wave 18 closed **Promote classes**: stock `deriving (Eq, Ord)` methods
+(`compare`, `min`, `max`), polymorphic and constrained instances (`Weight a =>
+Weight (Maybe a)`), boxed `Int` class results, GADT-refined scoped class
+arguments, and polymorphic `Functor` `fmap` all reduce directly in types with
+zero `TypeFamilies`, alongside `-XClassMethodHeaders` for visible type
+parameters directly in method signatures (no `Proxy` or `AllowAmbiguousTypes`).
+
+```haskell
+{-# LANGUAGE ClassMethodHeaders, DependentTypes, ListTuplePuns #-}
+module PromotedClasses where
+
+import Data.Nat.Dependent (Nat (..))
+import Data.Type.Equality ((:~:) (Refl))
+
+-- 1. Stock `deriving (Eq, Ord)` methods (`compare`, `min`, `max`) compute directly in types:
+data Color = Red | Green | Blue
+  deriving (Eq, Ord, Show)
+
+compareColorProof :: compare Red Blue :~: LT
+compareColorProof = Refl
+
+minColorProof :: min Green Blue :~: Green
+minColorProof = Refl
+
+maxColorProof :: max Green Red :~: Green
+maxColorProof = Refl
+
+-- 2. Polymorphic and constrained instances promote without TypeFamilies:
+class Weight a where
+  weight :: a -> Nat
+
+instance Weight Bool where
+  weight False = Succ Zero
+  weight True  = Succ (Succ Zero)
+
+instance Weight a => Weight (Maybe a) where
+  weight Nothing  = Zero
+  weight (Just x) = Succ (weight x)
+
+maybeWeightProof :: weight (Just True) :~: 3
+maybeWeightProof = Refl
+
+-- 3. Boxed `Int` class results and GADT-refined scoped class arguments:
+class Labelled a where
+  labelCost :: a -> Int
+
+instance Labelled Bool where
+  labelCost False = 4
+  labelCost True  = 12
+
+labelCostProof :: labelCost True :~: 12
+labelCostProof = Refl
+
+data IsBool a where
+  YesBool :: IsBool Bool
+
+data Budget (n :: Int) = MkBudget Int
+
+refinedClassCall ::
+  Labelled a =>
+  IsBool a ->
+  foreach (b :: a) ->
+  Budget (labelCost b) ->
+  Int
+refinedClassCall YesBool b (MkBudget x) = case b of
+  True  -> x + 1
+  False -> x
+
+-- 4. Polymorphic `Functor` `fmap` computes in types across `Maybe` and `[]`:
+fmapMaybeProof :: fmap not (Just True) :~: Just False
+fmapMaybeProof = Refl
+
+fmapListProof :: fmap not [True, False] :~: [False, True]
+fmapListProof = Refl
+
+-- 5. `-XClassMethodHeaders` (provisional Proposal #267): visible class parameter directly in the method header:
+class TypeBits a where
+  typeBits a :: Int
+
+instance TypeBits Bool where
+  typeBits Bool = 1
+
+instance TypeBits Int where
+  typeBits Int = 64
+
+instance TypeBits a => TypeBits (Maybe a) where
+  typeBits (Maybe a) = typeBits a + 1
+
+demoClasses :: (Int, Int, Ordering, (Int, Int, Int))
+demoClasses =
+  ( refinedClassCall YesBool True (MkBudget 11)
+  , refinedClassCall YesBool False (MkBudget 4)
+  , compare Red Blue
+  , (typeBits Bool, typeBits Int, typeBits (Maybe Int))
+  )
+```
+
+### 3.6 Unlifted kinds, promoted unboxed sums, primitive readback, and retained data families {#card-unboxed-families}
+
+<div class="showcase-credits">
+  <strong>Roadmap cards:</strong>
+  <a href="https://ghc.serokell.io/dh#promote-unboxed-types">Promote unboxed types</a> &middot;
+  <a href="https://ghc.serokell.io/dh#data-family-promotion">Data family promotion</a> &middot;
+  <a href="/ambiguities/#c5">C5</a>, <a href="/ambiguities/#e4">E4</a>, <a href="/ambiguities/#l8">L8</a>
+</div>
+
+Wave 18 closed both **Promote unboxed types** and **Data family promotion**:
+closed type families infer unlifted kinds (`UnliftedType`, `TYPE IntRep`)
+automatically; promoted unboxed sums use expression-arm syntax (`(# | 7# | #)`);
+open functions read back primitive `Int#`, `Word#`, `Char#`, `Float#`, and
+`Double#` literals (including signed `-0.0##`); and retained `data family`
+constructors with `foreach` fields, late existential binders, and refined GADT
+results promote directly into types.
+
+```haskell
+{-# LANGUAGE DependentTypes, MagicHash, TypeFamilies #-}
+{-# LANGUAGE UnboxedSums, UnboxedTuples, UnliftedDatatypes, UnliftedNewtypes #-}
+module UnboxedAndFamilies where
+
+import Data.Kind (Type)
+import Data.Type.Equality ((:~:) (Refl))
+import GHC.Exts (Char#, Double#, Float#, Int#, RuntimeRep (IntRep), TYPE, UnliftedType, Word#)
+
+-- Representation-polymorphic propositional equality for unlifted kinds:
+type EqU :: forall {r} {k :: TYPE r}. k -> k -> Type
+data EqU x y where
+  ReflU :: forall {r} {k :: TYPE r} {x :: k}. EqU x x
+
+-- 1. Unlifted datatypes, unlifted newtypes, and unlifted kind inference in closed families:
+newtype UBox :: TYPE IntRep where
+  UBox :: Int# -> UBox
+
+type family Unbox x where
+  Unbox ('UBox n) = n
+
+unboxProof :: EqU (Unbox ('UBox 42#)) 42#
+unboxProof = ReflU
+
+data UNat :: UnliftedType where
+  UZero :: UNat
+  USucc :: UNat -> UNat
+
+type family UPred x where
+  UPred (USucc n) = n
+
+unliftedProof :: EqU (UPred (USucc UZero)) UZero
+unliftedProof = ReflU
+
+-- 2. Promoted unboxed sum arm syntax `(# x | #)` and `(# | y | #)` in types:
+type Ternary = (# Bool | Int# | Char# #)
+
+type family IsSeven (v :: Ternary) :: Bool where
+  IsSeven (# | 7# | #) = True
+  IsSeven _            = False
+
+middleSumProof :: IsSeven (# | 7# | #) :~: True
+middleSumProof = Refl
+
+-- 3. Open primitive literal readback across Int#, Word#, Char#, Float#, Double#:
+signedPrim :: Bool -> Int#
+signedPrim _ = -7#
+
+unsignedPrim :: Bool -> Word#
+unsignedPrim _ = 8##
+
+charPrim :: Bool -> Char#
+charPrim _ = 'q'#
+
+floatPrim :: Bool -> Float#
+floatPrim _ = 1.5#
+
+negZeroPrim :: Bool -> Double#
+negZeroPrim _ = -0.0##
+
+primReadbackProof ::
+  forall (b :: Bool).
+  (EqU (signedPrim b) -7#, EqU (unsignedPrim b) 8##, EqU (charPrim b) 'q'#, EqU (floatPrim b) 1.5#, EqU (negZeroPrim b) -0.0##)
+primReadbackProof = (ReflU, ReflU, ReflU, ReflU, ReflU)
+
+-- 4. Promoted retained data-family constructors with existential/late binders & refined results:
+data family Tagged a
+data instance Tagged (Maybe a) where
+  Fixed :: foreach (b :: Bool) -> Tagged (Maybe Int)
+  Entry :: foreach (b :: Bool) -> forall a. a -> Tagged (Maybe a)
+
+type TagFlag :: forall a. Tagged (Maybe a) -> Bool
+type family TagFlag t where
+  TagFlag ('Fixed b)    = b
+  TagFlag ('Entry b _x) = b
+
+familyFlagProof :: TagFlag ('Fixed True) :~: True
+familyFlagProof = Refl
+
+entryFlagProof :: TagFlag ('Entry False 'True) :~: False
+entryFlagProof = Refl
+
+readEntry :: Tagged (Maybe Int) -> Int
+readEntry (Fixed True)    = 1
+readEntry (Fixed False)   = 0
+readEntry (Entry True n)  = n
+readEntry (Entry False n) = negate n
+
+demoUnboxed :: (Int, Int)
+demoUnboxed = (readEntry (Fixed True), readEntry (Entry True 42))
+```
+
 :::::
 
 ::::: {.plfh-showcase-act id="act-4" data-act-num="4" data-act-title="Exists & Libraries"}
@@ -1236,8 +1509,10 @@ congConsLeft eq = cong (x :) eq
 (documented in [Dependent Libraries](/dependent-libraries/)) builds a
 standard library directly on stock `Prelude` types (`Bool`, `Maybe`, `Either`,
 `(,)`, `[a]`, `(:~:)`, `Void`) and compiles `.hi` interfaces that ordinary
-`Haskell2010` modules can import without enabling `-XDependentTypes`. Both
-`dependent-base` and `dependent-math` are preloaded in the browser WebAssembly
+`Haskell2010` modules can import without enabling `-XDependentTypes`. All eight
+packages (`dependent-base`, `dependent-linear`, `dependent-math`,
+`dependent-containers`, `dependent-array`, `dependent-transformers`,
+`dependent-mtl`, and `dependent-stm`) are preloaded in the browser WebAssembly
 bundle.
 
 ### 4.1 Erased existentials (`GHC.Exists` & `Data.Exists.Dependent`) {#card-exists}
@@ -2271,9 +2546,11 @@ image:
   unbounded LIA and fixed-width 64-bit `Int` in `(_ BitVec 64)` (catching
   overflow counterexamples), and unfolds ordinary total functions directly from
   GHC `SourceTable` / Core unfoldings.
-- **Core Horn pass (`refineChc`):** verifies unannotated local recursive loops
-  by synthesizing loop invariants through `liquid-fixpoint`'s NNF Horn solver
-  before code generation.
+- **Core Horn pass (`refineChc`) & `totalityCheckPlugin` ([P2](/ambiguities/#p2)):**
+  verifies unannotated local recursive loops by synthesizing loop invariants
+  through `liquid-fixpoint`'s NNF Horn solver before code generation, and
+  connects to GHC's fallback `totalityCheckPlugin` hook to prove arithmetic
+  termination in self-recursive `Integer` functions with Z3.
 
 Click **Check in GHCi (Wasm)** and evaluate `demoRefined` at the `ghci>`
 prompt. Then click **Edit** and either remove `ltInt x 100` from `intSafeBound`
@@ -2289,6 +2566,7 @@ module RefinedDemo where
 import Data.Type.Equality ((:~:) (Refl))
 import Dependent.Refined
 import GHC.Matchability (U)
+import GHC.Num.Integer (integerLe, integerSub)
 
 -- 1. Implicit refinement subtyping and path-sensitive branching:
 safeDiv :: Integer -> foreach (y :: Integer) -> (Valid (y ./= 0)) => Integer
@@ -2356,11 +2634,19 @@ countUpFrom acc0 n =
         then acc
         else go (acc + 1) (k - 1)
 
+-- 5. Wave 17 totalityCheckPlugin: Z3 proves Integer arithmetic termination,
+--    satisfying `{-# TOTAL countdown #-}` where structural SCT alone cannot:
+{-# TOTAL countdown #-}
+countdown :: Integer -> Integer
+countdown n
+  | integerLe n 0 = 0
+  | otherwise     = countdown (integerSub n 1)
+
 demoRefined :: (Integer, Int, Integer)
 demoRefined =
   ( safeDivOrZero 42 7
   , unrefine (intSafeBound 41)
-  , unrefine (countUp 5 0) + unrefine (countUpFrom 10 3)
+  , unrefine (countUp 5 0) + unrefine (countUpFrom 10 3) + countdown 5
   )
 ```
 

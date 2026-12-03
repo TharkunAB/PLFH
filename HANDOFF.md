@@ -1,54 +1,61 @@
 # PLFH deployment handoff
 
-Updated 2026-12-03, Europe/Stockholm. Wave 16 (`dd81c9d3e2`, `hiVersion 83`)
-is live on [plfh.tharkun.se](https://plfh.tharkun.se) (with **44/56** Roadmap
-cards closed and **0/56 open** after closing `Promote syntactic sugar`,
-`typeEvalPlugin` (`P1`/`X2`), Miller contraction & forwarding-lambda reduction
-(`E3`), late-binder constructor results & Hasochism telescopes (`C1`, Dependent
-Core §3.4), full `X1`–`X6` fork-extension inventory on `/ambiguities/`,
-zero-`TypeFamilies` Card 4.4 `MonadIsMonoid`, and **`dependent-refined`** +
-`liquid-fixpoint` + **Z3 5.3.0** folded directly into the unified 69 MB base
-WebAssembly bundle—replacing the 22 MB lazy `liquidhaskell-boot` overlay on
-Card 5.5 and in Playground).
+Updated 2026-12-03, Europe/Stockholm. Wave 18 (`72a72fbbf7`, `hiVersion 84`)
+is live on [plfh.tharkun.se](https://plfh.tharkun.se) (with **51/56** Roadmap
+cards closed, **5/56 partial**, and **0/56 open** after closing `Dependent
+products`, `Dependent retained quantifiers`, `Promote literals`, `Promote
+unboxed types`, `Promote classes`, `Data family promotion`, and `Universal
+promotion`; `totalityCheckPlugin` (`P2`/`X3`); dedicated Overview cards 3.4
+`PromotedSugar`, 3.5 `PromotedClasses`, and 3.6 `UnboxedAndFamilies`; live
+Z3-verified `{-# TOTAL countdown #-}` on Card 5.5 and in Playground; all 8/8
+`dependent-libraries` packages preloaded in the unified 72 MB WebAssembly
+bundle alongside `dependent-refined`, `liquid-fixpoint`, and Z3 5.3.0; direct
+`#` section permalinks and numeric aliases; and binary-cached GitHub Pages CI).
 
-## Current live release state (Wave 16)
+## Current live release state (Wave 18)
 
-- **GHC commit:** `dd81c9d3e2b49eda3119e43566b4d5befca83b34` (`hiVersion 83`,
-  Waves 13–16 + upstream GHC `56abdcf4b1` merge):
-  closed `Promote syntactic sugar` (**44/56 closed / 12 partial / 0 open**),
-  added `typeEvalPlugin` (`P1`/`X2`), late-binder results (`C1`,
-  `dcRetainedResultProofs`), Miller-pattern & forwarding-lambda contraction
-  (`E3`), joint type/value dependency scheduling, `-O0` Gentle simplifier,
-  pattern-synonym visible `forall` suffixes, TH `ForEachT` multiplicity/specificity,
-  `UNPACK` on product payloads & indexed newtypes (`C4`), promoted ground/scoped
-  unary class methods (`L5`), Haddock `%U`/`foreach`/promoted literals, and
-  `X1`–`X6` fork-extension documentation. Whole GHC testsuite: **11,517/11,517**
-  PASS on `3f4bda2ef3` (0 unexpected failures, 0 stat increases; `dep-normal`
-  1,577/1,577, `dep-ghci` 226/226).
+- **GHC commit:** `72a72fbbf71c853882cd05a430bd65e0b24fcff0` (`hiVersion 84`,
+  Waves 17–18):
+  closed 7 more Serokell roadmap cards (**51/56 closed / 5 partial / 0 open**),
+  added fallback `totalityCheckPlugin` dispatch and `TotalityProvenance`
+  (`P2`/`X3`), promoted unlifted and retained `data family` constructors across
+  interfaces (`C5`), unpacked independent strict retained witnesses (`C1`/`C4`),
+  inferred unlifted kinds in closed families, added promoted unboxed sum arms
+  (`(# x | #)`, `E4`), primitive literal readback across `Int#`/`Word#`/`Char#`/
+  `Float#`/`Double#` and boxed floating-point results (`L8`), generalized
+  polymorphic/negative numerals and standalone `IsString` (`Text`) literals
+  (`L6`), and curried/polymorphic/GADT-refined promoted class calls (`L5`).
 - **Live GitHub variables** (verified against live `/overview/`, `/playground/`,
   and `/ambiguities/` HTML attributes):
 
   | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `dd81c9d3e2b49eda3119e43566b4d5befca83b34` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-262dc447a75c.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-262dc447a75c.tar.gz) (69 MB unified: base + `dependent-refined` + `liquid-fixpoint` + Z3 5.3.0) |
+  | `PLFH_WASM_GHC_REV` | `72a72fbbf71c853882cd05a430bd65e0b24fcff0` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-0d59714b0f2c.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-0d59714b0f2c.tar.gz) (72 MB unified: base + all 8 `dependent-libraries` + `dependent-refined` + `liquid-fixpoint` + Z3 5.3.0) |
 
 - **Verification passed:**
-  - Native `scripts/check_plfh.sh`: **43/43 passed** on `dd81c9d3e2`.
-  - Node Wasm smoke (`test-ghci.mjs`): Wave 18b, `ProofSearch`, `ObsEq`, and
-    `Dependent.Plugin.Refined` Layers 1–4 (`RefinedSmoke` OK in 3.5 s,
-    `demoRefined -> (6,5)`, 64-bit `Int` overflow counterexample `#x7fffffffffffffff`,
-    and `liquid-fixpoint` Core Horn unsafe-loop rejection).
-  - Headless Chromium `showcase`: **24/24 Overview modules** (including
-    zero-`TypeFamilies` `MonadIsMonoid -> (5,Just 42)` and bundled Card 5.5
-    `RefinedDemo`), REPL, ProofSearch, ObsEq, FourColor, EqSat standalone spliced
-    proof, Playground Agda highlight, Curry's Paradox `-Wnon-total`, watchdog:
-    passed (0 browser errors).
-  - Headless Chromium `refined`: Card 5.5 `RefinedDemo` (zero extra download,
+  - Native `scripts/check_plfh.sh`: **43/43 passed** on `72a72fbbf7`.
+  - Node Wasm smoke (`test-ghci.mjs`): Wave 18b, `ProofSearch`, `ObsEq`, all 8
+    `dependent-libraries` imports, and `Dependent.Plugin.Refined` Layers 1–4 +
+    Wave 17 `totalityCheckPlugin` (`RefinedSmoke` OK in 4.1 s,
+    `demoRefined -> (6,5,0)`, 64-bit `Int` overflow counterexample
+    `#x7fffffffffffffff`, and `liquid-fixpoint` Core Horn unsafe-loop
+    rejection).
+  - Headless Chromium `showcase`: **27/27 Overview modules** (including Cards
+    3.4 `PromotedSugar`, 3.5 `PromotedClasses`, 3.6 `UnboxedAndFamilies`, 4.4
+    `MonadIsMonoid -> (5,Just 42)`, and 5.5 `RefinedDemo`), REPL, ProofSearch,
+    ObsEq, FourColor, EqSat standalone spliced proof, Playground Agda highlight,
+    Curry's Paradox `-Wnon-total`, watchdog: passed (0 browser errors).
+  - Headless Chromium `refined`: Card 5.5 `RefinedDemo` (including
+    `{-# TOTAL countdown #-}` via `totalityCheckPlugin`, zero extra download,
     `demoRefined -> (6,42,18)`, 64-bit `BitVec` overflow counterexample, Core
     Horn unsafe-loop rejection, reset recovery) + Playground
     `Native Liquid Types + Z3 (dependent-refined)` preset: passed (0 errors).
   - Headless Chromium `exercises`: **37/37 across all 24 chapters** passed (0 failures).
+  - Headless Chromium Playground `dependent-libraries` check: all 8/8 packages
+    (`dependent-base`, `dependent-linear`, `dependent-math`,
+    `dependent-containers`, `dependent-array`, `dependent-transformers`,
+    `dependent-mtl`, `dependent-stm`) imported and verified cleanly in browser.
 - **Infrastructure & R2 topology:**
   - `tharkun-cdn` (`https://cdn.tharkun.se/wasm-ghc/`): Wasm GHCi base + Liquid
     bundles with CORS for `https://plfh.tharkun.se` and automatic 2-version

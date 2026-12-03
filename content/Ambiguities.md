@@ -1,6 +1,6 @@
 ---
 title: "Implementation Notes, Ambiguities, and Errata"
-description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B7), constructor telescopes and dependent sums (C1-C4), extensions and unification boundaries (E1-E3), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1), plugins (P1), fork extensions beyond Proposal #378 (X1-X6), and known limitations (L1-L7), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
+description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B7), constructor telescopes and data families (C1-C5), extensions and unification boundaries (E1-E4), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1), plugins (P1-P2), fork extensions beyond Proposal #378 (X1-X6), and known limitations (L1-L9), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
 prev: /changelog/
 next: /status/
 src: content/Ambiguities.md
@@ -19,7 +19,7 @@ For the 56-card tracker against Serokell's Dependent Haskell roadmap, see
 [Roadmap Status](/roadmap/).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`dd81c9d3e2`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`72a72fbbf7`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -56,22 +56,27 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [C2](#c2) | Result index computed directly from a retained field | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#402`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live computed index |
 | [C3](#c3) | Promotion of a constructor with a post-field telescope | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented (L1)</span> | Live promote + `#547` boundary |
 | [C4](#c4) | Dependent record projections &amp; multi-constructor sums | [Dependent sums](/roadmap/#dec-c4) &middot; [Proposal `#282`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst), [`#583`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live nested dot |
+| [C5](#c5) | Promotion of a data family instance constructor | [Data family promotion](/roadmap/#closed-cards) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | [No list or tuple puns](/roadmap/#dec-e1) &middot; [Proposal `#475`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0475-tuple-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
 | [E2](#e2) | Deprecation of `-XCUSKs` (warns without removing in legacy editions) | [Deprecate CUSKs](/roadmap/#dec-cusks) &middot; [Proposal `#54`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0054-kind-signatures.rst), [GHC `#12928`](https://gitlab.haskell.org/ghc/ghc/-/issues/12928) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `-XCUSKs` warn |
 | [E3](#e3) | Syntactic unification &amp; Miller-pattern / index unification boundaries | [Syntactic unification](/roadmap/#dec-ast) &middot; [GHC `#25121`](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [`#24159`](https://gitlab.haskell.org/ghc/ghc/-/issues/24159) | <span class="ambig-status ambig-status--partly">Partial</span> | Spec note |
+| [E4](#e4) | Promoted unboxed-sum arm syntax (`(# x \| #)`) | [Promote unboxed types](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [T1](#t1) | Function without a termination proof stays opaque in types | [Function promotion](/roadmap/#dec-t1t2) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Opaque stuck fail |
 | [T2](#t2) | The `{-# TERMINATING f #-}` pragma | [Function promotion](/roadmap/#dec-t1t2) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live pragma proof |
 | [R1](#r1) | `Type.Reflection.Fun` pattern and arrow matchability | [Unsaturated type families](/roadmap/#dec-242) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [GHC `#23193`](https://gitlab.haskell.org/ghc/ghc/-/issues/23193) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
 | [R2](#r2) | Module of a primitive `TyCon` (`GHC.Internal.Prim`) | [Unsaturated type families](/roadmap/#dec-242) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
 | [M1](#m1) | Coercion between matchable (`M`) and unmatchable (`U`) functions | [Visibility coercions](/roadmap/#dec-m1) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [`#558`](https://github.com/ghc-proposals/ghc-proposals/issues/558), [GHC `#18863`](https://gitlab.haskell.org/ghc/ghc/-/issues/18863) | <span class="ambig-status ambig-status--implemented">Implemented (#242)</span> | Live `@U` VDQ coerce |
 | [P1](#p1) | Type-evaluation plugins (`typeEvalPlugin`) | [Fork extension X2](#x2) &middot; [Dependent Core](/core/) | <span class="ambig-status ambig-status--deviation">Fork extension (beyond #378)</span> | Spec note |
+| [P2](#p2) | Totality-checking plugins (`totalityCheckPlugin`, `hiVersion 84`) | [Fork extension X3](#x3), [X4](#x4) &middot; [Card 5.5](/overview/#card-refined) | <span class="ambig-status ambig-status--deviation">Fork extension (beyond #378)</span> | Spec note |
 | [L1](#l1) | Promotion of a constructor with a post-field telescope | [Universal promotion](/roadmap/#open-gaps) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live promote + class fail |
 | [L2](#l2) | Function calling a non-certified helper in one equation | [Function promotion](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented (`U:f`)</span> | Live `U:f` reduction |
-| [L3](#l3) | Uncertified call as a retained argument (`U:f`) | [Dependent products](/roadmap/#partial-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented (`U:f`)</span> | Live retained `U:f` |
+| [L3](#l3) | Uncertified call as a retained argument (`U:f`) | [Dependent products](/roadmap/#closed-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented (`U:f`)</span> | Live retained `U:f` |
 | [L4](#l4) | Rewrite rules under `-O1`/`-O2` (boot + verified user rules) | [Open term evaluator](/roadmap/#dec-l4) &middot; [GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `map` + `(++)` |
-| [L5](#l5) | Class method with dictionary from a constraint (`ClassAppTy`) | [Promote classes](/roadmap/#partial-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live constrained `Size a` |
-| [L6](#l6) | Computation over numeric types &amp; bare/imported 0-ary constants | [Closed term evaluator](/roadmap/#dec-l6) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Int`/`Word`/`Integer` |
+| [L5](#l5) | Class method with dictionary from a constraint (`ClassAppTy`) | [Promote classes](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live constrained `Size a` |
+| [L6](#l6) | Computation over numeric types, literals, &amp; constants | [Closed term evaluator](/roadmap/#dec-l6) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Int`/`Word`/`Integer` |
 | [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#closed-cards) &middot; [Dependent Core](/core/) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [L8](#l8) | Unlifted kinds and open primitive literal readback | [Promote unboxed types](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [L9](#l9) | Items deferred to upstream GHC or separate work | [Partial cards](/roadmap/#partial-cards) &middot; [GHC `#25121`](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [`#24159`](https://gitlab.haskell.org/ghc/ghc/-/issues/24159), [`#27642`](https://gitlab.haskell.org/ghc/ghc/-/issues/27642) | <span class="ambig-status ambig-status--partly">Deferred</span> | Spec note |
 
 ### Summary: Fork extensions beyond Proposal #378 {#extensions-summary}
 
@@ -642,6 +647,22 @@ sampleOuter :: Outer
 sampleOuter = MkOuter (MkInner (Succ (Succ Zero)) (VCons 'a' (VCons 'b' VNil)))
 ```
 
+### C5. Promotion of a data family instance constructor {#c5}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 18)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Data family promotion</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst">Proposal #547</a></span></p>
+
+- **Resolution:** Promoted data family instance constructors carry the public
+  family application as their result kind, supporting poly-kinded instances,
+  unlifted instances, and representation-polymorphic newtypes. Retained
+  instance constructors can have existential binders, erased binders or nominal
+  equalities after a field, and GADT result refinements.
+- **Boundary:** The `DependentTypes` exception to Proposal #547 for post-field
+  nominal equalities also applies to data family constructors, while written
+  class constraints and prefix contexts remain unpromotable. Promoted
+  positional telescopes require lazy fields; runtime constructors can still
+  unpack strict indexed products before or after a post-field binder
+  (`NativeRetainedFamilyField`, `NativeRetainedFamilyResult`).
+
 ---
 
 ## E. Extensions
@@ -729,6 +750,16 @@ data Box (a :: Type) = MkBox a
     the Miller step and has no general flex-flex procedure for different
     metavariable applications. Call reduction uses the open-term and
     closed-term evaluators.
+
+### E4. Promoted unboxed-sum arm syntax {#e4}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 18)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Promote unboxed types</a> &middot; See also: <a href="#l8">L8</a></span></p>
+
+- **Resolution:** With `-XDependentTypes` and `-XUnboxedSums`, promoted unboxed
+  sum arms use the expression spelling `(# x | #)` or `(# | y #)` in types,
+  Template Haskell, and interfaces. The renamer builds an application of the
+  corresponding promoted built-in constructor while leaving ordinary sum types
+  unchanged when `-XDependentTypes` is disabled (`NativePromotedUnboxedSumIface`).
 
 ---
 
@@ -983,6 +1014,31 @@ coerceVisible = coerce @(forall t. t -> t) id
   `GHC.Tc.Gen.OpenTypeEval` and
   `Note [Validating type-evaluation plugin evidence]` in `GHC.Core.Lint`
   (tests `TypeEvalPluginCase`, `EvalPluginMain`).
+
+### P2. Totality-checking plugins (`totalityCheckPlugin`) {#p2}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--deviation">Fork extension (beyond #378) &middot; Wave 17, hiVersion 84</span> <span class="ambig-links">See also: <a href="#x3">X3</a>, <a href="#x4">X4</a> &middot; <a href="/overview/#card-refined">Card 5.5 (Refined)</a></span></p>
+
+- **Fallback hook:** `Plugin.totalityCheckPlugin` (`GHC.Driver.Plugins`)
+  installs a fallback checker (`TotalityCheckPlugin`, `TotalityCheckCtx`,
+  `TotalityBinding`, `TotalityPluginResult`) for strongly connected components
+  (SCCs) that GHC's built-in totality checker classifies as `UnknownTotality`.
+  Plugins never override SCCs already classified as `Total`, `TotalAssuming`,
+  or `NotTotal`.
+- **Four-way `TotalityVerdict` and provenance (`hiVersion 84`):**
+  - `VerdictTotal CoreTotalityProv` (`total`): verified by GHC's built-in
+    coverage, strict-positivity, and SCT checks.
+  - `VerdictTotal (PluginTotalityProv ps)` (`total (plugin [p1, ...])`):
+    certified directly or transitively by one or more totality plugins (non-empty
+    provenance label required; cannot forge `CoreTotalityProv`).
+  - `VerdictTotalAssuming ns`: relies on explicit `TERMINATING` pragmas.
+  - `VerdictNotTotal` (`PARTIAL`, unconditional bottom, or plugin refutation
+    via `TotalityPluginNotTotal`) and `VerdictUnknown` (unverified SCT/coverage/
+    branch-local failures or `TotalityPluginUnknown`).
+- **Propagation & recompilation:** Plugin provenance propagates transitively
+  across modules, satisfies `{-# TOTAL f #-}`, suppresses `-Wnon-total-bindings`,
+  and permits `-ferase-total-proofs` erasure (matching `UnivCo (PluginProv _)`).
+  Recompilation tracks active `totalityCheckPlugin` modules and options in order.
 
 ---
 
@@ -1262,7 +1318,39 @@ closedStr = Refl
   decoupled coercion equality/maps from `coercionType`, and enforced
   homogeneity in `GHC.Core.Lint`. See the formal rules in
   [Dependent Core](/core/).
-- **Status:** Implemented and closed in `ROADMAP.md` (`dd81c9d3e2`).
+- **Status:** Implemented and closed in `ROADMAP.md` (`72a72fbbf7`).
+
+### L8. Unlifted kinds and open primitive literal readback {#l8}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (Wave 18)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Promote unboxed types</a> &middot; See also: <a href="#e4">E4</a>, <a href="#l9">L9</a></span></p>
+
+- **Resolution:** Under `-XDependentTypes`, closed family kind inference starts
+  with a kind metavariable of sort `TYPE r` at unannotated parameters and
+  results (defaulting unconstrained `r` to `LiftedRep`), inferring unlifted
+  kinds over unboxed tuples, unboxed sums, and unlifted datatypes/newtypes
+  (`RoadmapInferPromotedUnboxedKinds`). Open evaluation reads back primitive
+  `Int#`, `Word#`, `Char#`, `Float#`, and `Double#` literals plus boxed `Float`
+  and `Double` results including signed zero (`NativeOpenPrimitiveReadback`).
+- **Deferred boundary:** Fixed-width sized primitive type literals (`Int8#`
+  through `Word64#`, `GHC-51819`) remain deferred pending an upstream type
+  representation and interface encoding decision (see [L9](#l9)).
+
+### L9. Items deferred to upstream GHC or separate work {#l9}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--partly">Deferred</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#partial-cards">Partial cards (5)</a> &middot; <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/25121">GHC #25121</a>, <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/24159">#24159</a>, <a href="https://gitlab.haskell.org/ghc/ghc/-/issues/27642">#27642</a></span></p>
+
+- **Internal AST unification and non-argument type syntax (`#25121`, `#24159`):**
+  Merging `HsExpr` and `HsType` into one AST and allowing bare type syntax
+  outside argument positions remain deferred to upstream GHC merges to avoid
+  broad ecosystem and merge-conflict breakage (see [E3](#e3)).
+- **Invisible `@a` binders in pattern synonyms (`#27642`):** Tracked upstream
+  in GHC.
+- **Fixed-width sized primitive type literals (`Int8#`–`Word64#`):** Still
+  rejected with `GHC-51819` (see [L8](#l8)).
+- **Dependent Core mechanization and termination modalities:** The mechanized
+  soundness proof in `dependent-haskell-core` covers the core fragment;
+  extensions beyond that kernel are tracked separately while `GHC.Core.Lint`
+  validates the compiler IR.
 
 ---
 
@@ -1326,23 +1414,27 @@ Haskell behavior unchanged when disabled.
   error `GHC-92844` if `f` is unverified or transitively assumes
   `TERMINATING`), `{-# PARTIAL f #-}` (suppresses `-Wnon-total-bindings` while
   keeping `f` opaque in types), and `{-# TERMINATING f #-}` ([T2](#t2)).
-- **Termination analyzer:** Combines a Stage-0 structural/lexicographic SCT
-  fast path with bounded Lee-Jones-Ben-Amram (POPL 2001) size-change
-  termination (`GHC.Tc.Gen.SizeChange`, `GHC.Tc.Gen.Totality`).
+- **Termination analyzer & `totalityCheckPlugin` ([P2](#p2)):** Combines a
+  Stage-0 structural/lexicographic SCT fast path with bounded Lee-Jones-Ben-Amram
+  (POPL 2001) size-change termination (`GHC.Tc.Gen.SizeChange`,
+  `GHC.Tc.Gen.Totality`), four-way `TotalityVerdict` with `CoreTotalityProv` /
+  `PluginTotalityProv` (`hiVersion 84`), and fallback `Plugin.totalityCheckPlugin`
+  dispatch for `UnknownTotality` SCCs.
 
 ### X4. Verified-total zero-payload proof erasure (`-ferase-total-proofs`) {#x4}
 
-<p class="ambig-meta"><span class="ambig-status ambig-status--deviation">Fork extension (beyond #378)</span> <span class="ambig-links">See also: <a href="/core/#erasure">Dependent Core §9 (Erasure)</a></span></p>
+<p class="ambig-meta"><span class="ambig-status ambig-status--deviation">Fork extension (beyond #378)</span> <span class="ambig-links">See also: <a href="/core/#erasure">Dependent Core §9 (Erasure)</a> &middot; <a href="#p2">P2</a></span></p>
 
 - **Automatic STG erasure at `-O1`/`-O2`:** Enabled by default under `-O1` and
   `-O2` with explicit opt-out via `-fno-erase-total-proofs`. `GHC.CoreToStg`
   erases saturated `case` scrutinees calling statically verified `VerdictTotal`
-  functions that return zero-payload coercion-carrying proofs (`:~:`, `:~~:`,
-  `Eq#`).
+  functions (`CoreTotalityProv` or `PluginTotalityProv`, matching the trust
+  model of `UnivCo (PluginProv _)`) that return zero-payload coercion-carrying
+  proofs (`:~:`, `:~~:`, `Eq#`).
 - **Soundness contract:** Justified by fast-and-loose reasoning (Danielsson,
   Hughes, Jansson, and Gibbons, POPL 2006). GHC never erases unverified,
-  `TERMINATING`-assumed, or `unsafeCoerce` proofs, and warning/dump flags
-  remain strictly inert on code generation.
+  `NotTotal`, `TERMINATING`-assumed, or `unsafeCoerce` proofs, and warning/dump
+  flags remain strictly inert on code generation.
 
 ### X5. Equational verification of user `RULES` pragmas {#x5}
 

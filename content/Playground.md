@@ -15,11 +15,19 @@ browser through WebAssembly. Pick a preset or edit the code, then press
 
 ### Preloaded environment and shortcuts
 
-The WebAssembly session preloads [`dependent-base`](/dependent-libraries/#dependent-base),
+The WebAssembly session preloads all eight [`dependent-libraries`](/dependent-libraries/) packages—[`dependent-base`](/dependent-libraries/#dependent-base),
+[`dependent-linear`](/dependent-libraries/#dependent-linear),
 [`dependent-math`](/dependent-libraries/#dependent-math),
-[`dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search),
+[`dependent-containers`](/dependent-libraries/#dependent-containers),
+[`dependent-array`](/dependent-libraries/#dependent-array),
+[`dependent-transformers`](/dependent-libraries/#dependent-transformers),
+[`dependent-mtl`](/dependent-libraries/#dependent-mtl), and
+[`dependent-stm`](/dependent-libraries/#dependent-stm)—alongside
+[`dependent-proof-search`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-proof-search),
 [`dependent-obs-eq`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-obs-eq),
 [`dependent-eqsat`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-eqsat),
+[`dependent-refined`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-refined)
+(with bundled Z3 5.3.0),
 `transformers`, `mtl`, and all 25 `PLFH.*` chapter modules.
 
 - **Agda-mode highlighting and warnings:** Edited code dims until GHC checks it,
@@ -43,10 +51,12 @@ The WebAssembly session preloads [`dependent-base`](/dependent-libraries/#depend
   Search & Insertion (EqSat)** to run `Dependent.Plugin.EqSat` (`cfta:egraph`)
   for zero-`UnivCo` Core proofs (`eqSat` / `castEqSat`) or click the synthesized
   `ProofTree` hole-fit chip to insert a standalone proof term over `_`.
-- **Liquid Haskell + Z3 (optional):** Select **Liquid Haskell + Z3 (Optional ~22 MB)**
-  to lazy-load [`dependent-liquid-haskell-plugin`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-liquid-haskell-plugin)
-  and Z3 5.3.0 into the browser WebAssembly session for PLE equality proofs and
-  `Refined` subset types.
+- **Refined Types + Z3 (`dependent-refined`):** Select **Refined Types + Z3
+  (dependent-refined)** to check `Refined`/`:|` subset types, `typeEvalPlugin`
+  boolean normalization, 64-bit `Int` `BitVec` overflow checks, Core Horn
+  inductive loop invariants (`refineChc`), and Z3-verified `{-# TOTAL #-}`
+  arithmetic termination (`totalityCheckPlugin`) with bundled Z3 5.3.0 (no
+  extra download).
 - **Interactive prompt:** Use `ghci>` below the editor for `:t`, `:k!`, `:i`,
   `:browse Prelude.Dependent`, or runtime evaluation.
 

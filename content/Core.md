@@ -11,7 +11,7 @@ implemented in
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
 (synced with
 [`docs/dependent-haskell/CORE.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/CORE.md)
-at revision `dd81c9d3e2`). It defines the Core syntax, context and relevance
+at revision `72a72fbbf7`). It defines the Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,
 source-equation certification, interface serialization, and erasure to STG.
@@ -334,18 +334,21 @@ to it; the interface reader regenerates these binders from the source `EqSpec`s,
 and the promoted constructor keeps its source binders and source result `At n i`.
 
 Each retained field enters scope over subsequent field types, later
-`dcTeleBndrs`, and `dcEqSpec` equations in source order. At runtime, each
-retained field stays boxed in one heap slot so its `Id` preserves `DepFunTy`
-scope, while non-dependent strict ordinary fields can unpack (`dcr_field_counts`
-and `dataConRepTeleBndrs` remap `ctb_after` from source fields to worker field
-slots; `Note [Unpacked ordinary fields in retained constructors]`). When the
-user quantifier order differs from datatype parameter order, GHC generates a
-wrapper that reorders arguments while the worker quantifies in datatype order.
-Eligible retained constructors with telescopes also promote into type
-constructors via `promotedRetainedConTelescope`
-(`dataConHasPromotedRetainedTele` in `GHC.Core.DataCon`), lifting retained
-fields and post-field equality constraints into promoted `TyCon` binders and
-closed-family branch coercion binders (`cab_cvs`).
+`dcTeleBndrs`, and `dcEqSpec` equations in source order. A retained field that
+determines another type stays boxed in one worker slot so its `Id` preserves
+`DepFunTy` scope. A strict independent retained field in a positional
+constructor without result equalities or a post-field telescope can unpack; the
+source telescope keeps the binder, and the boxer can rebuild its value inside a
+pattern match (`dcr_field_counts` and `dataConRepTeleBndrs` remap `ctb_after`
+from source fields to worker field slots; `Note [Unpacked ordinary fields in
+retained constructors]`). When the user quantifier order differs from datatype
+parameter order, GHC generates a wrapper that reorders arguments while the
+worker quantifies in datatype order. Eligible retained constructors with
+telescopes also promote into type constructors via
+`promotedRetainedConTelescope` (`dataConHasPromotedRetainedTele` in
+`GHC.Core.DataCon`), lifting retained fields and post-field equality constraints
+into promoted `TyCon` binders and closed-family branch coercion binders
+(`cab_cvs`).
 
 ---
 

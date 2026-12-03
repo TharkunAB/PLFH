@@ -3366,6 +3366,7 @@ module Playground where
 import Data.Type.Equality ((:~:) (Refl))
 import Dependent.Refined
 import GHC.Matchability (U)
+import GHC.Num.Integer (integerLe, integerSub)
 
 -- 1. Implicit refinement subtyping and path-sensitive branching:
 safeDiv :: Integer -> foreach (y :: Integer) -> (Valid (y ./= 0)) => Integer
@@ -3431,11 +3432,18 @@ countUpFrom acc0 n =
         then acc
         else go (acc + 1) (k - 1)
 
+-- 5. Wave 17 totalityCheckPlugin: Z3 proves Integer countdown terminates:
+{-# TOTAL countdown #-}
+countdown :: Integer -> Integer
+countdown n
+  | integerLe n 0 = 0
+  | otherwise     = countdown (integerSub n 1)
+
 demoRefined :: (Integer, Int, Integer)
 demoRefined =
   ( safeDivOrZero 42 7
   , unrefine (intSafeBound 41)
-  , unrefine (countUp 5 0) + unrefine (countUpFrom 10 3)
+  , unrefine (countUp 5 0) + unrefine (countUpFrom 10 3) + countdown 5
   )
 `,
   },
