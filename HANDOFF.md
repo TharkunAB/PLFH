@@ -1,53 +1,54 @@
 # PLFH deployment handoff
 
-Updated 2026-12-02, Europe/Stockholm. Wave 12 (`0f45ea860f`, `hiVersion 82`)
-is live on [plfh.tharkun.se](https://plfh.tharkun.se) (with the upstream
-`GHC.Core.Map.Type` `GenMap` soundness bug fix `2bb8d70ba9`, polymorphic &
-linear `ExprHoleFit` support in `tcCheckExprHoleFit` + `Dependent.Plugin.EqSat`
-`e1f9ea2` with zero `RawHoleFit` fallback, `-ferase-total-proofs`, `U`-only
-`Type.Reflection.Fun` with `Fun'` (`B7`/`R1`), **43/56** reconciled on
-`/roadmap/` with only 1 card open, top-level **Dependent Core** `/core/`,
-first-principles **Card 4.4 (`MonadIsMonoid`)** on `/overview/` & `/playground/`,
-trimmed `dependent-base` `ac8fee8`, live `dh-hackage.tharkun.se` overlay +
-Haddocks, and the `wasm-ghc/` R2 prefix with automatic 2-version retention
-pruning). Both WebAssembly archives are built and verified, and the
-zero-polling kernel `inotify` monitor is armed on
-`_build/current/compiler.source` (`0f45ea860f`) and
-`/home/tritlo/Code/ghc/PLFH-NOTES.md`.
+Updated 2026-12-03, Europe/Stockholm. Wave 16 (`dd81c9d3e2`, `hiVersion 83`)
+is live on [plfh.tharkun.se](https://plfh.tharkun.se) (with **44/56** Roadmap
+cards closed and **0/56 open** after closing `Promote syntactic sugar`,
+`typeEvalPlugin` (`P1`/`X2`), Miller contraction & forwarding-lambda reduction
+(`E3`), late-binder constructor results & Hasochism telescopes (`C1`, Dependent
+Core §3.4), full `X1`–`X6` fork-extension inventory on `/ambiguities/`,
+zero-`TypeFamilies` Card 4.4 `MonadIsMonoid`, and **`dependent-refined`** +
+`liquid-fixpoint` + **Z3 5.3.0** folded directly into the unified 69 MB base
+WebAssembly bundle—replacing the 22 MB lazy `liquidhaskell-boot` overlay on
+Card 5.5 and in Playground).
 
-## Current live release state (Wave 12)
+## Current live release state (Wave 16)
 
-- **GHC commit:** `0f45ea860f312591f7c4ec25d5d0c91e007ccc84` (`hiVersion 82`):
-  upstream `GHC.Core.Map.Type` `GenMap TypeMapX` soundness fix (`2bb8d70ba9`),
-  polymorphic `TcTvBndr` + linear usage checking in `tcCheckExprHoleFit`
-  (`1aa556eb1c1`), `-ferase-total-proofs` / `-fno-erase-total-proofs`
-  (`c76537e759`, Danielsson et al. POPL 2006), `Type.Reflection.Fun` restored
-  to `U`-only with `Fun'` (`7c2d11db93`, `B7`/`R1`), strict-positivity &
-  totality soundness hardening (`2853a46091`), Haddock `foreach` & class method
-  header preservation (`f5b4bba93b`), and `ROADMAP.md` reconciled to 56 cards
-  (**43 closed / 12 partial / 1 open**). Whole GHC testsuite: 11,345 expected
-  passes / 0 unexpected functional failures / 0 stat increases / 77 stat
-  decreases.
+- **GHC commit:** `dd81c9d3e2b49eda3119e43566b4d5befca83b34` (`hiVersion 83`,
+  Waves 13–16 + upstream GHC `56abdcf4b1` merge):
+  closed `Promote syntactic sugar` (**44/56 closed / 12 partial / 0 open**),
+  added `typeEvalPlugin` (`P1`/`X2`), late-binder results (`C1`,
+  `dcRetainedResultProofs`), Miller-pattern & forwarding-lambda contraction
+  (`E3`), joint type/value dependency scheduling, `-O0` Gentle simplifier,
+  pattern-synonym visible `forall` suffixes, TH `ForEachT` multiplicity/specificity,
+  `UNPACK` on product payloads & indexed newtypes (`C4`), promoted ground/scoped
+  unary class methods (`L5`), Haddock `%U`/`foreach`/promoted literals, and
+  `X1`–`X6` fork-extension documentation. Whole GHC testsuite: **11,517/11,517**
+  PASS on `3f4bda2ef3` (0 unexpected failures, 0 stat increases; `dep-normal`
+  1,577/1,577, `dep-ghci` 226/226).
 - **Live GitHub variables** (verified against live `/overview/`, `/playground/`,
   and `/ambiguities/` HTML attributes):
 
   | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `0f45ea860f312591f7c4ec25d5d0c91e007ccc84` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-1cc54d467b74.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-1cc54d467b74.tar.gz) (53 MB) |
-  | `PLFH_WASM_LIQUID_ROOTFS_URL` | [liquid-rootfs-22dc5b8e0c84.tar.gz](https://cdn.tharkun.se/wasm-ghc/liquid-rootfs-22dc5b8e0c84.tar.gz) (22 MB) |
+  | `PLFH_WASM_GHC_REV` | `dd81c9d3e2b49eda3119e43566b4d5befca83b34` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-262dc447a75c.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-262dc447a75c.tar.gz) (69 MB unified: base + `dependent-refined` + `liquid-fixpoint` + Z3 5.3.0) |
 
 - **Verification passed:**
-  - Native `scripts/check_plfh.sh`: 43/43 passed (and 31/31 + 192/192 at `-O2 -dcore-lint -dstg-lint`).
-  - Headless Chromium `showcase` (23/23 Overview including first-principles
-    `MonadIsMonoid -> (5,Just 42)` and `EqSatDemo` real `ExprHoleFit` splice +
-    standalone compilation without plugin, ProofSearch, ObsEq, FourColor,
-    Playground Agda highlight, Curry's Paradox `-Wnon-total`, watchdog): passed
-    (0 browser errors).
-  - Headless Chromium `liquid` (Card 5.5 + Playground Liquid Haskell + Z3): passed.
-  - Headless Chromium `exercises`: 37/37 across 24 chapters in 146.9s, 0 failures.
-  - Headless Chromium `/ambiguities/` (23/23 live blocks including updated
-    `Fun`/`Fun'` reflection demo), `/roadmap/` (43/56), and `/core/`: passed.
+  - Native `scripts/check_plfh.sh`: **43/43 passed** on `dd81c9d3e2`.
+  - Node Wasm smoke (`test-ghci.mjs`): Wave 18b, `ProofSearch`, `ObsEq`, and
+    `Dependent.Plugin.Refined` Layers 1–4 (`RefinedSmoke` OK in 3.5 s,
+    `demoRefined -> (6,5)`, 64-bit `Int` overflow counterexample `#x7fffffffffffffff`,
+    and `liquid-fixpoint` Core Horn unsafe-loop rejection).
+  - Headless Chromium `showcase`: **24/24 Overview modules** (including
+    zero-`TypeFamilies` `MonadIsMonoid -> (5,Just 42)` and bundled Card 5.5
+    `RefinedDemo`), REPL, ProofSearch, ObsEq, FourColor, EqSat standalone spliced
+    proof, Playground Agda highlight, Curry's Paradox `-Wnon-total`, watchdog:
+    passed (0 browser errors).
+  - Headless Chromium `refined`: Card 5.5 `RefinedDemo` (zero extra download,
+    `demoRefined -> (6,42,18)`, 64-bit `BitVec` overflow counterexample, Core
+    Horn unsafe-loop rejection, reset recovery) + Playground
+    `Native Liquid Types + Z3 (dependent-refined)` preset: passed (0 errors).
+  - Headless Chromium `exercises`: **37/37 across all 24 chapters** passed (0 failures).
 - **Infrastructure & R2 topology:**
   - `tharkun-cdn` (`https://cdn.tharkun.se/wasm-ghc/`): Wasm GHCi base + Liquid
     bundles with CORS for `https://plfh.tharkun.se` and automatic 2-version

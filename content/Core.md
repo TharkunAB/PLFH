@@ -11,7 +11,7 @@ implemented in
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
 (synced with
 [`docs/dependent-haskell/CORE.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/CORE.md)
-at revision `0f45ea860f`). It defines the Core syntax, context and relevance
+at revision `dd81c9d3e2`). It defines the Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,
 source-equation certification, interface serialization, and erasure to STG.
@@ -299,8 +299,7 @@ invisible `foreach` fields:
 MkT :: forall a -> foreach (n :: Nat) -> Vec a n -> T
 ```
 
-`GHC.Core.DataCon` represents a constructor telescope with five coordinated
-fields:
+`GHC.Core.DataCon` uses these fields to represent a constructor telescope:
 
 - `dcUnivTyVars`: datatype parameters in datatype declaration order.
 - `dcExTyCoVars`: existential type and coercion variables bound before source
@@ -321,6 +320,18 @@ fields:
   a fresh universal parameter `r` and `r ~# plus m (S z)`). By `Note [The
   dcEqSpec domain invariant]`, the left-hand variables of `dcEqSpec` belong to
   `dcUnivTyVars` and never occur in `dcExTyCoVars` or `dcOtherTheta`.
+
+A result equality can mention a late erased type binder. For example,
+`Pack :: foreach (n :: Nat) -> forall a. Vec a n -> Sized a` gives the worker a
+fresh universal parameter `r`; the worker binds `a` after `n` and takes
+`r ~# a` after the fields. A direct late type variable can also refine an index
+with a different kind: for
+`At :: foreach (n :: Nat) -> forall (i :: Fin n) -> At n i`, the worker takes
+`c :: m ~# n` followed by `d :: (j |> Fin c) ~# i` (both equalities are
+homogeneous). The `dcRetainedResultProofs` suffix places both proofs after `n`
+and `i`, with a named binder on the first proof because the second proof refers
+to it; the interface reader regenerates these binders from the source `EqSpec`s,
+and the promoted constructor keeps its source binders and source result `At n i`.
 
 Each retained field enters scope over subsequent field types, later
 `dcTeleBndrs`, and `dcEqSpec` equations in source order. At runtime, each

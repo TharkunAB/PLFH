@@ -2191,213 +2191,265 @@ firstWord = headVec combined
     id: "monad-endofunctors",
     label: "Monad = Monoid in Endofunctors (from first principles)",
     replHint: "demoMonoids",
-    code: `{-# LANGUAGE AllowAmbiguousTypes, DataKinds, DependentTypes, FlexibleContexts,
-             FlexibleInstances, ListTuplePuns, MultiParamTypeClasses, PolyKinds,
-             RankNTypes, ScopedTypeVariables, StandaloneKindSignatures,
-             TypeApplications, TypeFamilies, UndecidableInstances #-}
+    code: `{-# LANGUAGE AllowAmbiguousTypes, DependentTypes, GADTs, ListTuplePuns,
+             PolyKinds, RankNTypes, StandaloneKindSignatures,
+             TypeApplications #-}
 module Playground where
 
-import Data.Kind (Constraint, Type)
+import Data.Kind (Type)
 import Data.Nat.Dependent (Nat (..), natToInt, plus (..))
 import Data.Nat.Dependent.Properties (plusAssoc, plusZero)
-import Data.Type.Equality.Dependent ((:~:) (Refl), cong, sym, trans)
+import Data.Type.Equality.Dependent ((:~:) (Refl), cong)
 
 -- --------------------------------------------------------------------------
--- 1. Monoidal categories and MonoidObject (generic over ANY category \`hom\`)
+-- 1. MonoidObject in ANY monoidal category (zero TypeFamilies, zero DataKinds)
 -- --------------------------------------------------------------------------
 
-type family Unit   (hom :: obj -> obj -> Type) :: obj
-type family Tensor (hom :: obj -> obj -> Type) (a :: obj) (b :: obj) :: obj
-type IdM    :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) -> hom a a
-type family IdM hom a
-type CompM  :: forall {obj}. forall (hom :: obj -> obj -> Type) ->
-               forall {a} {b} {c}. hom b c -> hom a b -> hom a c
-type family CompM hom g f
-type TensM  :: forall {obj}. forall (hom :: obj -> obj -> Type) ->
-               forall {a} {b} {c} {d}.
-               hom a c -> hom b d -> hom (Tensor hom a b) (Tensor hom c d)
-type family TensM hom f g
-type LUnitM :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) ->
-               hom (Tensor hom (Unit hom) a) a
-type family LUnitM hom a
-type RUnitM :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) ->
-               hom (Tensor hom a (Unit hom)) a
-type family RUnitM hom a
-type AssocM :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) (b :: obj) (c :: obj) ->
-               hom (Tensor hom (Tensor hom a b) c) (Tensor hom a (Tensor hom b c))
-type family AssocM hom a b c
-
--- Open, injective, strictly-positive morphism equality per category \`hom\`:
-type EqMor :: forall {obj}. forall (hom :: obj -> obj -> Type) (a :: obj) (b :: obj) ->
-              hom a b -> hom a b -> Type
-data family EqMor hom a b f g
-
--- A monoid object (m, unit, mult) in ANY monoidal category \`hom\`:
-type MonoidObject :: forall {obj}. forall (hom :: obj -> obj -> Type) (m :: obj) ->
-                     hom (Unit hom) m -> hom (Tensor hom m m) m -> Constraint
-class MonoidObject hom m unit mult where
-  -- Left unit:     mult . (unit (x) id) == lUnit
-  monoidLUnit :: EqMor hom (Tensor hom (Unit hom) m) m
-                       (CompM hom mult (TensM hom unit (IdM hom m))) (LUnitM hom m)
-  -- Right unit:    mult . (id (x) unit) == rUnit
-  monoidRUnit :: EqMor hom (Tensor hom m (Unit hom)) m
-                       (CompM hom mult (TensM hom (IdM hom m) unit)) (RUnitM hom m)
-  -- Associativity: mult . (mult (x) id) == mult . (id (x) mult) . assoc
-  monoidAssoc :: EqMor hom (Tensor hom (Tensor hom m m) m) m
-                       (CompM hom mult (TensM hom mult (IdM hom m)))
-                       (CompM hom mult (CompM hom (TensM hom (IdM hom m) mult) (AssocM hom m m m)))
+type MonoidObj ::
+  forall {obj :: Type}.
+  forall (hom :: obj -> obj -> Type) (unit :: obj) (tens :: obj -> obj -> obj) ->
+  (forall a. hom a a) ->
+  (forall b c a. hom b c -> hom a b -> hom a c) ->
+  (forall a c b d. hom a c -> hom b d -> hom (tens a b) (tens c d)) ->
+  (forall a. hom (tens unit a) a) ->
+  (forall a. hom (tens a unit) a) ->
+  (forall a b c. hom (tens (tens a b) c) (tens a (tens b c))) ->
+  (forall (a :: obj) (b :: obj) -> hom a b -> hom a b -> Type) ->
+  forall (m :: obj) -> hom unit m -> hom (tens m m) m -> Type
+data MonoidObj hom unit tens idM compM tensM lUnitM rUnitM assocM eqMor m eta mu = MkMonoidObj
+  { monoidLUnit :: eqMor (tens unit m) m (compM mu (tensM eta idM)) lUnitM
+  , monoidRUnit :: eqMor (tens m unit) m (compM mu (tensM idM eta)) rUnitM
+  , monoidAssoc :: eqMor (tens (tens m m) m) m
+                     (compM mu (tensM mu idM))
+                     (compM mu (compM (tensM idM mu) assocM))
+  }
 
 -- --------------------------------------------------------------------------
 -- 2. The monoidal category of endofunctors [C, C] over ANY base category C
 -- --------------------------------------------------------------------------
 
-data Endo = IdE | CompE Endo Endo | BaseE Type
-data Tag (t :: Type) = MkTag
+data Endo = IdE | BaseE | CompE Endo Endo
 
-type family FObj (f :: Type) (a :: obj) :: obj
-type family ObjOf (e :: Endo) (a :: obj) :: obj where
-  ObjOf IdE         a = a
-  ObjOf (CompE f g) a = ObjOf f (ObjOf g a)
-  ObjOf (BaseE f)   a = FObj f a
+data EndoMor (f :: Endo) (g :: Endo) where
+  EtaN   :: EndoMor IdE BaseE
+  MuN    :: EndoMor (CompE BaseE BaseE) BaseE
+  IdN    :: EndoMor f f
+  CompN  :: EndoMor g h -> EndoMor f g -> EndoMor f h
+  TensN  :: EndoMor f h -> EndoMor g k -> EndoMor (CompE f g) (CompE h k)
+  LUnitN :: EndoMor (CompE IdE f) f
+  RUnitN :: EndoMor (CompE f IdE) f
+  AssocN :: EndoMor (CompE (CompE f g) h) (CompE f (CompE g h))
 
-type FMap   :: forall {obj}. forall (base :: obj -> obj -> Type) (f :: Type) ->
-               forall {a} {b}. base a b -> base (FObj f a) (FObj f b)
-type family FMap base f m
-type MapOf  :: forall {obj}. forall (base :: obj -> obj -> Type) (e :: Endo) ->
-               forall {a} {b}. base a b -> base (ObjOf e a) (ObjOf e b)
-type family MapOf base e m where
-  MapOf base IdE         m = m
-  MapOf base (CompE f g) m = MapOf base f (MapOf base g m)
-  MapOf base (BaseE f)   m = FMap base f m
-type CompNT :: forall {obj}. forall (base :: obj -> obj -> Type) -> Type ->
-               forall (f :: Endo) (g :: Endo) (a :: obj) -> base (ObjOf f a) (ObjOf g a)
-type family CompNT base tag f g a
+-- Relational action of endofunctors on objects, morphisms, and components:
+type EvalObj :: forall {obj :: Type}. (obj -> obj) -> Endo -> obj -> obj -> Type
+data EvalObj fObj e a b where
+  ObjId   :: EvalObj fObj IdE a a
+  ObjBase :: EvalObj fObj BaseE a (fObj a)
+  ObjComp :: EvalObj fObj h a b -> EvalObj fObj g b c -> EvalObj fObj (CompE g h) a c
 
-data EndoMor (base :: obj -> obj -> Type) (f :: Endo) (g :: Endo) where
-  PrimN  :: Tag tag -> EndoMor base f g
-  IdN    :: EndoMor base f f
-  CompN  :: EndoMor base g h -> EndoMor base f g -> EndoMor base f h
-  TensN  :: EndoMor base f h -> EndoMor base g k -> EndoMor base (CompE f g) (CompE h k)
-  LUnitN :: EndoMor base (CompE IdE f) f
-  RUnitN :: EndoMor base (CompE f IdE) f
-  AssocN :: EndoMor base (CompE (CompE f g) h) (CompE f (CompE g h))
+type EvalMap ::
+  forall {obj :: Type}. forall (base :: obj -> obj -> Type) (fObj :: obj -> obj) ->
+  (forall a b. base a b -> base (fObj a) (fObj b)) ->
+  Endo -> forall {a} {b} {fa} {fb}. base a b -> base fa fb -> Type
+data EvalMap base fObj fMap e m r where
+  MapId   :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                    {fMap :: forall x y. base x y -> base (fObj x) (fObj y)} {a} {b} {m :: base a b}.
+             EvalMap base fObj fMap IdE m m
+  MapBase :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                    {fMap :: forall x y. base x y -> base (fObj x) (fObj y)} {a} {b} {m :: base a b}.
+             EvalMap base fObj fMap BaseE m (fMap m)
+  MapComp :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                    {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                    {g} {h} {a} {b} {a1} {b1} {a2} {b2} {m :: base a b} {r1 :: base a1 b1} {r2 :: base a2 b2}.
+             EvalMap base fObj fMap h m r1 -> EvalMap base fObj fMap g r1 r2 ->
+             EvalMap base fObj fMap (CompE g h) m r2
 
--- Component at \`a\`; horizontal composition (beta (x) alpha)_a = beta_{K a} . F(alpha_a):
-type EvalEndo :: forall {obj} {base :: obj -> obj -> Type} {f} {g}.
-                 EndoMor base f g -> forall (a :: obj) -> base (ObjOf f a) (ObjOf g a)
-type family EvalEndo phi a where
-  EvalEndo (PrimN (MkTag :: Tag tag) :: EndoMor base f g) a = CompNT base tag f g a
-  EvalEndo (IdN :: EndoMor base f f) a        = IdM base (ObjOf f a)
-  EvalEndo (CompN g f :: EndoMor base p r) a  = CompM base (EvalEndo g a) (EvalEndo f a)
-  EvalEndo (TensN (beta :: EndoMor base f h) (alpha :: EndoMor base g k)) a =
-    CompM base (EvalEndo beta (ObjOf k a)) (MapOf base f (EvalEndo alpha a))
-  EvalEndo (LUnitN :: EndoMor base (CompE IdE f) f) a = IdM base (ObjOf f a)
-  EvalEndo (RUnitN :: EndoMor base (CompE f IdE) f) a = IdM base (ObjOf f a)
-  EvalEndo (AssocN :: EndoMor base (CompE (CompE f g) h) (CompE f (CompE g h))) a =
-    IdM base (ObjOf f (ObjOf g (ObjOf h a)))
+-- Horizontal composition: (beta (x) alpha)_a = beta_{K a} . F(alpha_a)
+type EvalEndo ::
+  forall {obj :: Type}. forall (base :: obj -> obj -> Type) (fObj :: obj -> obj) ->
+  (forall a. base a a) -> (forall b c a. base b c -> base a b -> base a c) ->
+  (forall a b. base a b -> base (fObj a) (fObj b)) ->
+  (forall a. base a (fObj a)) -> (forall a. base (fObj (fObj a)) (fObj a)) ->
+  forall {f} {g}. EndoMor f g -> obj -> forall {fa} {ga}. base fa ga -> Type
+data EvalEndo base fObj idB compB fMap etaB muB phi a r where
+  EvalEtaN   :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                       {idB :: forall x. base x x} {compB :: forall y z x. base y z -> base x y -> base x z}
+                       {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                       {etaB :: forall x. base x (fObj x)} {muB :: forall x. base (fObj (fObj x)) (fObj x)} {a}.
+                EvalEndo base fObj idB compB fMap etaB muB EtaN a (etaB @a)
+  EvalMuN    :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                       {idB :: forall x. base x x} {compB :: forall y z x. base y z -> base x y -> base x z}
+                       {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                       {etaB :: forall x. base x (fObj x)} {muB :: forall x. base (fObj (fObj x)) (fObj x)} {a}.
+                EvalEndo base fObj idB compB fMap etaB muB MuN a (muB @a)
+  EvalIdN    :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                       {idB :: forall x. base x x} {compB :: forall y z x. base y z -> base x y -> base x z}
+                       {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                       {etaB :: forall x. base x (fObj x)} {muB :: forall x. base (fObj (fObj x)) (fObj x)}
+                       {f} {a} {fa}.
+                EvalObj fObj f a fa ->
+                EvalEndo base fObj idB compB fMap etaB muB (IdN @f) a (idB @fa)
+  EvalCompN  :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                       {idB :: forall x. base x x} {compB :: forall y z x. base y z -> base x y -> base x z}
+                       {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                       {etaB :: forall x. base x (fObj x)} {muB :: forall x. base (fObj (fObj x)) (fObj x)}
+                       {f} {g} {h} {a} {fa} {ga} {ha} {p :: EndoMor f g} {q :: EndoMor g h}
+                       {m1 :: base fa ga} {m2 :: base ga ha}.
+                EvalEndo base fObj idB compB fMap etaB muB p a m1 ->
+                EvalEndo base fObj idB compB fMap etaB muB q a m2 ->
+                EvalEndo base fObj idB compB fMap etaB muB (CompN q p) a (compB m2 m1)
+  EvalTensN  :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                       {idB :: forall x. base x x} {compB :: forall y z x. base y z -> base x y -> base x z}
+                       {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                       {etaB :: forall x. base x (fObj x)} {muB :: forall x. base (fObj (fObj x)) (fObj x)}
+                       {f} {h} {g} {k} {a} {ga} {ka} {fga} {fka} {hka}
+                       {beta :: EndoMor f h} {alpha :: EndoMor g k}
+                       {m1 :: base ga ka} {fm1 :: base fga fka} {m2 :: base fka hka}.
+                EvalEndo base fObj idB compB fMap etaB muB alpha a m1 ->
+                EvalMap  base fObj fMap f m1 fm1 ->
+                EvalEndo base fObj idB compB fMap etaB muB beta ka m2 ->
+                EvalEndo base fObj idB compB fMap etaB muB (TensN beta alpha) a (compB m2 fm1)
+  EvalLUnitN :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                       {idB :: forall x. base x x} {compB :: forall y z x. base y z -> base x y -> base x z}
+                       {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                       {etaB :: forall x. base x (fObj x)} {muB :: forall x. base (fObj (fObj x)) (fObj x)}
+                       {f} {a} {fa}.
+                EvalObj fObj f a fa ->
+                EvalEndo base fObj idB compB fMap etaB muB (LUnitN @f) a (idB @fa)
+  EvalRUnitN :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                       {idB :: forall x. base x x} {compB :: forall y z x. base y z -> base x y -> base x z}
+                       {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                       {etaB :: forall x. base x (fObj x)} {muB :: forall x. base (fObj (fObj x)) (fObj x)}
+                       {f} {a} {fa}.
+                EvalObj fObj f a fa ->
+                EvalEndo base fObj idB compB fMap etaB muB (RUnitN @f) a (idB @fa)
+  EvalAssocN :: forall {obj} {base :: obj -> obj -> Type} {fObj}
+                       {idB :: forall x. base x x} {compB :: forall y z x. base y z -> base x y -> base x z}
+                       {fMap :: forall x y. base x y -> base (fObj x) (fObj y)}
+                       {etaB :: forall x. base x (fObj x)} {muB :: forall x. base (fObj (fObj x)) (fObj x)}
+                       {f} {g} {h} {a} {ha} {gha} {fgha}.
+                EvalObj fObj h a ha -> EvalObj fObj g ha gha -> EvalObj fObj f gha fgha ->
+                EvalEndo base fObj idB compB fMap etaB muB (AssocN @f @g @h) a (idB @fgha)
 
-newtype instance EqMor (EndoMor (base :: obj -> obj -> Type)) f g alpha beta =
-  MkEndoEq (forall (a :: obj). EqMor base (ObjOf f a) (ObjOf g a) (EvalEndo alpha a) (EvalEndo beta a))
-
-type instance Unit   (EndoMor base)       = IdE
-type instance Tensor (EndoMor base) f g   = CompE f g
-type instance IdM    (EndoMor base) f     = IdN
-type instance CompM  (EndoMor base) g f   = CompN g f
-type instance TensM  (EndoMor base) f g   = TensN f g
-type instance LUnitM (EndoMor base) f     = LUnitN
-type instance RUnitM (EndoMor base) f     = RUnitN
-type instance AssocM (EndoMor base) f g h = AssocN
-
--- --------------------------------------------------------------------------
--- 3. Theorem: in ANY category C, a Monad IS a MonoidObject in [C, C]
--- --------------------------------------------------------------------------
-
-type CatLaws :: forall {obj}. (obj -> obj -> Type) -> Constraint
-class CatLaws base where
-  symE   :: forall {a} {b} {f :: base a b} {g :: base a b}. EqMor base a b f g -> EqMor base a b g f
-  transE :: forall {a} {b} {f :: base a b} {g :: base a b} {h :: base a b}.
-            EqMor base a b f g -> EqMor base a b g h -> EqMor base a b f h
-  congL  :: forall {a} {b} {c} (g :: base b c) {f1 :: base a b} {f2 :: base a b}.
-            EqMor base a b f1 f2 -> EqMor base a c (CompM base g f1) (CompM base g f2)
-  idL    :: forall {a} {b} (f :: base a b). EqMor base a b (CompM base (IdM base b) f) f
-  idR    :: forall {a} {b} (f :: base a b). EqMor base a b (CompM base f (IdM base a)) f
-
-type FunctorLaws :: forall {obj}. (obj -> obj -> Type) -> Type -> Constraint
-class FunctorLaws (base :: obj -> obj -> Type) f where
-  fId   :: forall (a :: obj). EqMor base (FObj f a) (FObj f a) (FMap base f (IdM base a)) (IdM base (FObj f a))
-  fCong :: forall {a} {b} {m1 :: base a b} {m2 :: base a b}.
-           EqMor base a b m1 m2 -> EqMor base (FObj f a) (FObj f b) (FMap base f m1) (FMap base f m2)
-
-type CatMonad :: forall {obj}. forall (base :: obj -> obj -> Type) (f :: Type) ->
-                 EndoMor base IdE (BaseE f) ->
-                 EndoMor base (CompE (BaseE f) (BaseE f)) (BaseE f) -> Constraint
-class CatMonad (base :: obj -> obj -> Type) f eta mu where
-  -- Left unit:     mu_a . eta_{F a} == id_{F a}
-  monadLUnit :: forall (a :: obj). EqMor base (FObj f a) (FObj f a)
-                  (CompM base (EvalEndo mu a) (EvalEndo eta (FObj f a))) (IdM base (FObj f a))
-  -- Right unit:    mu_a . F(eta_a) == id_{F a}
-  monadRUnit :: forall (a :: obj). EqMor base (FObj f a) (FObj f a)
-                  (CompM base (EvalEndo mu a) (FMap base f (EvalEndo eta a))) (IdM base (FObj f a))
-  -- Associativity: mu_a . mu_{F a} == mu_a . F(mu_a)
-  monadAssoc :: forall (a :: obj). EqMor base (FObj f (FObj f (FObj f a))) (FObj f a)
-                  (CompM base (EvalEndo mu a) (EvalEndo mu (FObj f a)))
-                  (CompM base (EvalEndo mu a) (FMap base f (EvalEndo mu a)))
-
--- Direction 1: every CatMonad on ANY category \`base\` IS a MonoidObject in [base, base]!
-instance (CatLaws base, FunctorLaws base f, CatMonad base f eta mu) =>
-         MonoidObject (EndoMor base) (BaseE f) eta mu where
-  monoidLUnit = MkEndoEq (\\ @a ->
-    transE (congL @base @(EvalEndo mu a) (idR @base @(EvalEndo eta (FObj f a))))
-           (monadLUnit @base @f @eta @mu @a))
-  monoidRUnit = MkEndoEq (\\ @a ->
-    transE (congL @base @(EvalEndo mu a) (idL @base @(FMap base f (EvalEndo eta a))))
-           (monadRUnit @base @f @eta @mu @a))
-  monoidAssoc = MkEndoEq (\\ @a ->
-    let ffId = transE (fCong @base @f (fId @base @f @(FObj f a))) (fId @base @f @(FObj f (FObj f a)))
-        lhs  = congL @base @(EvalEndo mu a)
-                 (transE (congL @base @(EvalEndo mu (FObj f a)) ffId) (idR @base @(EvalEndo mu (FObj f a))))
-        rhs  = congL @base @(EvalEndo mu a)
-                 (transE (idR @base @(CompM base (IdM base (FObj f (FObj f a))) (FMap base f (EvalEndo mu a))))
-                         (idL @base @(FMap base f (EvalEndo mu a))))
-    in transE lhs (transE (monadAssoc @base @f @eta @mu @a) (symE rhs)))
-
--- Direction 2: every MonoidObject in [base, base] recovers all three CatMonad laws!
-monoidToMonadLUnit ::
-  forall {obj} (base :: obj -> obj -> Type) f eta mu (a :: obj).
-  (CatLaws base, MonoidObject (EndoMor base) (BaseE f) eta mu) =>
-  EqMor base (FObj f a) (FObj f a)
-        (CompM base (EvalEndo mu a) (EvalEndo eta (FObj f a))) (IdM base (FObj f a))
-monoidToMonadLUnit = case monoidLUnit @(EndoMor base) @(BaseE f) @eta @mu of
-  MkEndoEq lLaw ->
-    transE (symE (congL @base @(EvalEndo mu a) (idR @base @(EvalEndo eta (FObj f a))))) (lLaw @a)
-
-monoidToMonadRUnit ::
-  forall {obj} (base :: obj -> obj -> Type) f eta mu (a :: obj).
-  (CatLaws base, MonoidObject (EndoMor base) (BaseE f) eta mu) =>
-  EqMor base (FObj f a) (FObj f a)
-        (CompM base (EvalEndo mu a) (FMap base f (EvalEndo eta a))) (IdM base (FObj f a))
-monoidToMonadRUnit = case monoidRUnit @(EndoMor base) @(BaseE f) @eta @mu of
-  MkEndoEq rLaw ->
-    transE (symE (congL @base @(EvalEndo mu a) (idL @base @(FMap base f (EvalEndo eta a))))) (rLaw @a)
-
-monoidToMonadAssoc ::
-  forall {obj} (base :: obj -> obj -> Type) f eta mu (a :: obj).
-  (CatLaws base, FunctorLaws base f, MonoidObject (EndoMor base) (BaseE f) eta mu) =>
-  EqMor base (FObj f (FObj f (FObj f a))) (FObj f a)
-        (CompM base (EvalEndo mu a) (EvalEndo mu (FObj f a)))
-        (CompM base (EvalEndo mu a) (FMap base f (EvalEndo mu a)))
-monoidToMonadAssoc = case monoidAssoc @(EndoMor base) @(BaseE f) @eta @mu of
-  MkEndoEq aLaw ->
-    let ffId = transE (fCong @base @f (fId @base @f @(FObj f a))) (fId @base @f @(FObj f (FObj f a)))
-        lhs  = congL @base @(EvalEndo mu a)
-                 (transE (congL @base @(EvalEndo mu (FObj f a)) ffId) (idR @base @(EvalEndo mu (FObj f a))))
-        rhs  = congL @base @(EvalEndo mu a)
-                 (transE (idR @base @(CompM base (IdM base (FObj f (FObj f a))) (FMap base f (EvalEndo mu a))))
-                         (idL @base @(FMap base f (EvalEndo mu a))))
-    in transE (symE lhs) (transE (aLaw @a) rhs)
+type EndoEq ::
+  forall {obj :: Type}. forall (base :: obj -> obj -> Type) (fObj :: obj -> obj) ->
+  (forall a. base a a) -> (forall b c a. base b c -> base a b -> base a c) ->
+  (forall a b. base a b -> base (fObj a) (fObj b)) ->
+  (forall a. base a (fObj a)) -> (forall a. base (fObj (fObj a)) (fObj a)) ->
+  (forall (a :: obj) (b :: obj) -> base a b -> base a b -> Type) ->
+  forall (f :: Endo) (g :: Endo) -> EndoMor f g -> EndoMor f g -> Type
+newtype EndoEq base fObj idB compB fMap etaB muB eqB f g alpha beta = MkEndoEq
+  (forall a {fa} {ga} (m1 :: base fa ga) (m2 :: base fa ga).
+     EvalObj fObj f a fa -> EvalObj fObj g a ga ->
+     EvalEndo base fObj idB compB fMap etaB muB alpha a m1 ->
+     EvalEndo base fObj idB compB fMap etaB muB beta  a m2 ->
+     eqB fa ga m1 m2)
 
 -- --------------------------------------------------------------------------
--- 4. Instantiate in Hask: (Nat, 0, +) AND Maybe share the SAME MonoidObject!
+-- 3. Theorem: in ANY category C, a Monad IS a MonoidObj in [C, C]
+-- --------------------------------------------------------------------------
+
+type CatLaws :: forall {obj :: Type}. forall (base :: obj -> obj -> Type) ->
+  (forall a. base a a) -> (forall b c a. base b c -> base a b -> base a c) ->
+  (forall (a :: obj) (b :: obj) -> base a b -> base a b -> Type) -> Type
+data CatLaws base idB compB eqB = MkCatLaws
+  { symE   :: forall {a} {b} {f :: base a b} {g :: base a b}. eqB a b f g -> eqB a b g f
+  , transE :: forall {a} {b} {f :: base a b} {g :: base a b} {h :: base a b}.
+              eqB a b f g -> eqB a b g h -> eqB a b f h
+  , congL  :: forall {a} {b} {c} (g :: base b c) {f1 :: base a b} {f2 :: base a b}.
+              eqB a b f1 f2 -> eqB a c (compB g f1) (compB g f2)
+  , idL    :: forall {a} {b} (f :: base a b). eqB a b (compB idB f) f
+  , idR    :: forall {a} {b} (f :: base a b). eqB a b (compB f idB) f
+  }
+
+type FunctorLaws :: forall {obj :: Type}. forall (base :: obj -> obj -> Type) (fObj :: obj -> obj) ->
+  (forall a. base a a) -> (forall a b. base a b -> base (fObj a) (fObj b)) ->
+  (forall (a :: obj) (b :: obj) -> base a b -> base a b -> Type) -> Type
+data FunctorLaws base fObj idB fMap eqB = MkFunctorLaws
+  { fId   :: forall a. eqB (fObj a) (fObj a) (fMap (idB @a)) (idB @(fObj a))
+  , fCong :: forall {a} {b} {m1 :: base a b} {m2 :: base a b}.
+             eqB a b m1 m2 -> eqB (fObj a) (fObj b) (fMap m1) (fMap m2)
+  }
+
+type CatMonad :: forall {obj :: Type}. forall (base :: obj -> obj -> Type) (fObj :: obj -> obj) ->
+  (forall a. base a a) -> (forall b c a. base b c -> base a b -> base a c) ->
+  (forall a b. base a b -> base (fObj a) (fObj b)) ->
+  (forall a. base a (fObj a)) -> (forall a. base (fObj (fObj a)) (fObj a)) ->
+  (forall (a :: obj) (b :: obj) -> base a b -> base a b -> Type) -> Type
+data CatMonad base fObj idB compB fMap etaB muB eqB = MkCatMonad
+  { monadLUnit :: forall a. eqB (fObj a) (fObj a) (compB muB etaB) idB
+  , monadRUnit :: forall a. eqB (fObj a) (fObj a) (compB muB (fMap etaB)) idB
+  , monadAssoc :: forall a. eqB (fObj (fObj (fObj a))) (fObj a) (compB muB muB) (compB muB (fMap muB))
+  }
+
+-- Direction 1: every CatMonad on ANY category base IS a MonoidObj in [base, base]!
+monadToMonoid ::
+  forall {obj} {base :: obj -> obj -> Type} {fObj :: obj -> obj}
+         {idB :: forall a. base a a} {compB :: forall b c a. base b c -> base a b -> base a c}
+         {fMap :: forall a b. base a b -> base (fObj a) (fObj b)}
+         {etaB :: forall a. base a (fObj a)} {muB :: forall a. base (fObj (fObj a)) (fObj a)}
+         {eqB :: forall (a :: obj) (b :: obj) -> base a b -> base a b -> Type}.
+  CatLaws base idB compB eqB ->
+  FunctorLaws base fObj idB fMap eqB ->
+  CatMonad base fObj idB compB fMap etaB muB eqB ->
+  MonoidObj EndoMor IdE CompE IdN CompN TensN LUnitN RUnitN AssocN
+            (EndoEq base fObj idB compB fMap etaB muB eqB) BaseE EtaN MuN
+monadToMonoid cat fun mnd = MkMonoidObj
+  { monoidLUnit = MkEndoEq (\\ @a (ObjComp ObjBase ObjId) ObjBase
+      (EvalCompN (EvalTensN (EvalIdN ObjBase) MapId EvalEtaN) EvalMuN) (EvalLUnitN ObjBase) ->
+      transE cat (congL cat @(muB @a) (idR cat @(etaB @(fObj a)))) (monadLUnit mnd @a))
+  , monoidRUnit = MkEndoEq (\\ @a (ObjComp ObjId ObjBase) ObjBase
+      (EvalCompN (EvalTensN EvalEtaN MapBase (EvalIdN ObjBase)) EvalMuN) (EvalRUnitN ObjBase) ->
+      transE cat (congL cat @(muB @a) (idL cat @(fMap (etaB @a)))) (monadRUnit mnd @a))
+  , monoidAssoc = MkEndoEq (\\ @a (ObjComp ObjBase (ObjComp ObjBase ObjBase)) ObjBase
+      (EvalCompN (EvalTensN (EvalIdN ObjBase) (MapComp MapBase MapBase) EvalMuN) EvalMuN)
+      (EvalCompN (EvalCompN (EvalAssocN ObjBase ObjBase ObjBase)
+                            (EvalTensN EvalMuN MapBase (EvalIdN ObjBase))) EvalMuN) ->
+      let ffId = transE cat (fCong fun (fId fun @(fObj a))) (fId fun @(fObj (fObj a)))
+          lhs  = congL cat @(muB @a) (transE cat (congL cat @(muB @(fObj a)) ffId) (idR cat @(muB @(fObj a))))
+          rhs  = congL cat @(muB @a)
+                   (transE cat (idR cat @(compB (idB @(fObj (fObj a))) (fMap (muB @a))))
+                               (idL cat @(fMap (muB @a))))
+      in transE cat lhs (transE cat (monadAssoc mnd @a) (symE cat rhs)))
+  }
+
+-- Direction 2: every MonoidObj in [base, base] recovers all three CatMonad laws!
+monoidToMonad ::
+  forall {obj} {base :: obj -> obj -> Type} {fObj :: obj -> obj}
+         {idB :: forall a. base a a} {compB :: forall b c a. base b c -> base a b -> base a c}
+         {fMap :: forall a b. base a b -> base (fObj a) (fObj b)}
+         {etaB :: forall a. base a (fObj a)} {muB :: forall a. base (fObj (fObj a)) (fObj a)}
+         {eqB :: forall (a :: obj) (b :: obj) -> base a b -> base a b -> Type}.
+  CatLaws base idB compB eqB ->
+  FunctorLaws base fObj idB fMap eqB ->
+  MonoidObj EndoMor IdE CompE IdN CompN TensN LUnitN RUnitN AssocN
+            (EndoEq base fObj idB compB fMap etaB muB eqB) BaseE EtaN MuN ->
+  CatMonad base fObj idB compB fMap etaB muB eqB
+monoidToMonad cat fun (MkMonoidObj (MkEndoEq lLaw) (MkEndoEq rLaw) (MkEndoEq aLaw)) = MkCatMonad
+  { monadLUnit = \\ @a ->
+      transE cat (symE cat (congL cat @(muB @a) (idR cat @(etaB @(fObj a)))))
+                 (lLaw @a (ObjComp ObjBase ObjId) ObjBase
+                    (EvalCompN (EvalTensN (EvalIdN ObjBase) MapId EvalEtaN) EvalMuN) (EvalLUnitN ObjBase))
+  , monadRUnit = \\ @a ->
+      transE cat (symE cat (congL cat @(muB @a) (idL cat @(fMap (etaB @a)))))
+                 (rLaw @a (ObjComp ObjId ObjBase) ObjBase
+                    (EvalCompN (EvalTensN EvalEtaN MapBase (EvalIdN ObjBase)) EvalMuN) (EvalRUnitN ObjBase))
+  , monadAssoc = \\ @a ->
+      let ffId = transE cat (fCong fun (fId fun @(fObj a))) (fId fun @(fObj (fObj a)))
+          lhs  = congL cat @(muB @a) (transE cat (congL cat @(muB @(fObj a)) ffId) (idR cat @(muB @(fObj a))))
+          rhs  = congL cat @(muB @a)
+                   (transE cat (idR cat @(compB (idB @(fObj (fObj a))) (fMap (muB @a))))
+                               (idL cat @(fMap (muB @a))))
+      in transE cat (symE cat lhs)
+           (transE cat (aLaw @a (ObjComp ObjBase (ObjComp ObjBase ObjBase)) ObjBase
+                          (EvalCompN (EvalTensN (EvalIdN ObjBase) (MapComp MapBase MapBase) EvalMuN) EvalMuN)
+                          (EvalCompN (EvalCompN (EvalAssocN ObjBase ObjBase ObjBase)
+                                                (EvalTensN EvalMuN MapBase (EvalIdN ObjBase))) EvalMuN))
+                       rhs)
+  }
+
+-- --------------------------------------------------------------------------
+-- 4. Instantiate in Hask: (Nat, 0, +) AND Maybe share the SAME MonoidObj!
 -- --------------------------------------------------------------------------
 
 data HaskMor a b where
@@ -2413,117 +2465,181 @@ data HaskMor a b where
   RetMaybeH  :: HaskMor a (Maybe a)
   JoinMaybeH :: HaskMor (Maybe (Maybe a)) (Maybe a)
 
-type family MapMaybe (f :: HaskMor a b) (m :: Maybe a) :: Maybe b where
-  MapMaybe _ Nothing  = Nothing
-  MapMaybe f (Just x) = Just (EvalHask f x)
-type family JoinMaybe (mm :: Maybe (Maybe a)) :: Maybe a where
-  JoinMaybe Nothing  = Nothing
-  JoinMaybe (Just m) = m
-type EvalHask :: forall {a} {b}. HaskMor a b -> a -> b
-type family EvalHask m x where
-  EvalHask IdH x                 = x
-  EvalHask (CompH g f) x         = EvalHask g (EvalHask f x)
-  EvalHask (TensH f g) '(x, y)   = '(EvalHask f x, EvalHask g y)
-  EvalHask LUnitH '( '(), x)     = x
-  EvalHask RUnitH '(x, '())      = x
-  EvalHask AssocH '( '(x, y), z) = '(x, '(y, z))
-  EvalHask ZeroH '()             = Zero
-  EvalHask PlusH '(m, n)         = plus m n
-  EvalHask (MapMaybeH f) m       = MapMaybe f m
-  EvalHask RetMaybeH x           = Just x
-  EvalHask JoinMaybeH mm         = JoinMaybe mm
+-- Ordinary Dependent Haskell function (automatically promoted to types!):
+joinMaybe :: Maybe (Maybe a) -> Maybe a
+joinMaybe Nothing  = Nothing
+joinMaybe (Just m) = m
 
-newtype instance EqMor HaskMor a b f g =
-  MkHaskEq (foreach (x :: a) -> EvalHask f x :~: EvalHask g x)
+-- Big-step evaluation relation for HaskMor (uses promoted plus and joinMaybe):
+type EvalH :: forall {a} {b}. HaskMor a b -> a -> b -> Type
+data EvalH m x y where
+  EvalId    :: EvalH IdH x x
+  EvalComp  :: EvalH f x y -> EvalH g y z -> EvalH (CompH g f) x z
+  EvalTens  :: EvalH f x x' -> EvalH g y y' -> EvalH (TensH f g) '(x, y) '(x', y')
+  EvalLUnit :: EvalH LUnitH '( '(), x) x
+  EvalRUnit :: EvalH RUnitH '(x, '()) x
+  EvalAssoc :: EvalH AssocH '( '(x, y), z) '(x, '(y, z))
+  EvalZero  :: EvalH ZeroH '() Zero
+  EvalPlus  :: EvalH PlusH '(m, n) (plus m n)
+  EvalMapN  :: EvalH (MapMaybeH f) Nothing Nothing
+  EvalMapJ  :: EvalH f x y -> EvalH (MapMaybeH f) (Just x) (Just y)
+  EvalRetM  :: EvalH RetMaybeH x (Just x)
+  EvalJoinM :: EvalH JoinMaybeH mm (joinMaybe mm)
 
-type instance Unit   HaskMor       = ()
-type instance Tensor HaskMor a b   = (a, b)
-type instance IdM    HaskMor a     = IdH
-type instance CompM  HaskMor g f   = CompH g f
-type instance TensM  HaskMor f g   = TensH f g
-type instance LUnitM HaskMor a     = LUnitH
-type instance RUnitM HaskMor a     = RUnitH
-type instance AssocM HaskMor a b c = AssocH
+-- Evaluation is deterministic (proved once by induction on EvalH):
+evalDet :: forall {a} {b} {m :: HaskMor a b} {x :: a} {y1 :: b} {y2 :: b}.
+           EvalH m x y1 -> EvalH m x y2 -> y1 :~: y2
+evalDet EvalId EvalId = Refl
+evalDet (EvalComp p1 q1) (EvalComp p2 q2) = case evalDet p1 p2 of Refl -> evalDet q1 q2
+evalDet (EvalTens p1 q1) (EvalTens p2 q2) = case (evalDet p1 p2, evalDet q1 q2) of (Refl, Refl) -> Refl
+evalDet EvalLUnit EvalLUnit = Refl
+evalDet EvalRUnit EvalRUnit = Refl
+evalDet EvalAssoc EvalAssoc = Refl
+evalDet EvalZero EvalZero = Refl
+evalDet EvalPlus EvalPlus = Refl
+evalDet EvalMapN EvalMapN = Refl
+evalDet (EvalMapJ p1) (EvalMapJ p2) = cong Just (evalDet p1 p2)
+evalDet EvalRetM EvalRetM = Refl
+evalDet EvalJoinM EvalJoinM = Refl
 
-instance CatLaws HaskMor where
-  symE   (MkHaskEq p)              = MkHaskEq (\\x -> sym (p x))
-  transE (MkHaskEq p) (MkHaskEq q) = MkHaskEq (\\x -> trans (p x) (q x))
-  congL  (MkHaskEq p)              = MkHaskEq (\\x -> case p x of Refl -> Refl)
-  idL                              = MkHaskEq (\\_ -> Refl)
-  idR                              = MkHaskEq (\\_ -> Refl)
+-- Extensional equality of Hask morphisms: identical evaluation on every input:
+data HaskEq (a :: Type) (b :: Type) (f :: HaskMor a b) (g :: HaskMor a b) = MkHaskEq
+  { eqFwd :: foreach (x :: a) -> forall (y :: b). EvalH f x y -> EvalH g x y
+  , eqBwd :: foreach (x :: a) -> forall (y :: b). EvalH g x y -> EvalH f x y
+  }
+
+haskLaws :: CatLaws HaskMor IdH CompH HaskEq
+haskLaws = MkCatLaws
+  { symE   = \\(MkHaskEq fwd bwd) -> MkHaskEq bwd fwd
+  , transE = \\(MkHaskEq f1 b1) (MkHaskEq f2 b2) ->
+               MkHaskEq (\\x e -> f2 x (f1 x e)) (\\x e -> b1 x (b2 x e))
+  , congL  = \\(MkHaskEq fwd bwd) ->
+               MkHaskEq (\\x (EvalComp ef eg) -> EvalComp (fwd x ef) eg)
+                        (\\x (EvalComp ef eg) -> EvalComp (bwd x ef) eg)
+  , idL    = MkHaskEq (\\_ (EvalComp ef EvalId) -> ef) (\\_ ef -> EvalComp ef EvalId)
+  , idR    = MkHaskEq (\\_ (EvalComp EvalId ef) -> ef) (\\_ ef -> EvalComp EvalId ef)
+  }
 
 -- Instance A: ordinary Haskell monoid (Nat, 0, +) in (Type, (), (,))
-natLUnit :: foreach (p :: ((), Nat)) -> EvalHask (CompH PlusH (TensH ZeroH IdH)) p :~: EvalHask LUnitH p
-natLUnit ((), _) = Refl
-natRUnit :: foreach (p :: (Nat, ())) -> EvalHask (CompH PlusH (TensH IdH ZeroH)) p :~: EvalHask RUnitH p
-natRUnit (n, ()) = plusZero n
-natAssoc :: foreach (p :: ((Nat, Nat), Nat)) ->
-            EvalHask (CompH PlusH (TensH PlusH IdH)) p
-              :~: EvalHask (CompH PlusH (CompH (TensH IdH PlusH) AssocH)) p
-natAssoc ((m, n), k) = plusAssoc m n k
+natLUnitF :: foreach (p :: ((), Nat)) -> forall y.
+             EvalH (CompH PlusH (TensH ZeroH IdH)) p y -> EvalH LUnitH p y
+natLUnitF ((), _) (EvalComp (EvalTens EvalZero EvalId) EvalPlus) = EvalLUnit
+natLUnitB :: foreach (p :: ((), Nat)) -> forall y.
+             EvalH LUnitH p y -> EvalH (CompH PlusH (TensH ZeroH IdH)) p y
+natLUnitB ((), _) EvalLUnit = EvalComp (EvalTens EvalZero EvalId) EvalPlus
 
-instance MonoidObject HaskMor Nat ZeroH PlusH where
-  monoidLUnit = MkHaskEq natLUnit
-  monoidRUnit = MkHaskEq natRUnit
-  monoidAssoc = MkHaskEq natAssoc
+natRUnitF :: foreach (p :: (Nat, ())) -> forall y.
+             EvalH (CompH PlusH (TensH IdH ZeroH)) p y -> EvalH RUnitH p y
+natRUnitF (n, ()) (EvalComp (EvalTens EvalId EvalZero) EvalPlus) = case plusZero n of Refl -> EvalRUnit
+natRUnitB :: foreach (p :: (Nat, ())) -> forall y.
+             EvalH RUnitH p y -> EvalH (CompH PlusH (TensH IdH ZeroH)) p y
+natRUnitB (n, ()) EvalRUnit = case plusZero n of Refl -> EvalComp (EvalTens EvalId EvalZero) EvalPlus
 
--- Instance B: Maybe monad -> AUTOMATICALLY a MonoidObject in [Hask, Hask]!
-data MaybeF; data MaybeRet; data MaybeJoin
-type instance FObj   MaybeF a = Maybe a
-type instance FMap   HaskMor MaybeF m = MapMaybeH m
-type instance CompNT HaskMor MaybeRet  IdE (BaseE MaybeF) a = RetMaybeH
-type instance CompNT HaskMor MaybeJoin (CompE (BaseE MaybeF) (BaseE MaybeF)) (BaseE MaybeF) a = JoinMaybeH
+natAssocF :: foreach (p :: ((Nat, Nat), Nat)) -> forall y.
+             EvalH (CompH PlusH (TensH PlusH IdH)) p y ->
+             EvalH (CompH PlusH (CompH (TensH IdH PlusH) AssocH)) p y
+natAssocF ((m, n), k) (EvalComp (EvalTens EvalPlus EvalId) EvalPlus) =
+  case plusAssoc m n k of Refl -> EvalComp (EvalComp EvalAssoc (EvalTens EvalId EvalPlus)) EvalPlus
+natAssocB :: foreach (p :: ((Nat, Nat), Nat)) -> forall y.
+             EvalH (CompH PlusH (CompH (TensH IdH PlusH) AssocH)) p y ->
+             EvalH (CompH PlusH (TensH PlusH IdH)) p y
+natAssocB ((m, n), k) (EvalComp (EvalComp EvalAssoc (EvalTens EvalId EvalPlus)) EvalPlus) =
+  case plusAssoc m n k of Refl -> EvalComp (EvalTens EvalPlus EvalId) EvalPlus
 
-mapMaybeId :: foreach (x :: Maybe a) -> MapMaybe IdH x :~: x
-mapMaybeId Nothing  = Refl
-mapMaybeId (Just _) = Refl
-mapMaybeCong :: forall {a} {b} (f :: HaskMor a b) (g :: HaskMor a b).
-                (foreach (y :: a) -> EvalHask f y :~: EvalHask g y) ->
-                foreach (x :: Maybe a) -> MapMaybe f x :~: MapMaybe g x
-mapMaybeCong _ Nothing  = Refl
-mapMaybeCong p (Just y) = cong Just (p y)
-maybeRUnit :: foreach (x :: Maybe a) -> JoinMaybe (MapMaybe RetMaybeH x) :~: x
-maybeRUnit Nothing  = Refl
-maybeRUnit (Just _) = Refl
-maybeAssoc :: foreach (x :: Maybe (Maybe (Maybe a))) ->
-              JoinMaybe (JoinMaybe x) :~: JoinMaybe (MapMaybe JoinMaybeH x)
-maybeAssoc Nothing         = Refl
-maybeAssoc (Just Nothing)  = Refl
-maybeAssoc (Just (Just _)) = Refl
+natMonoid :: MonoidObj HaskMor () (,) IdH CompH TensH LUnitH RUnitH AssocH HaskEq Nat ZeroH PlusH
+natMonoid = MkMonoidObj (MkHaskEq natLUnitF natLUnitB)
+                        (MkHaskEq natRUnitF natRUnitB)
+                        (MkHaskEq natAssocF natAssocB)
 
-instance FunctorLaws HaskMor MaybeF where
-  fId = MkHaskEq mapMaybeId
-  fCong (MkHaskEq p :: EqMor HaskMor a b m1 m2) = MkHaskEq (mapMaybeCong @m1 @m2 p)
+-- Instance B: Maybe monad -> AUTOMATICALLY a MonoidObj in [Hask, Hask]!
+maybeIdF :: foreach (mx :: Maybe a) -> forall y. EvalH (MapMaybeH IdH) mx y -> EvalH IdH mx y
+maybeIdF Nothing  EvalMapN          = EvalId
+maybeIdF (Just _) (EvalMapJ EvalId) = EvalId
+maybeIdB :: foreach (mx :: Maybe a) -> forall y. EvalH IdH mx y -> EvalH (MapMaybeH IdH) mx y
+maybeIdB Nothing  EvalId = EvalMapN
+maybeIdB (Just _) EvalId = EvalMapJ EvalId
 
-instance CatMonad HaskMor MaybeF (PrimN (MkTag @MaybeRet)) (PrimN (MkTag @MaybeJoin)) where
-  monadLUnit = MkHaskEq (\\_ -> Refl)
-  monadRUnit = MkHaskEq maybeRUnit
-  monadAssoc = MkHaskEq maybeAssoc
+maybeCong :: forall {a} {b} {m1 :: HaskMor a b} {m2 :: HaskMor a b}.
+             (foreach (x :: a) -> forall y. EvalH m1 x y -> EvalH m2 x y) ->
+             foreach (mx :: Maybe a) -> forall y.
+             EvalH (MapMaybeH m1) mx y -> EvalH (MapMaybeH m2) mx y
+maybeCong _ Nothing  EvalMapN     = EvalMapN
+maybeCong f (Just x) (EvalMapJ p) = EvalMapJ (f x p)
 
-joinMaybeVal :: Maybe (Maybe a) -> Maybe a
-joinMaybeVal Nothing  = Nothing
-joinMaybeVal (Just m) = m
+maybeFunctor :: FunctorLaws HaskMor Maybe IdH MapMaybeH HaskEq
+maybeFunctor = MkFunctorLaws (MkHaskEq maybeIdF maybeIdB)
+                             (\\(MkHaskEq fwd bwd) -> MkHaskEq (maybeCong fwd) (maybeCong bwd))
 
--- Witness both MonoidObject instances and the round-trip back to CatMonad in ghci>:
+maybeRUnitF :: foreach (mx :: Maybe a) -> forall y.
+               EvalH (CompH JoinMaybeH (MapMaybeH RetMaybeH)) mx y -> EvalH IdH mx y
+maybeRUnitF Nothing  (EvalComp EvalMapN EvalJoinM)            = EvalId
+maybeRUnitF (Just _) (EvalComp (EvalMapJ EvalRetM) EvalJoinM) = EvalId
+maybeRUnitB :: foreach (mx :: Maybe a) -> forall y.
+               EvalH IdH mx y -> EvalH (CompH JoinMaybeH (MapMaybeH RetMaybeH)) mx y
+maybeRUnitB Nothing  EvalId = EvalComp EvalMapN EvalJoinM
+maybeRUnitB (Just _) EvalId = EvalComp (EvalMapJ EvalRetM) EvalJoinM
+
+maybeAssocF :: foreach (mmm :: Maybe (Maybe (Maybe a))) -> forall y.
+               EvalH (CompH JoinMaybeH JoinMaybeH) mmm y ->
+               EvalH (CompH JoinMaybeH (MapMaybeH JoinMaybeH)) mmm y
+maybeAssocF Nothing         (EvalComp EvalJoinM EvalJoinM) = EvalComp EvalMapN EvalJoinM
+maybeAssocF (Just Nothing)  (EvalComp EvalJoinM EvalJoinM) = EvalComp (EvalMapJ EvalJoinM) EvalJoinM
+maybeAssocF (Just (Just _)) (EvalComp EvalJoinM EvalJoinM) = EvalComp (EvalMapJ EvalJoinM) EvalJoinM
+maybeAssocB :: foreach (mmm :: Maybe (Maybe (Maybe a))) -> forall y.
+               EvalH (CompH JoinMaybeH (MapMaybeH JoinMaybeH)) mmm y ->
+               EvalH (CompH JoinMaybeH JoinMaybeH) mmm y
+maybeAssocB Nothing         (EvalComp EvalMapN EvalJoinM)             = EvalComp EvalJoinM EvalJoinM
+maybeAssocB (Just Nothing)  (EvalComp (EvalMapJ EvalJoinM) EvalJoinM) = EvalComp EvalJoinM EvalJoinM
+maybeAssocB (Just (Just _)) (EvalComp (EvalMapJ EvalJoinM) EvalJoinM) = EvalComp EvalJoinM EvalJoinM
+
+maybeMonad :: CatMonad HaskMor Maybe IdH CompH MapMaybeH RetMaybeH JoinMaybeH HaskEq
+maybeMonad = MkCatMonad
+  { monadLUnit = MkHaskEq (\\_ (EvalComp EvalRetM EvalJoinM) -> EvalId)
+                          (\\_ EvalId -> EvalComp EvalRetM EvalJoinM)
+  , monadRUnit = MkHaskEq maybeRUnitF maybeRUnitB
+  , monadAssoc = MkHaskEq maybeAssocF maybeAssocB
+  }
+
+maybeMonoid :: MonoidObj EndoMor IdE CompE IdN CompN TensN LUnitN RUnitN AssocN
+                         (EndoEq HaskMor Maybe IdH CompH MapMaybeH RetMaybeH JoinMaybeH HaskEq)
+                         BaseE EtaN MuN
+maybeMonoid = monadToMonoid haskLaws maybeFunctor maybeMonad
+
+maybeMonadRoundTrip :: CatMonad HaskMor Maybe IdH CompH MapMaybeH RetMaybeH JoinMaybeH HaskEq
+maybeMonadRoundTrip = monoidToMonad haskLaws maybeFunctor maybeMonoid
+
+-- Witness both MonoidObj values and the round-trip back to CatMonad in ghci>:
 demoMonoids :: (Int, Maybe Int)
 demoMonoids =
   let two   = Succ (Succ Zero)
       three = Succ two
-      natSum = case (monoidLUnit @HaskMor @Nat @ZeroH @PlusH,
-                     monoidRUnit @HaskMor @Nat @ZeroH @PlusH,
-                     monoidAssoc @HaskMor @Nat @ZeroH @PlusH) of
-        (MkHaskEq l, MkHaskEq r, MkHaskEq a) ->
-          case (l ((), two), r (two, ()), a ((two, three), two)) of
-            (Refl, Refl, Refl) -> natToInt (plus two three)
-      joined = case (monoidLUnit @(EndoMor HaskMor) @(BaseE MaybeF) @(PrimN (MkTag @MaybeRet)) @(PrimN (MkTag @MaybeJoin)),
-                     monoidRUnit @(EndoMor HaskMor) @(BaseE MaybeF) @(PrimN (MkTag @MaybeRet)) @(PrimN (MkTag @MaybeJoin)),
-                     monoidAssoc @(EndoMor HaskMor) @(BaseE MaybeF) @(PrimN (MkTag @MaybeRet)) @(PrimN (MkTag @MaybeJoin)),
-                     monoidToMonadAssoc @HaskMor @MaybeF @(PrimN (MkTag @MaybeRet)) @(PrimN (MkTag @MaybeJoin)) @Nat) of
-        (MkEndoEq l, MkEndoEq r, MkEndoEq a, MkHaskEq rt) ->
-          case (l @Nat, r @Nat, a @Nat) of
-            (MkHaskEq l', MkHaskEq r', MkHaskEq a') ->
-              case (l' (Just two), r' (Just two), a' (Just (Just (Just two))), rt (Just (Just (Just two)))) of
-                (Refl, Refl, Refl, Refl) -> joinMaybeVal (Just (Just 42))
+      natSum = case natMonoid of
+        MkMonoidObj l r a ->
+          let p1 = evalDet (eqFwd l ((), two) (EvalComp (EvalTens EvalZero EvalId) EvalPlus)) EvalLUnit
+              p2 = evalDet (eqFwd r (two, ()) (EvalComp (EvalTens EvalId EvalZero) EvalPlus)) EvalRUnit
+              p3 = evalDet (eqFwd a ((two, three), two) (EvalComp (EvalTens EvalPlus EvalId) EvalPlus))
+                           (EvalComp (EvalComp EvalAssoc (EvalTens EvalId EvalPlus)) EvalPlus)
+          in case (p1, p2, p3) of
+               (Refl, Refl, Refl) -> natToInt (plus two three)
+      joined = case (maybeMonoid, maybeMonadRoundTrip) of
+        (MkMonoidObj (MkEndoEq l) (MkEndoEq r) (MkEndoEq a), MkCatMonad _ _ rt) ->
+          let l' = l @Nat (ObjComp ObjBase ObjId) ObjBase
+                     (EvalCompN (EvalTensN (EvalIdN ObjBase) MapId EvalEtaN) EvalMuN) (EvalLUnitN ObjBase)
+              r' = r @Nat (ObjComp ObjId ObjBase) ObjBase
+                     (EvalCompN (EvalTensN EvalEtaN MapBase (EvalIdN ObjBase)) EvalMuN) (EvalRUnitN ObjBase)
+              a' = a @Nat (ObjComp ObjBase (ObjComp ObjBase ObjBase)) ObjBase
+                     (EvalCompN (EvalTensN (EvalIdN ObjBase) (MapComp MapBase MapBase) EvalMuN) EvalMuN)
+                     (EvalCompN (EvalCompN (EvalAssocN ObjBase ObjBase ObjBase)
+                                           (EvalTensN EvalMuN MapBase (EvalIdN ObjBase))) EvalMuN)
+              q1 = evalDet (eqFwd l' (Just two) (EvalComp (EvalComp EvalId EvalRetM) EvalJoinM)) EvalId
+              q2 = evalDet (eqFwd r' (Just two) (EvalComp (EvalComp (EvalMapJ EvalRetM) EvalId) EvalJoinM)) EvalId
+              q3 = evalDet (eqFwd a' (Just (Just (Just two)))
+                             (EvalComp (EvalComp (EvalMapJ (EvalMapJ EvalId)) EvalJoinM) EvalJoinM))
+                           (EvalComp (EvalComp EvalId (EvalComp (EvalMapJ EvalJoinM) EvalId)) EvalJoinM)
+              q4 = evalDet (eqFwd (rt @Nat) (Just (Just (Just two))) (EvalComp EvalJoinM EvalJoinM))
+                           (EvalComp (EvalMapJ EvalJoinM) EvalJoinM)
+          in case (q1, q2, q3, q4) of
+               (Refl, Refl, Refl, Refl) -> joinMaybe (Just (Just 42))
   in (natSum, joined)
 `,
   },
@@ -3240,72 +3356,87 @@ sampleReassocVec =
 `,
   },
   {
-    id: "liquid-z3",
-    label: "Liquid Haskell + Z3 (Optional ~22 MB)",
-    replHint: "sampleVecComm",
-    requiresLiquid: true,
-    code: `{-# LANGUAGE DataKinds, DependentTypes, GADTs, ListTuplePuns #-}
-{-# OPTIONS_GHC -fplugin=Dependent.Plugin.Liquid #-}
-{-@ LIQUID "--ple" @-}
+    id: "refined",
+    label: "Native Liquid Types + Z3 (dependent-refined)",
+    replHint: "demoRefined",
+    code: `{-# LANGUAGE DataKinds, DependentTypes, ListTuplePuns, TypeOperators #-}
+{-# OPTIONS_GHC -fplugin=Dependent.Plugin.Refined #-}
 module Playground where
 
-import Data.Type.Equality ((:~:))
-import Dependent.Liquid
-  ( Refined
-  , castLiquid
-  , liquid
-  , refine
-  , usingLiquid
-  , withRefined
-  , (&:)
+import Data.Type.Equality ((:~:) (Refl))
+import Dependent.Refined
+import GHC.Matchability (U)
+
+-- 1. Implicit refinement subtyping and path-sensitive branching:
+safeDiv :: Integer -> foreach (y :: Integer) -> (Valid (y ./= 0)) => Integer
+safeDiv x y = x \`div\` y
+
+divByPositive :: Integer -> foreach (y :: Integer) -> (Valid (y .> 0)) => Integer
+divByPositive x y = safeDiv x y
+
+safeDivOrZero :: Integer -> foreach (y :: Integer) -> Integer
+safeDivOrZero x y = decide (y .> 0) (safeDiv x y) 0
+
+posList :: [Integer :| (.> 0)]
+posList = [refine 1, refine 2, refine 42]
+
+widenToNonNeg :: (Integer :| (.> 0)) -> (Integer :| (.>= 0))
+widenToNonNeg = weaken
+
+-- 2. Pure typeEvalPlugin predicate algebra (bare Refl, zero Z3 call):
+andIdem :: forall (p :: Bool). And p p :~: p
+andIdem = Refl
+
+doubleNot :: forall (p :: Bool). Not (Not p) :~: p
+doubleNot = Refl
+
+subRefl :: forall a (p :: a %U -> Bool). Sub a p p :~: 'True
+subRefl = Refl
+
+-- 3. Z3 SMT equalities and honest 64-bit BitVec overflow checking:
+addCommProof :: foreach (x :: Integer) -> foreach (y :: Integer) -> (x .+ y) :~: (y .+ x)
+addCommProof _ _ = bySmt
+
+-- Try removing \`ltInt x 100\` to catch 64-bit Int overflow (#x7fffffffffffffff):
+intSafeBound ::
+  foreach (x :: Int) ->
+  (Valid (And (geInt x 0) (ltInt x 100))) =>
+  Int :| (\\r -> gtInt r 0)
+intSafeBound x = refine (addInt x 1)
+
+-- 4. Core Horn / liquid-fixpoint loop-invariant inference on unannotated recursion:
+-- Try changing \`acc + 1\` to \`acc - 1\` to watch Core Horn reject the loop!
+countUp ::
+  foreach (n :: Integer) ->
+  (Valid (n .>= 0)) =>
+  Integer ->
+  Integer :| (.>= 0)
+countUp n acc0 =
+  refineChc (go (if acc0 >= 0 then acc0 else 0) n)
+  where
+    go acc k =
+      if k <= 0
+        then acc
+        else go (acc + 1) (k - 1)
+
+countUpFrom ::
+  foreach (acc0 :: Integer) ->
+  Integer ->
+  Integer :| (\\r -> r .>= acc0)
+countUpFrom acc0 n =
+  refineChc (go acc0 n)
+  where
+    go acc k =
+      if k <= 0
+        then acc
+        else go (acc + 1) (k - 1)
+
+demoRefined :: (Integer, Int, Integer)
+demoRefined =
+  ( safeDivOrZero 42 7
+  , unrefine (intSafeBound 41)
+  , unrefine (countUp 5 0) + unrefine (countUpFrom 10 3)
   )
-
-data Nat = Zero | Succ Nat deriving (Eq, Show)
-
-data Vec a (n :: Nat) where
-  VNil  :: Vec a Zero
-  VCons :: a -> Vec a n -> Vec a (Succ n)
-
-toListVec :: Vec a n -> [a]
-toListVec VNil         = []
-toListVec (VCons x xs) = x : toListVec xs
-
-plus :: Nat -> Nat -> Nat
-plus Zero n     = n
-plus (Succ m) n = Succ (plus m n)
-
--- 1. Direct PLE + Z3 inductive equalities chained with (&:):
-plusRightZero :: foreach (m :: Nat) -> plus m Zero :~: m
-plusRightZero Zero     = liquid
-plusRightZero (Succ m) = usingLiquid (plusRightZero m) liquid
-
-plusSuccRight :: foreach (m :: Nat) (n :: Nat) -> plus m (Succ n) :~: Succ (plus m n)
-plusSuccRight Zero _     = liquid
-plusSuccRight (Succ m) n = plusSuccRight m n &: liquid
-
-plusComm :: foreach (m :: Nat) (n :: Nat) -> plus m n :~: plus n m
-plusComm Zero n     = plusRightZero n &: liquid
-plusComm (Succ m) n = plusComm m n &: plusSuccRight n m &: liquid
-
--- 2. Transport a length-indexed Vec using the Z3-verified equality:
-vecComm :: foreach (m :: Nat) (n :: Nat) -> Vec Int (plus m n) -> Vec Int (plus n m)
-vecComm m n xs = castLiquid (plusComm m n) xs
-
--- 3. First-class refinement subset types (Refined a p):
-isPosNat :: Nat -> Bool
-isPosNat Zero     = False
-isPosNat (Succ _) = True
-
--- Change this to \`refine Zero\` and press Ctrl/Cmd+Enter to see Z3 reject it:
-mkPosTwo :: Refined Nat isPosNat
-mkPosTwo = refine (Succ (Succ Zero))
-
-addPosNat :: Refined Nat isPosNat -> Refined Nat isPosNat -> Refined Nat isPosNat
-addPosNat x y = withRefined x (\\a -> withRefined y (\\b -> refine (plus a b)))
-
-sampleVecComm :: [Int]
-sampleVecComm =
-  toListVec (vecComm (Succ Zero) (Succ (Succ Zero)) (VCons 10 (VCons 20 (VCons 30 VNil))))
 `,
   },
   {

@@ -9,9 +9,90 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`0f45ea860f`](https://github.com/TharkunAB/dependent-ghc/commit/0f45ea860f). Report
+[`dd81c9d3e2`](https://github.com/TharkunAB/dependent-ghc/commit/dd81c9d3e2). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `dd81c9d3e2` (Waves 13–16 + upstream merge): 44/56 roadmap closed (0/56 open!), `typeEvalPlugin`, Miller contraction, late-binder results, fork extensions (`X1`–`X6`), and zero-`TypeFamilies` `MonadIsMonoid`
+
+- **Compiler (`0f45ea860f..dd81c9d3e2`, upstream `56abdcf4b1` merge + Waves 13–16, `hiVersion 83`):**
+  - **Roadmap milestone (`44/56` closed, `12/56` partial, `0/56` open!):**
+    closed [`Promote syntactic sugar`](/roadmap/#open-cards) (direct
+    type-level `if`, left/right operator sections, `\case`/`\cases`, ranges
+    with an end expression, and guarded list comprehensions such as
+    `[b | b <- [False .. True], b]`), leaving zero unimplemented cards on
+    Serokell's 56-card roadmap.
+  - **Wave 16 fixes (`3f4bda2ef3..dd81c9d3e2`):** kept coercion zapping and
+    ground stuck-free family caching active alongside `typeEvalPlugin`
+    (`4b8f6ecb4d`, [P1](/ambiguities/#p1)); transported dependent domains of
+    deferred retained arguments in `CorePrep` (`b5de29d1a5`); checked
+    anonymous type lambdas against dependent kinds (`f1b1cd027f`); preserved
+    `%U` arrows, `foreach` modifiers, and promoted primitive/fractional `HsLit`
+    values in Haddock (`474b571d2c`, `bc6b0453db`); and documented all fork
+    extensions beyond Proposal #378 (`00d1448101`, `426b09909f`).
+  - **Whole GHC testsuite:** **11,517/11,517** PASS on `3f4bda2ef3` (0
+    unexpected failures, 0 stat increases; `dep-normal` **1,577/1,577**,
+    `dep-ghci` **226/226**; PLFH verified **43/43** on `dd81c9d3e2`).
+  - **Type-evaluation plugins (`typeEvalPlugin`, [P1](/ambiguities/#p1), [X2](/ambiguities/#x2)):**
+    added the `typeEvalPlugin` hook to `Plugin` and the `TcM` plugin lifecycle
+    (`ba620f2897`..`114a2613cd`), letting plugins offer reductions for stuck
+    saturated type-family applications with validated nominal evidence,
+    finite plugin fuel, per-module state, and ordered recompilation tracking.
+  - **Late-binder results & Hasochism telescopes ([C1](/ambiguities/#c1), [Dependent Core §3.4](/core/#contexts)):**
+    allowed late erased and required type binders after retained fields to
+    index constructor results when the resulting equality preserves the index
+    kind (`8463087bfc`, `3f19b56972`, `9966e70d15`), supporting Hasochism-style
+    generic ordered merges across module boundaries at `-O0` and `-O2`.
+  - **Higher-order Miller pattern & forwarding-lambda contraction ([E3](/ambiguities/#e3)):**
+    added Miller-pattern solving for unmatchable function metavariables and
+    contraction of forwarding lambdas (`\a b -> f a b` and telescope forwarding,
+    `f7b357cb37`, `85671fb981`).
+  - **Joint dependency scheduling & `-O0` Gentle simplifier:** scheduled mixed
+    type and value declaration groups (`a8688b2816`, `5fb97bcb94`), expanded
+    safe closed global constants in post-Simplifier checks (`9e4c759716`), and
+    ran the `-O0` retained Gentle simplifier when interface pragmas are kept
+    (`5311429aba`).
+  - **Pattern synonyms, Template Haskell `ForEachT`, and `UNPACK`:** added
+    result-determined interleaved visible `forall` suffix binders in pattern
+    synonyms (`8cbced9705`, `hiVersion 83` in `19689abc08`), preserved
+    multiplicity and specificity on TH `ForEachT` (`338c7e66c7`), and extended
+    `UNPACK` in retained constructors to index-independent product payloads and
+    indexed newtypes (`061c8d564a`, `7f903690c3`, [C4](/ambiguities/#c4)).
+  - **Data-family promotion, literals, classes, and SCT performance:**
+    promoted fixed-representation fields (`Int#`, `Word#`) and retained fields
+    in simple data-family instances (`37b9def566`, `675d5d8bb1`); added open
+    `Char`, `Int#`, and `Word#` readback, closed overloaded strings, and
+    negative integer literals at known `Num` kinds (`dd51f7e5b4`..`7c10f9b5fc`);
+    promoted ground and scoped unary class methods with required/reordered
+    specified class parameters (`99f1906e44`..`c749cf83c1`, [L5](/ambiguities/#l5));
+    added candidate syntactic sugar support in types (`c2b087dbf1`..`13e80f9426`);
+    and pruned acyclic `SctEq` edges in the Stage-0 structural SCT fast path
+    (`8ff3ad7ad2`).
+  - **Upstream GHC `56abdcf4b1` merge (`dd5962eb9c`):** merged upstream `ghc/ghc`
+    `master` (including `mkModuleByteCodeLinkable`), synced with
+    `dependent-libraries@b7c126c` and `dependent-plugins@00f31e8`.
+- **Site & WebAssembly:**
+  - Folded **`dependent-refined`** (`Dependent.Refined`,
+    `Dependent.Plugin.Refined`), `liquid-fixpoint`, and **Z3 5.3.0** directly
+    into the base WebAssembly GHCi bundle (dropping the 22 MB lazy
+    `liquidhaskell-boot` overlay on [Card 5.5](/overview/#card-refined) and in
+    [Playground](/playground/)): native `a :| p` refinement types, path-sensitive
+    `decide`, `typeEvalPlugin` predicate algebra, honest 64-bit `BitVec` overflow
+    counterexamples, and Core Horn `refineChc` loop-invariant inference now run
+    out of the box with zero extra download.
+  - Rewrote **[Overview Card 4.4 (`MonadIsMonoid`)](/overview/#card-monad-endofunctors)**
+    and the matching Playground preset in pure Dependent Haskell with **zero
+    `TypeFamilies`** and **zero `DataKinds`**, using `data MonoidObj`,
+    relational big-step `EvalObj`/`EvalMap`/`EvalEndo`/`EvalH` with promoted
+    `plus` and `joinMaybe`, and first-class equivalence proofs `monadToMonoid`
+    and `monoidToMonad`.
+  - Synced [Dependent Core](/core/), [Roadmap Status](/roadmap/), and
+    [Notes & Errata](/ambiguities/) (adding [P1](/ambiguities/#p1), the
+    dedicated [Fork extensions beyond Proposal #378 (`X1`–`X6`)](/ambiguities/#extensions)
+    inventory, and updated [B6](/ambiguities/#b6), [C1](/ambiguities/#c1),
+    [C4](/ambiguities/#c4), [E3](/ambiguities/#e3), and [L5](/ambiguities/#l5)).
+  - Rebuilt and deployed the WebAssembly bundle (`rootfs.tar.gz`) on
+    `dd81c9d3e2` (`hiVersion 83`).
 
 ## `0f45ea860f` (Wave 12): Upstream `TypeMapG` soundness fix, polymorphic `ExprHoleFit`, `-ferase-total-proofs`, `Type.Reflection.Fun` (`B7`/`R1`), 43/56 roadmap reconciled, and first-principles `MonadIsMonoid`
 

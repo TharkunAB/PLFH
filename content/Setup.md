@@ -86,14 +86,17 @@ Three companion repositories work with this compiler:
   hole-fit plugin (`-fplugin=Dependent.Plugin.ProofSearch`) for congruence and
   transitivity subgoal refinements and bounded proof search.
 - [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins):
-  consolidated typechecker plugin monorepo housing `dependent-obs-eq`
+  consolidated plugin monorepo housing `dependent-refined`
+  (`-fplugin=Dependent.Plugin.Refined`, native Liquid Types with `a :| p`,
+  `decide`, `typeEvalPlugin` predicate algebra, 64-bit `BitVec` Z3 SMT,
+  zero-`reflect` PLE, and Core Horn `liquid-fixpoint` loop verification with
+  zero `liquidhaskell-boot` dependency), `dependent-obs-eq`
   (`-fplugin=Dependent.Plugin.ObsEq`, QuickCheck observational-equality testing
   and counterexample shrinking, idea by Jules `@analytichegel`),
   `dependent-eqsat` (`-fplugin=Dependent.Plugin.EqSat`, equality saturation,
   zero-`UnivCo` Core proof synthesis, and hole-fit proof-term insertion via
-  `cfta:egraph`), and `dependent-liquid-haskell-plugin`
-  (`-fplugin=Dependent.Plugin.Liquid`, Liquid Haskell PLE and Z3 bridge for
-  `liquid`, `byLiquid`, `&:`, and `Refined` subset types).
+  `cfta:egraph`), and `dependent-proof-search`
+  (`-fplugin=Dependent.Plugin.ProofSearch`).
 
 ## Installing packages with `dependent.head.hackage` {#dependent-hackage}
 
@@ -192,8 +195,10 @@ Useful optional flags:
 - `-fplugin=Dependent.Plugin.EqSat`: equality saturation (`cfta:egraph`),
   zero-`UnivCo` Core proofs (`strict-fc`), and clickable hole-fit proof-term
   synthesis.
-- `-fplugin=Dependent.Plugin.Liquid`: Liquid Haskell PLE and Z3 refinement
-  verification for Dependent Haskell equalities and `Refined` types.
+- `-fplugin=Dependent.Plugin.Refined`: native Liquid Types (`a :| p`, `Valid`,
+  `decide`, `typeEvalPlugin` predicate algebra, 64-bit `BitVec` Z3 SMT, and
+  Core Horn `refineChc` loop verification via `liquid-fixpoint`, with zero
+  `liquidhaskell-boot`).
 
 ## Running Dependent Haskell in GHCi
 

@@ -18,7 +18,7 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, revision `0f45ea860f`, synced 2026-12-02) against
+(branch `dependent-haskell`, revision `dd81c9d3e2`, synced 2026-12-02) against
 the **56 cards** tracked in
 [`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-haskell/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).
@@ -27,12 +27,17 @@ It stays synced with
 and pairs directly with
 [Implementation Notes, Ambiguities, and Errata](/ambiguities/), which provides
 live WebAssembly GHCi demonstrations for every resolved ambiguity and limitation.
+Capabilities added in `TharkunAB/dependent-ghc` **beyond Proposal #378 and the
+56 roadmap cards** (`ExprHoleFit`/`tcCheckExprHoleFit`, `typeEvalPlugin`,
+`U:<name>` `TcPlugin` interop, opt-in totality, `-ferase-total-proofs`, and
+verified user `RULES`) are documented separately in
+[Fork extensions beyond Proposal #378](/ambiguities/#extensions).
 
 <div class="roadmap-stats">
   <div class="roadmap-stat roadmap-stat--closed">
-    <div class="roadmap-stat-num">43 / 56</div>
+    <div class="roadmap-stat-num">44 / 56</div>
     <div class="roadmap-stat-label">Closed</div>
-    <div class="roadmap-stat-sub">25 upstream completed + 18 implemented in fork</div>
+    <div class="roadmap-stat-sub">25 upstream completed + 19 implemented in fork</div>
   </div>
   <div class="roadmap-stat roadmap-stat--partial">
     <div class="roadmap-stat-num">12 / 56</div>
@@ -40,9 +45,9 @@ live WebAssembly GHCi demonstrations for every resolved ambiguity and limitation
     <div class="roadmap-stat-sub">7 leaf cards + 5 aggregates</div>
   </div>
   <div class="roadmap-stat roadmap-stat--open">
-    <div class="roadmap-stat-num">1 / 56</div>
+    <div class="roadmap-stat-num">0 / 56</div>
     <div class="roadmap-stat-label">Open (Not implemented)</div>
-    <div class="roadmap-stat-sub">Promote syntactic sugar (direct type-level if, sections, \case)</div>
+    <div class="roadmap-stat-sub">All 56 Serokell roadmap cards implemented or partial</div>
   </div>
   <div class="roadmap-stat roadmap-stat--decisions">
     <div class="roadmap-stat-num">13</div>
@@ -52,9 +57,9 @@ live WebAssembly GHCi demonstrations for every resolved ambiguity and limitation
 </div>
 
 Jump to: [1. Ambiguities decided (options and decisions)](#ambiguities-decided) &middot;
-[2. Closed cards (43)](#closed-cards) &middot;
+[2. Closed cards (44)](#closed-cards) &middot;
 [3. Partial cards (12)](#partial-cards) &middot;
-[4. Open cards (1)](#open-cards) &middot;
+[4. Open cards (0)](#open-cards) &middot;
 [5. Remaining open gaps](#open-gaps)
 
 ## Specification precedence
@@ -282,13 +287,13 @@ been decided and shipped:
 
 ---
 
-## 2. Closed cards (43 of 56) {#closed-cards}
+## 2. Closed cards (44 of 56) {#closed-cards}
 
 An aggregate card is marked closed only when all of its subtasks are closed.
-Of the 43 closed cards, 18 were implemented in `TharkunAB/dependent-ghc` and 25
+Of the 44 closed cards, 19 were implemented in `TharkunAB/dependent-ghc` and 25
 were completed in upstream GHC and verified against regressions in the fork.
 
-### 2.1 Implemented in `TharkunAB/dependent-ghc` (18 cards)
+### 2.1 Implemented in `TharkunAB/dependent-ghc` (19 cards)
 
 | Card | Upstream tracking | Status | Notes &amp; decisions | Evidence |
 | :--- | :--- | :--- | :--- | :--- |
@@ -296,7 +301,7 @@ were completed in upstream GHC and verified against regressions in the fork.
 | [Dependent sums](https://ghc.serokell.io/dh#dependent-sums) | Pending ([Proposal #282](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst), [#583](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision C4</span> | `some` types, `Pair`, match refinement, dependent records, `let`-bound dot receivers, nested dot projections (`b.inner.letters`), multi-constructor dependent records, and `UNPACK` on ordinary fields of retained constructors and dependent records work ([decision](#dec-c4), [C4](/ambiguities/#c4)). | `NativeScopedSumMatch`, `UnpackRetainedCon`, `UnpackRetainedRecord`, `RoadmapDependentSumsBrokenNestedDot`, `RoadmapDependentSumsBrokenMultiCon` |
 | [Homogeneous equality](https://ghc.serokell.io/dh#homogeneous-equality) | Pending ([GHC #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Core primitive equalities `~#`, `~R#`, and `~P#` each bind one shared kind (`forall k. k -> k -> CONSTRAINT ZeroBitRep`). Heterogeneous intermediate solver equalities retain both endpoints during typechecking ([Dependent Core](/core/), [L7](/ambiguities/#l7)). | `RoadmapHomogeneousEqualityBroken`, `HomEqUnliftedKindDeferred` |
 | [Visible class variables](https://ghc.serokell.io/dh#visible-class-variables) | Pending ([Proposal #267](https://github.com/ghc-proposals/ghc-proposals/pull/267), [GHC #25352](https://gitlab.haskell.org/ghc/ghc/-/issues/25352), [#26247](https://gitlab.haskell.org/ghc/ghc/-/issues/26247)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | `-XClassMethodHeaders` (provisional Proposal #267; implies `-XRequiredTypeArguments`) supports visible method headers such as `bitSize b :: Int`, polymorphic and wildcard type patterns, `DeriveAnyClass`, `GeneralizedNewtypeDeriving`, and `hs-boot` interfaces. | `VisibleClassVariables`, `VisibleClassVarsWildcards`, `VisibleClassVarsGndClient`, `VisibleClassVarsBootOk` |
-| [Visible forall in pattern synonyms](https://ghc.serokell.io/dh#visible-forall-in-pattern-synonyms) | Pending ([GHC #23704](https://gitlab.haskell.org/ghc/ghc/-/issues/23704)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Prefix visible `forall` binders in pattern synonyms work across declarations, matching, Template Haskell, and interfaces. Boundary: interleaved visible `forall` binders after value arrows remain rejected. | `PatSynVisForAll`, `RoadmapVisibleForallInPatternSynonymsBroken` |
+| [Visible forall in pattern synonyms](https://ghc.serokell.io/dh#visible-forall-in-pattern-synonyms) | Pending ([GHC #23704](https://gitlab.haskell.org/ghc/ghc/-/issues/23704)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Visible `forall` binders in pattern synonyms work across declarations, matching, Template Haskell, and interfaces. Interleaved groups after value arguments require every late binder to be determined by the result; late contexts require separate evidence rules. | `PatSynVisForAll`, `PatSynInterleaved`, `PatSynVisForAllTh` |
 | [Existential quantification](https://ghc.serokell.io/dh#existential-quantification) | Pending ([Proposal #473](https://github.com/ghc-proposals/ghc-proposals/pull/473)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | `exists` types (including multi-binder and interleaved `exists`/`/\`), implicit packing, `Pack`, `withEvidence`, and lazy implicit opening of qualified pairs `C /\ t` across applications, tuples, lists, `if`, `case`, singleton `let`, equations, and lambdas work. | `NativeExistsQualifiedPack`, `NativeExistsQualifiedOpen`, `NativeExistsTierB`, `RoadmapExistentialQuantification` |
 | [Closed term evaluator](https://ghc.serokell.io/dh#closed-term-evaluator) | Pending ([Proposal #509](https://github.com/ghc-proposals/ghc-proposals/pull/509)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L6</span> | Card example works; closed calls over `Natural`, `Char`, `Bool`, `Int`, `Word`, `Integer` (`'IS`, `'IP`, `'IN`), `Double`, `Float`, `fromIntegral`, numeral-first `List Int` equalities, lists, boxed data, and certified guard/`if` `Num` instances evaluate ([decision](#dec-l6), [L6](/ambiguities/#l6)). | `RoadmapClosedTermEvaluator`, `RoadmapClosedTermEvaluatorBrokenWord`, `RoadmapClosedTermEvaluatorBrokenInteger`, `DependentPromotedLiterals` |
 | [Open term evaluator](https://ghc.serokell.io/dh#open-term-evaluator) | Pending ([GHC #27413](https://gitlab.haskell.org/ghc/ghc/-/issues/27413)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L4</span> | Card example `id a`, open list equations, mutual indexed SCCs, term-only imported callees, imported instance methods (`bimap`/`fmap`/`foldr`), bare and imported 0-ary constants (at `-O0` via `ghc.type-eval-bodies.v1`), and sub-pattern recursion reduce; boot-library rules and equationally verified user rules trusted at `-O1`/`-O2` ([decision](#dec-l4), [L4](/ambiguities/#l4), [T1](/ambiguities/#t1)). | `NativeOpenIdentity`, `NativeOpenMap`, `OpenTypeEvalO0`, `VerifiedUserRulesLocal`, `VerifiedUserRulesImported` |
@@ -309,7 +314,8 @@ were completed in upstream GHC and verified against regressions in the fork.
 | [Deprecate CUSKs](https://ghc.serokell.io/dh#deprecate-cusks) | Accepted ([Proposal #54](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0054-kind-signatures.rst), [GHC #12928](https://gitlab.haskell.org/ghc/ghc/-/issues/12928)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision E2</span> | `-XCUSKs` emits a deprecation warning pointing to `-XStandaloneKindSignatures`, `-XNoCUSKs` stays silent, and `-Wcusks` is in `-Wcompat`; legacy editions keep compatibility ([decision](#dec-cusks), [E2](/ambiguities/#e2)). | `CuskWarning`, `RoadmapDeprecateCusksCompat`, `RoadmapDeprecateCusksFlag`, `RoadmapDeprecateNoCusksFlag` |
 | [Namespace management](https://ghc.serokell.io/dh#namespace-management) | Accepted ([Proposal #65](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0065-type-infix.rst), [GHC #14032](https://gitlab.haskell.org/ghc/ghc/-/issues/14032), [#24396](https://gitlab.haskell.org/ghc/ghc/-/issues/24396)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Namespaced fixity declarations, namespaced `WARNING` pragmas, and the `data` herald in types work. | `T14032a`, `T24396`, `NativeDataHeraldInTypes` |
 | [Pun warnings](https://ghc.serokell.io/dh#pun-warnings) | Accepted ([Proposal #765](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0765-pun-warnings.rst), [GHC #27774](https://gitlab.haskell.org/ghc/ghc/-/issues/27774)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | `-Wpun-bindings` and `-Wpun-uses`. | `ToplevelPunBindings`, `PunUses` |
-| [Nested quantification in GADTs](https://ghc.serokell.io/dh#nested-quantification-in-gadts) | Accepted ([Proposal #402](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst), [GHC #18389](https://gitlab.haskell.org/ghc/ghc/-/issues/18389), [#27425](https://gitlab.haskell.org/ghc/ghc/-/issues/27425), [#27426](https://gitlab.haskell.org/ghc/ghc/-/issues/27426)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision</span> | `forall`, `forall ->`, and contexts can follow fields in prefix constructors; prefix contexts/existentials and post-field existential/required `forall`, `(~)` equalities, and class constraints work in eligible retained telescopes ([decision](#dec-c1c3); [C1](/ambiguities/#c1), [C2](/ambiguities/#c2), [C3](/ambiguities/#c3)). | `NativeAlternatingBinders`, `NativeInterleavedForEachForall`, `GadtNestedContextStockOk`, `RetainedFieldExistential` |
+| [Nested quantification in GADTs](https://ghc.serokell.io/dh#nested-quantification-in-gadts) | Accepted ([Proposal #402](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0402-gadt-syntax.rst), [GHC #18389](https://gitlab.haskell.org/ghc/ghc/-/issues/18389), [#27425](https://gitlab.haskell.org/ghc/ghc/-/issues/27425), [#27426](https://gitlab.haskell.org/ghc/ghc/-/issues/27426)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision</span> | `forall`, `forall ->`, and contexts can follow fields in prefix constructors; prefix contexts/existentials and post-field existential/required `forall`, `(~)` equalities, and class constraints work in eligible retained telescopes. A late type variable can index the result when the resulting equality preserves its kind; promotion accepts the nominal equality subset and excludes class constraints ([decision](#dec-c1c3); [C1](/ambiguities/#c1), [C2](/ambiguities/#c2), [C3](/ambiguities/#c3)). | `NativeAlternatingBinders`, `NativeInterleavedForEachForall`, `GadtNestedContextStockOk`, `RetainedFieldExistential`, `LateConstructorResult`, `HasochismOrderedMerge` |
+| [Promote syntactic sugar](https://ghc.serokell.io/dh#promote-syntactic-sugar) | Pending | <span class="ambig-status ambig-status--implemented">Implemented</span> | Direct type-level `if`, left and right operator sections, `\case` and `\cases` (with `-XLambdaCase`), ranges with an end expression, and list comprehensions with generators and Boolean guards (`type Selected = [b | b <- [False .. True], b]`). | `RoadmapPromoteSyntacticSugar`, `NativePromotedSugar`, `NativePromotedSugarOpen`, `NativePromotedSugarQuote`, `NativePromotedRanges`, `NativePromotedComprehensions` |
 
 ### 2.2 Completed upstream and preserved in fork (25 cards)
 
@@ -354,27 +360,40 @@ tracking links.
 | :--- | :--- | :--- | :--- | :--- |
 | [Dependent Haskell](https://ghc.serokell.io/dh#dependent-haskell) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)) | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Card example `index :: foreach (xs :: List a) -> Fin (length xs) -> a` works with both static and runtime lists. Aggregate remains partial until subtasks close. | `NativeUserGuideSnippets`, `NativeProposal378Quantifiers`, `RoadmapDependentHaskell` |
 | [Dependent retained quantifiers](https://ghc.serokell.io/dh#dependent-retained-quantifiers) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate of `Dependent products` (partial) and `Dependent sums` (implemented). | See subtasks |
-| [Dependent products](https://ghc.serokell.io/dh#dependent-products) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)) | <span class="ambig-status ambig-status--partly">Partial &middot; Decision A1</span> | `foreach` arguments, dependent matches (including multi-index GADT branches, `!`/`StrictData`, and ordinary `UNPACK`), `foreach` callbacks, and uncertified calls as retained arguments via `U:f` ([L3](/ambiguities/#l3)) work; implicit quantification resolved ([decision](#dec-a1), [A1](/ambiguities/#erratum-378-foreach)). **Open:** `UNPACK` on retained `foreach` fields, dependent payload fields, and equality-bearing fields stay boxed, and TH `ForEachT` rejects linear and inferred `foreach` binders ([C1](/ambiguities/#c1)). | `NativeAbsurdForEachCoverage`, `UnpackRetainedCon`, `RoadmapDependentProductsBroken` |
+| [Dependent products](https://ghc.serokell.io/dh#dependent-products) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst)) | <span class="ambig-status ambig-status--partly">Partial &middot; Decision A1</span> | `foreach` arguments, dependent matches (including multi-index GADT branches, `!`/`StrictData`, and `UNPACK` on ordinary fields and index-independent product payloads without post-field telescopes), `foreach` callbacks, TH `ForEachT` multiplicity/specificity on named annotated binders, and uncertified calls as retained arguments via `U:f` ([L3](/ambiguities/#l3)) work; implicit quantification resolved ([decision](#dec-a1), [A1](/ambiguities/#erratum-378-foreach)). **Open:** `UNPACK` on retained `foreach` fields, payloads with index-dependent product fields, and equality-bearing fields stay boxed ([C1](/ambiguities/#c1)). | `NativeAbsurdForEachCoverage`, `NativeTHForEach`, `UnpackRetainedCon`, `RoadmapDependentProductsBroken` |
 | [Dependent Core language](https://ghc.serokell.io/dh#dependent-core-language) | Pending ([GHC #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)) | <span class="ambig-status ambig-status--partly">Partial</span> | Native dependent Core passes Core Lint, STG Lint, and Cmm Lint at `-O2` with homogeneous primitive equality (`~#`, `~R#`, `~P#`). [Dependent Core](/core/) writes out the typing rules and the core fragment is mechanized in `dependent-haskell-core`; extensions beyond the mechanized kernel are checked by Core Lint. | `NativeDepFunUnfolding`, `NativeSimplifier`, `NativeHomogeneousGadtBinders`, `RoadmapDependentCoreLanguage` |
-| [Universal promotion](https://ghc.serokell.io/dh#universal-promotion) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate of the six promotion cards (`Function promotion` is implemented; `Promote literals`, `Promote unboxed types`, `Promote classes`, and `Data family promotion` are partial; `Promote syntactic sugar` is not implemented). | See subtasks |
-| [Promote literals](https://ghc.serokell.io/dh#promote-literals) | Pending ([Proposal #154](https://github.com/ghc-proposals/ghc-proposals/pull/154), [GHC #10776](https://gitlab.haskell.org/ghc/ghc/-/issues/10776), [#24763](https://gitlab.haskell.org/ghc/ghc/-/issues/24763)) | <span class="ambig-status ambig-status--partly">Partial</span> | `Natural`, `Char`, `Symbol`, `Int`, `Word`, `Integer` (`'IS`/`'IP`/`'IN`), `Double`, `Float`, `String`, polymorphic numerals under `Num a`, and certified guard/`if` `Num` instances promote. **Open:** `Text` literals, arbitrary uncertified `Num` instances, and negative polymorphic numerals stay open. | `NativeIntLiterals`, `NativeAutoNumLiterals`, `DependentPromotedLiterals`, `DependentPromotedLiteralsRun` |
-| [Promote unboxed types](https://ghc.serokell.io/dh#promote-unboxed-types) | Pending ([GHC #14180](https://gitlab.haskell.org/ghc/ghc/-/issues/14180), [#18624](https://gitlab.haskell.org/ghc/ghc/-/issues/18624), [#22539](https://gitlab.haskell.org/ghc/ghc/-/issues/22539)) | <span class="ambig-status ambig-status--partly">Partial</span> | Constructors with `Int`/`Integer` fields, primitive literals (`Int#`, `Word#`, `Char#`, `Double#`, `Float#`), and unlifted kinds (`Int#`, `Word#`, `Char#`, `Double#`, `Float#`, `ByteArray#`, `Addr#`, unboxed tuples) work. **Open:** representation-polymorphic kind inference, general literal readback, fixed-representation runtime binders, and `Text` literals stay open. | `NativeUnboxedTupleAndCharPrim`, `RoadmapPromoteUnboxedTypesBrokenUnliftedKind`, `DependentUnliftedKinds` |
-| [Promote classes](https://ghc.serokell.io/dh#promote-classes) | Pending | <span class="ambig-status ambig-status--partly">Partial</span> | Certified ground, polymorphic, constrained, and multi-parameter instances reduce in types (`ClassAppTy`, [L5](/ambiguities/#l5)). **Open:** a rigid caller-supplied dictionary stays abstract until evidence selects an instance, and reordered visible method headers on promoted selectors remain limited. | `NativeMultiParamMethodOpenEq`, `NativeTableLocalInstance`, `RoadmapPromoteClassesBrokenDictionary` |
-| [Data family promotion](https://ghc.serokell.io/dh#data-family-promotion) | Pending ([Proposal #456](https://github.com/ghc-proposals/ghc-proposals/discussions/456), [GHC #15245](https://gitlab.haskell.org/ghc/ghc/-/issues/15245)) | <span class="ambig-status ambig-status--partly">Partial</span> | Data-instance constructors (including tuples) promote and dependent matches on boxed retained data-family values refine types. **Open:** unlifted fields, class contexts, and retained representation binders remain restricted. | `NativeDataFamilyPromotion`, `NativeDataFamilyTuplePromotion`, `DataFamilyDepMatch` |
-| [Syntactic unification](https://ghc.serokell.io/dh#syntactic-unification) | Accepted ([GHC #25121](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [#24159](https://gitlab.haskell.org/ghc/ghc/-/issues/24159), [#18758](https://gitlab.haskell.org/ghc/ghc/-/issues/18758)) | <span class="ambig-status ambig-status--partly">Partial &middot; Decision E3</span> | `Int -> Bool`, `foreach`, and `∏` work in `T2T`, and first-order structural index unification handles retained indices, promoted constructors, and opaque `TermVarTy` constants ([decision](#dec-ast), [E3](/ambiguities/#e3)). **Open:** internal `HsExpr`/`HsType` ASTs remain distinct (`#25121`), `exists`/`some` need `type`, types outside argument positions stay parse errors (`#24159`), and higher-order Miller pattern unification is not yet implemented. | `NativeProposal378PatternsAndT2T`, `NativeTermSomeExists`, `RoadmapSyntacticUnification` |
+| [Universal promotion](https://ghc.serokell.io/dh#universal-promotion) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate of the six promotion cards (`Function promotion` and `Promote syntactic sugar` are implemented; `Promote literals`, `Promote unboxed types`, `Promote classes`, and `Data family promotion` are partial). | See subtasks |
+| [Promote literals](https://ghc.serokell.io/dh#promote-literals) | Pending ([Proposal #154](https://github.com/ghc-proposals/ghc-proposals/pull/154), [GHC #10776](https://gitlab.haskell.org/ghc/ghc/-/issues/10776), [#24763](https://gitlab.haskell.org/ghc/ghc/-/issues/24763)) | <span class="ambig-status ambig-status--partly">Partial</span> | `Natural`, `Char`, `Symbol`, `Int`, `Word`, `Integer` (`'IS`/`'IP`/`'IN`), `Double`, `Float`, `String`, polymorphic numerals under `Num a`, certified guard/`if` `Num` instances, open `Char` readback, closed overloaded strings (`IsString Text`), and negative integer literals at known user `Num` kinds promote. **Open:** standalone `Text` indices, unavailable conversions, and negative literals at abstract kinds stay open. | `NativeNegativeNumeral`, `NativeOpenCharReadback`, `NativeClosedOverloadedString`, `DependentPromotedLiterals` |
+| [Promote unboxed types](https://ghc.serokell.io/dh#promote-unboxed-types) | Pending ([GHC #14180](https://gitlab.haskell.org/ghc/ghc/-/issues/14180), [#18624](https://gitlab.haskell.org/ghc/ghc/-/issues/18624), [#22539](https://gitlab.haskell.org/ghc/ghc/-/issues/22539)) | <span class="ambig-status ambig-status--partly">Partial</span> | Constructors with `Int`/`Integer` fields, primitive literals (`Int#`, `Word#`, `Char#`, `Double#`, `Float#`), open `Int#`/`Word#` readback, and unlifted kinds (`Int#`, `Word#`, `Char#`, `Double#`, `Float#`, `ByteArray#`, `Addr#`, unboxed tuples) work. **Open:** representation-polymorphic kind inference, general primitive readback, and standalone `Text` indices stay open; runtime value binders require fixed representations. | `NativeUnboxedTupleAndCharPrim`, `RoadmapPromoteUnboxedTypesBrokenUnliftedKind`, `DependentUnliftedKinds` |
+| [Promote classes](https://ghc.serokell.io/dh#promote-classes) | Pending | <span class="ambig-status ambig-status--partly">Partial</span> | Certified ground, polymorphic, constrained, and multi-parameter instances reduce in types (`ClassAppTy`, [L5](/ambiguities/#l5)), and unary ground/scoped method calls can mix required and reordered specified class parameters. **Open:** eligible scoped dictionaries keep their result abstract until evidence selects an instance. | `NativeMultiParamMethodOpenEq`, `NativePromotedClassHeader`, `NativeScopedRequiredHeader`, `RoadmapPromoteClassesBrokenDictionary` |
+| [Data family promotion](https://ghc.serokell.io/dh#data-family-promotion) | Pending ([Proposal #456](https://github.com/ghc-proposals/ghc-proposals/discussions/456), [GHC #15245](https://gitlab.haskell.org/ghc/ghc/-/issues/15245)) | <span class="ambig-status ambig-status--partly">Partial</span> | Lifted instance constructors promote with fixed-representation fields (including `Int#` and `Word#`), simple GADT-style instances can bind a retained field and expose it in a promoted pattern, and dependent matches on boxed retained values refine types. **Open:** written contexts, and retained constructors with existential/late binders or refined results, remain restricted. | `NativeDataFamilyPromotion`, `NativeDataFamilyPrimitiveFields`, `NativeRetainedFamilyField`, `DataFamilyDepMatch` |
+| [Syntactic unification](https://ghc.serokell.io/dh#syntactic-unification) | Accepted ([GHC #25121](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [#24159](https://gitlab.haskell.org/ghc/ghc/-/issues/24159), [#18758](https://gitlab.haskell.org/ghc/ghc/-/issues/18758)) | <span class="ambig-status ambig-status--partly">Partial &middot; Decision E3</span> | `Int -> Bool`, `foreach`, and `∏` work in `T2T`, structural index unification covers retained indices and opaque `TermVarTy` constants, and the equality solver infers unmatchable result functions from Miller-pattern arguments and contracts forwarding lambdas ([decision](#dec-ast), [E3](/ambiguities/#e3)). **Open:** internal `HsExpr`/`HsType` ASTs remain distinct (`#25121`), `exists`/`some` need `type`, types outside argument positions stay parse errors (`#24159`), and repeated/non-variable Miller patterns and general flex-flex problems remain unresolved. | `NativeProposal378PatternsAndT2T`, `NativeDependentCompose`, `NativeMillerCapturedEta`, `RoadmapSyntacticUnification` |
 | [Clean up the language](https://ghc.serokell.io/dh#clean-up-the-language) | Pending | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Aggregate; `Syntactic unification` and `Visible forall` remain partial. | See subtasks |
-| [Visible forall](https://ghc.serokell.io/dh#visible-forall) | Pending ([Proposal #81](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0081-forall-arrow.rst), [#281](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0281-visible-forall.rst)) | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Kinds, required type arguments, GADTs, class method headers (`-XClassMethodHeaders`), and prefix pattern synonyms work; syntactic unification and interleaved pattern-synonym binders remain limited. | See subtasks |
+| [Visible forall](https://ghc.serokell.io/dh#visible-forall) | Pending ([Proposal #81](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0081-forall-arrow.rst), [#281](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0281-visible-forall.rst)) | <span class="ambig-status ambig-status--partly">Partial (Aggregate)</span> | Kinds, required type arguments, GADTs, class method headers (`-XClassMethodHeaders`), and prefix plus result-determined interleaved pattern synonyms work; syntactic unification remains partial. | See subtasks |
 
 ---
 
-## 4. Open cards (1 of 56) {#open-cards}
+## 4. Open cards (0 of 56) {#open-cards}
 
-In `docs/dependent-haskell/ROADMAP.md` at `0f45ea860f`, only one card remains
-unimplemented:
+In `docs/dependent-haskell/ROADMAP.md` at `dd81c9d3e2`, **zero cards remain
+unimplemented**: all 56 cards from Serokell's roadmap are either closed (`44`,
+comprising 25 upstream completed and 19 implemented in the fork) or partial
+(`12`, comprising 7 leaf cards and 5 aggregates). `Promote syntactic sugar`
+closed in Wave 16 (`dd81c9d3e2`) with direct type-level `if`, operator
+sections, `\case`/`\cases`, ranges with an end expression, and guarded list
+comprehensions:
 
-| Card | Upstream tracking | Status | Current behavior in `0f45ea860f` | Evidence |
-| :--- | :--- | :--- | :--- | :--- |
-| [Promote syntactic sugar](https://ghc.serokell.io/dh#promote-syntactic-sugar) | Pending | <span class="ambig-status ambig-status--open">Not implemented</span> | Direct type-level `if`, operator sections, `\case`, arithmetic sequences, and list comprehensions are not supported yet. Desugared `case` works in types. | `RoadmapPromoteSyntacticSugar` |
+```haskell
+{-# LANGUAGE DependentTypes, NoListTuplePuns #-}
+module RoadmapPromoteSyntacticSugar where
+
+import Data.Type.Equality ((:~:) (Refl))
+
+type Selected = [b | b <- [False .. True], b]
+
+onlyTrue :: Selected :~: [True]
+onlyTrue = Refl
+```
 
 ---
 
@@ -411,22 +430,23 @@ unimplemented:
 
 ### Additional remaining boundaries
 
-- `UNPACK` pragmas on retained `foreach` fields, dependent payload fields, and
-  equality-bearing strict fields (ordinary fields of retained constructors and
-  dependent records unpack; `!` and `-XStrictData` work).
-- Unlifted fields, class contexts, and retained representation binders in
-  promoted data families (`Data family promotion`).
+- `UNPACK` pragmas on retained `foreach` fields, payloads with index-dependent
+  product fields or post-field binders, and equality-bearing strict fields
+  (ordinary fields and index-independent product payloads of retained
+  constructors unpack; `!` and `-XStrictData` work).
+- Class contexts and retained representation binders in promoted data families
+  (`Data family promotion`).
 - `Text` literals, negative polymorphic numerals, arbitrary uncertified `Num`
-  instances, representation-polymorphic kind inference, general literal
-  readback, and fixed-representation runtime binders (`Promote literals`,
-  `Promote unboxed types`).
-- Direct type-level syntactic sugar (`if`, operator sections, `\case`,
-  arithmetic sequences, list comprehensions; `Promote syntactic sugar`).
-- Unified `HsExpr`/`HsType` internal AST and higher-order Miller pattern
-  unification (`Syntactic unification`).
+  instances, representation-polymorphic kind inference, and general primitive
+  readback (`Promote literals`, `Promote unboxed types`). Runtime value binders
+  require fixed representations.
+- Dependent binder annotations in applied type lambdas need separate
+  qualification (`Type-level lambdas`, `Promote syntactic sugar`).
+- Unified `HsExpr`/`HsType` internal AST (`Syntactic unification`).
 - Interleaved visible `forall` binders after value arrows in pattern synonyms
-  (`Visible forall in pattern synonyms`) and Template Haskell `ForEachT`
-  multiplicity and inferred-specificity fields (`Dependent products`).
+  with late contexts (`Visible forall in pattern synonyms`) and Template
+  Haskell `ForEachT` multiplicity and inferred-specificity fields outside
+  named annotated function binders (`Dependent products`).
 - Upstream GHC proposal adoption for `-XClassMethodHeaders`
   ([Proposal `#267`](https://github.com/ghc-proposals/ghc-proposals/pull/267))
   and visible `forall` in pattern synonyms

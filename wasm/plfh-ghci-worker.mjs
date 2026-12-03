@@ -10,6 +10,8 @@ const LIQUID_CACHE_NAME = "plfh-wasm-liquid-v1";
 let runCmd = null;
 let liveRootMap = null;
 let liveDyld = null;
+let bundledZ3WasmBytes = null;
+let bundledZ3InitPromise = null;
 let liquidLoaded = false;
 let liquidLoadPromise = null;
 let hsSearchDir = null;
@@ -17,7 +19,7 @@ let bundleGhcRev = null;
 let currentChapter = null;
 let interactiveMode = false;
 const defaultFlags =
-  "-package-env - -package ghc-experimental -package dependent-base -package dependent-obs-eq -package plfh-book -package transformers -package mtl -fno-ignore-interface-pragmas -Wnon-positive-datatypes -i/tmp/work -outputdir /tmp/out";
+  "-package-env - -package ghc-experimental -package dependent-base -package dependent-obs-eq -package dependent-refined -package plfh-book -package transformers -package mtl -fno-ignore-interface-pragmas -Wnon-positive-datatypes -i/tmp/work -outputdir /tmp/out";
 const liquidPkgFlags =
   "-package-db /tmp/liquid/pkgdb -package liquidhaskell -package liquid-prelude -package dependent-liquid-haskell-plugin";
 const replFlags = `-XDependentTypes ${defaultFlags}`;
@@ -262,14 +264,21 @@ async function extractTarGzIntoMap(
 async function fetchAndExtractTarGz(rootfsUrl, onProgress) {
   const rootDir = new Directory([]);
   bundleGhcRev = null;
+  bundledZ3WasmBytes = null;
   const { fromCache } = await extractTarGzIntoMap(
     rootfsUrl,
     rootDir.contents,
     CACHE_NAME,
     onProgress,
     (fullPath, payload) => {
-      if (fullPath.replace(/^\.?\//, "") === "tmp/ghc-rev.txt") {
+      const norm = fullPath.replace(/^\.?\//, "");
+      if (norm === "tmp/ghc-rev.txt") {
         bundleGhcRev = new TextDecoder("utf-8").decode(payload).trim() || null;
+        return false;
+      }
+      if (norm === "tmp/z3-smt2.wasm") {
+        bundledZ3WasmBytes = payload;
+        return true;
       }
       return false;
     }
@@ -278,6 +287,24 @@ async function fetchAndExtractTarGz(rootfsUrl, onProgress) {
   insertEntry(rootDir.contents, "tmp/out", true, null);
   liveRootMap = rootDir.contents;
   return { rootfs: new PreopenDirectory("/", rootDir.contents), fromCache };
+}
+
+async function ensureBundledZ3Bridge() {
+  if (globalThis.__plfhZ3) return;
+  if (!bundledZ3WasmBytes) {
+    throw new Error("Base WebAssembly bundle is missing tmp/z3-smt2.wasm");
+  }
+  if (!bundledZ3InitPromise) {
+    bundledZ3InitPromise = (async () => {
+      const bytes = bundledZ3WasmBytes;
+      await installInWorkerZ3Bridge(bytes);
+      bundledZ3WasmBytes = null;
+    })().catch((err) => {
+      bundledZ3InitPromise = null;
+      throw err;
+    });
+  }
+  await bundledZ3InitPromise;
 }
 
 async function installInWorkerZ3Bridge(z3WasmBytes) {
@@ -700,9 +727,9 @@ async function handleRepl(line) {
 }
 
 const STATIC_PLUGIN_ARG_RE =
-  /^-fplugin(?:-opt)?=Dependent\.Plugin\.(?:ObsEq|ProofSearch|EqSat|Liquid)(?::\S+)?$/;
+  /^-fplugin(?:-opt)?=Dependent\.Plugin\.(?:ObsEq|ProofSearch|EqSat|Refined|Liquid)(?::\S+)?$/;
 
-// Promote in-file `{-# OPTIONS_GHC -fplugin=Dependent.Plugin.{ObsEq,ProofSearch,EqSat,Liquid} ... #-}`
+// Promote in-file `{-# OPTIONS_GHC -fplugin=Dependent.Plugin.{ObsEq,ProofSearch,EqSat,Refined,Liquid} ... #-}`
 // flags into session `setflags` arguments so GHC uses the statically linked Wasm plugins
 // without shifting line numbers for diagnostics or RenamedSource semantic tokens.
 function extractStaticPluginPragmas(source) {
@@ -806,6 +833,12 @@ self.addEventListener("message", (ev) => {
           );
           const { cleanedSource, pluginArgs } =
             extractStaticPluginPragmas(fullSource);
+          const usesRefined = pluginArgs.some((tok) =>
+            tok.startsWith("-fplugin=Dependent.Plugin.Refined")
+          );
+          if (usesRefined) {
+            await ensureBundledZ3Bridge();
+          }
           const usesLiquid = pluginArgs.some((tok) =>
             tok.startsWith("-fplugin=Dependent.Plugin.Liquid")
           );
@@ -825,7 +858,8 @@ self.addEventListener("message", (ev) => {
           drainOutput();
 
           await runCmd("write", filePath, cleanedSource);
-          const mode = msg.typecheckOnly ? "typecheck" : "load";
+          const mode =
+            msg.typecheckOnly && !usesRefined ? "typecheck" : "load";
           const status = await runCmd(mode, filePath, modName);
           const { stdout, stderr } = drainOutput();
           let semanticTokens = null;
