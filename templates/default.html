@@ -88,5 +88,21 @@
 $if(wasmInteractive)$
   <script type="module" src="/wasm/plfh-boot.mjs"></script>
 $endif$
+  <script>
+    document.addEventListener("click", function (ev) {
+      var a = ev.target && ev.target.closest && ev.target.closest("a.plfh-heading-anchor");
+      if (!a) return;
+      var href = a.getAttribute("href");
+      if (!href || href.charAt(0) !== "#") return;
+      var url = window.location.origin + window.location.pathname + window.location.search + href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          a.dataset.copied = "1";
+          clearTimeout(a._plfhCopyTimer);
+          a._plfhCopyTimer = setTimeout(function () { delete a.dataset.copied; }, 1500);
+        }).catch(function () {});
+      }
+    });
+  </script>
 </body>
 </html>

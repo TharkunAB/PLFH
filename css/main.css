@@ -1135,8 +1135,66 @@ pre.plfh-block--err {
 
 .plfh-showcase-act h2,
 .plfh-showcase-act h3,
-.plfh-showcase-act h4 {
+.plfh-showcase-act h4,
+.plfh-showcase-act .plfh-anchor-alias {
   scroll-margin-top: 170px;
+}
+
+/* Direct-link heading anchors across Overview, book chapters, and docs */
+.post-content h2,
+.post-content h3,
+.post-content h4,
+.plfh-anchor-alias {
+  scroll-margin-top: 24px;
+}
+
+.plfh-anchor-alias {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.plfh-heading-anchor {
+  margin-left: 0.35em;
+  font-weight: 400;
+  color: #64748b !important;
+  opacity: 0.3;
+  text-decoration: none !important;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  user-select: none;
+}
+
+h2:hover .plfh-heading-anchor,
+h3:hover .plfh-heading-anchor,
+h4:hover .plfh-heading-anchor,
+.plfh-heading-anchor:hover,
+.plfh-heading-anchor:focus-visible,
+.plfh-heading-anchor[data-copied="1"] {
+  opacity: 1;
+  color: var(--brand-color) !important;
+}
+
+.plfh-heading-anchor[data-copied="1"]::after {
+  content: " copied";
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #15803d;
+  margin-left: 0.25em;
+  vertical-align: middle;
+}
+
+.post-content h2:target,
+.post-content h3:target,
+.post-content h4:target,
+.post-content h2:has(> .plfh-anchor-alias:target),
+.post-content h3:has(> .plfh-anchor-alias:target),
+.post-content h4:has(> .plfh-anchor-alias:target) {
+  background-color: #fef9c3;
+  border-radius: 4px;
+  padding-inline: 4px;
+  margin-inline: -4px;
 }
 
 .plfh-showcase-act h3 {

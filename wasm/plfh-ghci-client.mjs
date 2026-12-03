@@ -3624,11 +3624,12 @@ function buildGhcIssueReport({
 
 function mountStandalonePlayground(mountEl, client, uiState) {
   mountEl.innerHTML = "";
+  const rawHash = window.location.hash ? window.location.hash.slice(1) : "";
   const urlPreset =
     new URLSearchParams(window.location.search).get("preset") ||
-    (window.location.hash.startsWith("#preset=")
-      ? window.location.hash.slice("#preset=".length)
-      : null);
+    (rawHash.startsWith("preset=")
+      ? rawHash.slice("preset=".length)
+      : rawHash || null);
   let activePreset =
     PLAYGROUND_PRESETS.find((p) => p.id === urlPreset) || PLAYGROUND_PRESETS[0];
 
@@ -3648,12 +3649,15 @@ function mountStandalonePlayground(mountEl, client, uiState) {
   replInput.placeholder = `Try ${activePreset.replHint}, :browse Prelude.Dependent, :t ..., or :k! plus 2 3`;
   replInput.setAttribute("aria-label", "Playground GHCi prompt");
 
-  const selectPreset = (preset) => {
+  const selectPreset = (preset, updateHash = false) => {
     activePreset = preset;
     editor.value = preset.code;
     replInput.placeholder = `Try ${preset.replHint}, :browse Prelude.Dependent, :t ..., or :k! plus 2 3`;
     for (const [id, btn] of presetBtns.entries()) {
       btn.classList.toggle("plfh-preset-btn--active", id === preset.id);
+    }
+    if (updateHash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", `#preset=${encodeURIComponent(preset.id)}`);
     }
   };
 
@@ -3662,11 +3666,11 @@ function mountStandalonePlayground(mountEl, client, uiState) {
     btn.type = "button";
     btn.className = "plfh-preset-btn";
     btn.textContent = preset.label;
-    btn.addEventListener("click", () => selectPreset(preset));
+    btn.addEventListener("click", () => selectPreset(preset, true));
     presetBtns.set(preset.id, btn);
     presetBar.append(btn);
   }
-  selectPreset(activePreset);
+  selectPreset(activePreset, false);
 
   const toolbar = document.createElement("div");
   toolbar.className = "plfh-wasm-toolbar";
@@ -4732,22 +4736,37 @@ function mountDomainTabs(cardEntries) {
       }
     }
 
-    const hashId = window.location.hash ? window.location.hash.slice(1) : "";
-    let initialIdx = 0;
-    if (hashId) {
-      const targetEl = document.getElementById(hashId);
-      const targetPanel = targetEl?.closest(".plfh-domain-tab");
+    const resolveHashPanel = () => {
+      const raw = window.location.hash ? window.location.hash.slice(1) : "";
+      if (!raw) return null;
+      let h = raw;
+      try {
+        h = decodeURIComponent(raw);
+      } catch {
+        // Keep raw fragment if malformed percent-encoding.
+      }
+      const targetEl = document.getElementById(h);
+      if (!targetEl) return null;
+      const targetPanel = targetEl.closest(".plfh-domain-tab");
       const found = targetPanel ? panels.indexOf(targetPanel) : -1;
-      if (found >= 0) initialIdx = found;
+      return found >= 0 ? { idx: found, targetEl } : null;
+    };
+
+    const initialHit = resolveHashPanel();
+    activate(initialHit ? initialHit.idx : 0, false);
+    if (initialHit) {
+      requestAnimationFrame(() => {
+        initialHit.targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+      });
     }
-    activate(initialIdx, false);
     window.addEventListener("hashchange", () => {
-      const h = window.location.hash ? window.location.hash.slice(1) : "";
-      if (!h) return;
-      const el = document.getElementById(h);
-      const p = el?.closest(".plfh-domain-tab");
-      const found = p ? panels.indexOf(p) : -1;
-      if (found >= 0) activate(found, false);
+      const hit = resolveHashPanel();
+      if (hit) {
+        activate(hit.idx, false);
+        requestAnimationFrame(() => {
+          hit.targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+        });
+      }
     });
   }
 }

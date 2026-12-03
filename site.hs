@@ -2,12 +2,18 @@
 
 module Main (main) where
 
-import Data.Char (toLower)
+import Data.Char (isDigit, toLower)
 import Data.List (intercalate, isPrefixOf, isSuffixOf, sort)
 import Data.Maybe (fromMaybe)
+import qualified Data.Text as T
 import Hakyll
 import System.Environment (lookupEnv)
 import System.FilePath (dropExtension, splitDirectories, takeBaseName, takeFileName, (</>))
+import Text.Pandoc.Definition
+  ( Block (..)
+  , Inline (..)
+  , Pandoc (..)
+  )
 import Text.Pandoc.Options
   ( Extension (..)
   , Extensions
@@ -262,10 +268,94 @@ plfhReaderOpts = defaultHakyllReaderOptions
   }
 
 -- | Compile Markdown with Pandoc + Skylighting, with TeX math disabled
--- (PLFH uses Unicode and clean HTML/CSS rather than heavy TeX/KaTeX).
+-- (PLFH uses Unicode and clean HTML/CSS rather than heavy TeX/KaTeX),
+-- adding direct-link permalink anchors and numeric section aliases to headings.
 plfhPandocCompiler :: Compiler (Item String)
 plfhPandocCompiler =
-  pandocCompilerWith plfhReaderOpts defaultHakyllWriterOptions
+  pandocCompilerWithTransform plfhReaderOpts defaultHakyllWriterOptions addHeadingAnchors
+
+-- | Add clickable permalink anchors to every h2-h4 heading with an id, plus
+-- short numeric aliases (for example @#5.5@ or @#1.4@) when a heading starts
+-- with a section number such as @5.5@ or @5.@.
+addHeadingAnchors :: Pandoc -> Pandoc
+addHeadingAnchors (Pandoc meta blocks) =
+  let existingIds = collectBlockIds blocks
+      (_, blocks') = transformBlocks existingIds blocks
+  in Pandoc meta blocks'
+  where
+    collectBlockIds :: [Block] -> [T.Text]
+    collectBlockIds = concatMap collectBlock
+
+    collectBlock :: Block -> [T.Text]
+    collectBlock (Header _ (ident, _, _) _) = [ident | not (T.null ident)]
+    collectBlock (Div (ident, _, _) bs) =
+      [ident | not (T.null ident)] ++ collectBlockIds bs
+    collectBlock (BlockQuote bs) = collectBlockIds bs
+    collectBlock (BulletList bss) = concatMap collectBlockIds bss
+    collectBlock (OrderedList _ bss) = concatMap collectBlockIds bss
+    collectBlock _ = []
+
+    transformBlocks :: [T.Text] -> [Block] -> ([T.Text], [Block])
+    transformBlocks seen [] = (seen, [])
+    transformBlocks seen (b : bs) =
+      let (seen1, b') = transformBlock seen b
+          (seen2, bs') = transformBlocks seen1 bs
+      in (seen2, b' : bs')
+
+    transformBlock :: [T.Text] -> Block -> ([T.Text], Block)
+    transformBlock seen (Header lvl attr@(ident, _, _) inlines)
+      | lvl >= 2 && lvl <= 4 && not (T.null ident) =
+          let (seen', aliasInlines) = case leadingSectionNumber inlines of
+                Just numId
+                  | numId /= ident && numId `notElem` seen ->
+                      ( numId : seen
+                      , [Span (numId, ["plfh-anchor-alias"], [("aria-hidden", "true")]) []]
+                      )
+                _ -> (seen, [])
+              anchorLink =
+                Link
+                  ( ""
+                  , ["plfh-heading-anchor"]
+                  , [("aria-label", "Direct link to this section"), ("title", "Copy direct link")]
+                  )
+                  [Str "#"]
+                  ("#" <> ident, "")
+          in (seen', Header lvl attr (aliasInlines ++ inlines ++ [Space, anchorLink]))
+    transformBlock seen (Div attr bs) =
+      let (seen', bs') = transformBlocks seen bs
+      in (seen', Div attr bs')
+    transformBlock seen (BlockQuote bs) =
+      let (seen', bs') = transformBlocks seen bs
+      in (seen', BlockQuote bs')
+    transformBlock seen (BulletList bss) =
+      let (seen', bss') = transformBlockLists seen bss
+      in (seen', BulletList bss')
+    transformBlock seen (OrderedList lattr bss) =
+      let (seen', bss') = transformBlockLists seen bss
+      in (seen', OrderedList lattr bss')
+    transformBlock seen b = (seen, b)
+
+    transformBlockLists :: [T.Text] -> [[Block]] -> ([T.Text], [[Block]])
+    transformBlockLists seen [] = (seen, [])
+    transformBlockLists seen (bs : rest) =
+      let (seen1, bs') = transformBlocks seen bs
+          (seen2, rest') = transformBlockLists seen1 rest
+      in (seen2, bs' : rest')
+
+    -- Match leading section numbers like "5.", "5.5", "1.4", or "3.4.1".
+    leadingSectionNumber :: [Inline] -> Maybe T.Text
+    leadingSectionNumber (Str tok : Space : _) = parseSectionNum tok
+    leadingSectionNumber _ = Nothing
+
+    parseSectionNum :: T.Text -> Maybe T.Text
+    parseSectionNum raw =
+      let cleaned = fromMaybe raw (T.stripSuffix "." raw)
+          parts = T.splitOn "." cleaned
+          validPart p = not (T.null p) && T.length p <= 2 && T.all isDigit p
+          hasDot = T.any (== '.') raw
+      in if hasDot && not (null parts) && all validPart parts
+           then Just cleaned
+           else Nothing
 
 -- | Highlight a raw @.hs@ file using the same Pandoc + Skylighting pipeline.
 haskellSourceCompiler :: Compiler (Item String)
