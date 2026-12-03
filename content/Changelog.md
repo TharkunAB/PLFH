@@ -9,9 +9,31 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`72a72fbbf7`](https://github.com/TharkunAB/dependent-ghc/commit/72a72fbbf7). Report
+[`85da58eb0a`](https://github.com/TharkunAB/dependent-ghc/commit/85da58eb0a). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `85da58eb0a` (Wave 19): compile-time performance fixes, scoped-dictionary partial applications & negative type numerals, and Haddock promoted-term links
+
+- **Compiler (`72a72fbbf7..85da58eb0a`, Wave 19, `hiVersion 84`):**
+  - **Compile-time performance (`DepMutualAstProof` benchmark):** cached native
+    index domain checks, lazy `nativeIndexedGadtSpecs_maybe` on `DataCon`, and
+    verified source-table uses; avoided cubic spine type recomputation in
+    `RetainedCore`, exponential closed-family walks in implicit-existential
+    pre-scans, and unnecessary pattern-match checks during speculative
+    desugaring; and short-circuited `polySourceArgTypeWith` and
+    `booleanSelector`.
+  - **Type-checker & evaluation fixes:** kept scoped `Num` evidence in negative
+    type numerals; instantiated scoped dictionaries in partial applications
+    while keeping fresh dictionaries out of inferred partial-application types;
+    normalized ground family applications in closed-eval operands before
+    decoding; accepted function and unzonked-kind ranges for polymorphic
+    retained binders in substitution; and linked promoted term names in Haddock
+    to their value-namespace exports.
+- **Libraries & WebAssembly:**
+  - Rebuilt and deployed the unified WebAssembly bundle (`rootfs.tar.gz`) on
+    `85da58eb0a` (`hiVersion 84`) with `dependent-libraries@bf6f7f5` (re-exporting
+    `maybeSucc` and `maybeFS` from `Data.List.Thinning.Dependent`).
 
 ## `72a72fbbf7` (Waves 17–18): 51/56 roadmap closed (only 5 partial, 0 open!), `totalityCheckPlugin` (`hiVersion 84`), promoted unboxed sums & data families, `dependent-refined` totality hook, and direct section permalinks
 

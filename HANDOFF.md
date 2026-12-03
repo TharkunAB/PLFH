@@ -1,43 +1,42 @@
 # PLFH deployment handoff
 
-Updated 2026-12-03, Europe/Stockholm. Wave 18 (`72a72fbbf7`, `hiVersion 84`)
-is live on [plfh.tharkun.se](https://plfh.tharkun.se) (with **51/56** Roadmap
-cards closed, **5/56 partial**, and **0/56 open** after closing `Dependent
-products`, `Dependent retained quantifiers`, `Promote literals`, `Promote
-unboxed types`, `Promote classes`, `Data family promotion`, and `Universal
-promotion`; `totalityCheckPlugin` (`P2`/`X3`); dedicated Overview cards 3.4
-`PromotedSugar`, 3.5 `PromotedClasses`, and 3.6 `UnboxedAndFamilies`; live
-Z3-verified `{-# TOTAL countdown #-}` on Card 5.5 and in Playground; all 8/8
-`dependent-libraries` packages preloaded in the unified 72 MB WebAssembly
-bundle alongside `dependent-refined`, `liquid-fixpoint`, and Z3 5.3.0; direct
-`#` section permalinks and numeric aliases; and binary-cached GitHub Pages CI).
+Updated 2026-12-03, Europe/Stockholm. Wave 19 (`85da58eb0a`, `hiVersion 84`)
+is live on [plfh.tharkun.se](https://plfh.tharkun.se) (compile-time
+performance wave + `DepMutualAstProof` benchmark, scoped-dictionary partial
+application & negative type numeral fixes, closed-eval nested numeral
+normalization, Haddock promoted-term links, **51/56** Roadmap cards closed /
+**5/56 partial** / **0/56 open**, dedicated Overview cards 3.4
+`PromotedSugar`, 3.5 `PromotedClasses`, and 3.6 `UnboxedAndFamilies`, live
+Z3-verified `{-# TOTAL countdown #-}` on Card 5.5 and in Playground, all 8/8
+`dependent-libraries` (`bf6f7f5`) preloaded in the unified 72 MB WebAssembly
+bundle alongside `dependent-refined`, `liquid-fixpoint`, and Z3 5.3.0, direct
+`#` section permalinks and numeric aliases, and binary-cached GitHub Pages CI).
 
-## Current live release state (Wave 18)
+## Current live release state (Wave 19)
 
-- **GHC commit:** `72a72fbbf71c853882cd05a430bd65e0b24fcff0` (`hiVersion 84`,
-  Waves 17–18):
-  closed 7 more Serokell roadmap cards (**51/56 closed / 5 partial / 0 open**),
-  added fallback `totalityCheckPlugin` dispatch and `TotalityProvenance`
-  (`P2`/`X3`), promoted unlifted and retained `data family` constructors across
-  interfaces (`C5`), unpacked independent strict retained witnesses (`C1`/`C4`),
-  inferred unlifted kinds in closed families, added promoted unboxed sum arms
-  (`(# x | #)`, `E4`), primitive literal readback across `Int#`/`Word#`/`Char#`/
-  `Float#`/`Double#` and boxed floating-point results (`L8`), generalized
-  polymorphic/negative numerals and standalone `IsString` (`Text`) literals
-  (`L6`), and curried/polymorphic/GADT-refined promoted class calls (`L5`).
+- **GHC commit:** `85da58eb0ace6f874361d43e5f2a07a530bfd644` (`hiVersion 84`,
+  Wave 19 on top of Waves 17–18):
+  cached native index domain checks, lazy `nativeIndexedGadtSpecs_maybe` on
+  `DataCon`, and verified source-table uses; eliminated cubic spine type
+  recomputation in `RetainedCore`, exponential closed-family walks in
+  implicit-existential pre-scans, and speculative pattern-match checks;
+  kept scoped `Num` evidence in negative type numerals; instantiated scoped
+  dictionaries in partial applications; normalized ground family applications
+  in closed-eval operands before decoding; and linked promoted term names in
+  Haddock to value-namespace exports.
 - **Live GitHub variables** (verified against live `/overview/`, `/playground/`,
   and `/ambiguities/` HTML attributes):
 
   | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `72a72fbbf71c853882cd05a430bd65e0b24fcff0` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-0d59714b0f2c.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-0d59714b0f2c.tar.gz) (72 MB unified: base + all 8 `dependent-libraries` + `dependent-refined` + `liquid-fixpoint` + Z3 5.3.0) |
+  | `PLFH_WASM_GHC_REV` | `85da58eb0ace6f874361d43e5f2a07a530bfd644` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-552e4bc58ffd.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-552e4bc58ffd.tar.gz) (72 MB unified: base + all 8 `dependent-libraries` + `dependent-refined` + `liquid-fixpoint` + Z3 5.3.0) |
 
 - **Verification passed:**
-  - Native `scripts/check_plfh.sh`: **43/43 passed** on `72a72fbbf7`.
+  - Native `scripts/check_plfh.sh`: **43/43 passed** on `85da58eb0a`.
   - Node Wasm smoke (`test-ghci.mjs`): Wave 18b, `ProofSearch`, `ObsEq`, all 8
-    `dependent-libraries` imports, and `Dependent.Plugin.Refined` Layers 1–4 +
-    Wave 17 `totalityCheckPlugin` (`RefinedSmoke` OK in 4.1 s,
+    `dependent-libraries` (`bf6f7f5`) imports, and `Dependent.Plugin.Refined`
+    Layers 1–4 + `totalityCheckPlugin` (`RefinedSmoke` OK,
     `demoRefined -> (6,5,0)`, 64-bit `Int` overflow counterexample
     `#x7fffffffffffffff`, and `liquid-fixpoint` Core Horn unsafe-loop
     rejection).
