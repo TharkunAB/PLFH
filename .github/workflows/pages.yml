@@ -21,31 +21,51 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Cache compiled plfh-site binary
+        id: bin-cache
+        uses: actions/cache@v4
+        with:
+          path: .plfh-bin
+          key: ${{ runner.os }}-ghc-9.12.2-plfh-site-bin-v1-${{ hashFiles('site.hs', 'plfh-site.cabal', 'cabal.project') }}
+
       - name: Setup Haskell
+        if: steps.bin-cache.outputs.cache-hit != 'true'
         uses: haskell-actions/setup@v2
         with:
           ghc-version: "9.12.2"
           cabal-version: "3.14.1.1"
+          cabal-update: false
 
       - name: Cache Cabal store
+        id: cabal-cache
+        if: steps.bin-cache.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with:
           path: |
             ~/.cabal/store
             ~/.cabal/packages
             dist-newstyle
-          key: ${{ runner.os }}-ghc-9.12.2-hakyll-${{ hashFiles('plfh-site.cabal', 'cabal.project') }}
+          key: ${{ runner.os }}-ghc-9.12.2-hakyll-v2-${{ hashFiles('plfh-site.cabal', 'cabal.project') }}
           restore-keys: |
             ${{ runner.os }}-ghc-9.12.2-hakyll-
 
       - name: Build Hakyll site generator
+        if: steps.bin-cache.outputs.cache-hit != 'true'
         run: |
-          for attempt in 1 2 3; do
-            cabal update && break
-            echo "cabal update attempt $attempt failed, retrying..."
-            sleep 5
-          done
-          cabal build plfh-site
+          if [[ "${{ steps.cabal-cache.outputs.cache-hit }}" == "true" ]]; then
+            cabal build --offline plfh-site || { cabal update && cabal build plfh-site; }
+          else
+            for attempt in 1 2 3; do
+              cabal update && break
+              echo "cabal update attempt $attempt failed, retrying..."
+              sleep 5
+            done
+            cabal build plfh-site
+          fi
+          mkdir -p .plfh-bin
+          cp "$(cabal list-bin plfh-site)" .plfh-bin/plfh-site
+          chmod +x .plfh-bin/plfh-site
+          ldd .plfh-bin/plfh-site
 
       - name: Generate static book site
         env:
@@ -55,7 +75,7 @@ jobs:
           PLFH_WASM_GHC_REV: ${{ vars.PLFH_WASM_GHC_REV }}
           PLFH_EMIT_CASE_REDIRECTS: "1"
         run: |
-          cabal run plfh-site -- rebuild
+          ./.plfh-bin/plfh-site rebuild
 
       - name: Fetch published Wasm GHC rootfs (same-origin fallback)
         if: ${{ vars.PLFH_WASM_ROOTFS_URL == '' }}
