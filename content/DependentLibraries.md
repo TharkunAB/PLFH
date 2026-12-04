@@ -15,12 +15,13 @@ directly on stock GHC `base` runtime datatypes (`Bool`, `Maybe`, `Either`,
 `Haskell2010` modules can import compiled `.hi` interfaces without enabling
 `-XDependentTypes`.
 
-Every module in **`dependent-base`** and **`dependent-math`** is precompiled
-into the browser WebAssembly bundle and ready to use in PLFH's interactive GHCi
-sessions. All eight packages build natively together with
-`cabal build --with-compiler=/path/to/ghc all`, generated Haddock documentation
-is published at [`dh-hackage.tharkun.se`](https://dh-hackage.tharkun.se/), and
-prepackaged releases plus patched ecosystem tools are served via the
+Every module across all eight packages in `TharkunAB/dependent-libraries` is
+precompiled into the browser WebAssembly bundle and ready to use in PLFH's
+interactive GHCi sessions and [Playground](/playground/). All eight packages
+build natively together with `cabal build --with-compiler=/path/to/ghc all`,
+generated Haddock documentation is published at
+[`dh-hackage.tharkun.se`](https://dh-hackage.tharkun.se/), and prepackaged
+releases plus patched ecosystem tools are served via the
 [`dependent-hackage`](#dependent-hackage) Cabal overlay.
 
 Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-hackage) &middot;
@@ -30,14 +31,14 @@ Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-h
 
 | Package | Scope | Browser Wasm | Source |
 | :--- | :--- | :--- | :--- |
-| [`dependent-base`](#dependent-base) | Core runtime datatypes, certified total operations, indexed `Vec`/`Fin`/`List`/`NonEmpty`, `Decision`, `Sigma`, `Exists`, and proof combinators (`base`-only, standalone) | Preloaded in GHCi | [`dependent-base/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-base) |
-| [`dependent-linear`](#dependent-linear) | Dependent linear-type bridge built on `linear-base`: `Consumable`/`Dupable`/`Movable` for `dependent-base`, length-indexed linear `LVec`, indexed protocols (`LTrans`, `Budget`, `LinearChannel`), and Rank-2 regions (`Region`/`Handle`) &amp; resource pools (`Pool`/`Lease`) | Native Cabal | [`dependent-linear/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-linear) |
+| [`dependent-base`](#dependent-base) | Core runtime datatypes, certified total operations, indexed `Vec`/`Fin`/`List`/`NonEmpty`, lazy `Stream`, `Decision`, `Sigma`, `Exists`, and proof combinators (`base`-only, standalone) | Preloaded in GHCi | [`dependent-base/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-base) |
+| [`dependent-linear`](#dependent-linear) | Dependent linear-type bridge built on `linear-base`: `Consumable`/`Dupable`/`Movable` for `dependent-base`, length-indexed linear `LVec`, indexed protocols (`LTrans`, `Budget`, `LinearChannel`), and Rank-2 regions (`Region`/`Handle`) &amp; resource pools (`Pool`/`Lease`) | Preloaded in GHCi | [`dependent-linear/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-linear) |
 | [`dependent-math`](#dependent-math) | Isomorphisms, orders and relations, algebraic structures, lattices and Kleene fixed points, abstract rewriting (Takahashi confluence), and category theory (monads as monoids in endofunctors, Yoneda, adjunctions, limits, sheaves, elementary topoi) | Preloaded in GHCi | [`dependent-math/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math) |
-| [`dependent-containers`](#dependent-containers) | Verified sorted lists, zero-bit BST / AVL / Red-Black trees, Leftist heaps with `heapSort`, radix `NatMap`/`NatSet`, Patricia `IntMap`/`IntSet`, prefix `Trie`, size-indexed 2-3 finger trees (`Seq`), Banker's `Queue`, finite directed/weighted graphs (BFS, Dijkstra, Kahn, Kosaraju), `Map`/`Set`, and rose trees | Native Cabal | [`dependent-containers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-containers) |
-| [`dependent-array`](#dependent-array) | Length-indexed immutable and linear mutable arrays (`Array#` and unboxed `ByteArray#`), dimension-indexed 2D matrices, bit-packed `BitSet`, positive-capacity `RingBuffer`, linear union-find (`DisjointSet`), zero-copy `ByteSlice`, linear `ByteBuffer`, and RFC 3629 `Utf8Text` (`-XDependentTypes` + `dependent-linear`) | Native Cabal | [`dependent-array/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-array) |
-| [`dependent-transformers`](#dependent-transformers) | Verified monad transformers (`IdentityT`, `ReaderT`, `StateT`, `ExceptT`, accumulating `WriterT`) with FunExt-free setoid monad, lifting, and algebraic effect laws | Native Cabal | [`dependent-transformers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-transformers) |
-| [`dependent-mtl`](#dependent-mtl) | Lawful mtl capability classes (`LawfulMonadReader`, `LawfulMonadState`, `LawfulMonadError`, `LawfulMonadWriter`) lifting automatically across arbitrary transformer stacks without FunExt | Native Cabal | [`dependent-mtl/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-mtl) |
-| [`dependent-stm`](#dependent-stm) | Zero-extra-dependency STM primitives on `GHC.Conc.Sync`: invariant-carrying `InvTVar`, synchronizing `DTMVar`, and capacity-indexed bounded FIFO `DTBQueue` (`0 <= size <= cap`) | Native Cabal | [`dependent-stm/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-stm) |
+| [`dependent-containers`](#dependent-containers) | Verified sorted lists, zero-bit BST / AVL / Red-Black trees, Leftist heaps with `heapSort`, radix `NatMap`/`NatSet`, Patricia `IntMap`/`IntSet`, prefix `Trie`, size-indexed 2-3 finger trees (`Seq`), Banker's `Queue`, finite directed/weighted graphs (BFS, Dijkstra, Kahn, Kosaraju), `Map`/`Set`, and rose trees | Preloaded in GHCi | [`dependent-containers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-containers) |
+| [`dependent-array`](#dependent-array) | Length-indexed immutable and linear mutable arrays (`Array#` and unboxed `ByteArray#`), dimension-indexed 2D matrices, bit-packed `BitSet`, positive-capacity `RingBuffer`, linear union-find (`DisjointSet`), zero-copy `ByteSlice`, linear `ByteBuffer`, and RFC 3629 `Utf8Text` (`-XDependentTypes` + `dependent-linear`) | Preloaded in GHCi | [`dependent-array/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-array) |
+| [`dependent-transformers`](#dependent-transformers) | Verified monad transformers (`IdentityT`, `ReaderT`, `StateT`, `ExceptT`, accumulating `WriterT`) with FunExt-free setoid monad, lifting, and algebraic effect laws | Preloaded in GHCi | [`dependent-transformers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-transformers) |
+| [`dependent-mtl`](#dependent-mtl) | Lawful mtl capability classes (`LawfulMonadReader`, `LawfulMonadState`, `LawfulMonadError`, `LawfulMonadWriter`) lifting automatically across arbitrary transformer stacks without FunExt | Preloaded in GHCi | [`dependent-mtl/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-mtl) |
+| [`dependent-stm`](#dependent-stm) | Zero-extra-dependency STM primitives on `GHC.Conc.Sync`: invariant-carrying `InvTVar`, synchronizing `DTMVar`, and capacity-indexed bounded FIFO `DTBQueue` (`0 <= size <= cap`) | Preloaded in GHCi | [`dependent-stm/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-stm) |
 
 ```bash
 git clone https://github.com/TharkunAB/dependent-libraries.git

@@ -19,9 +19,9 @@ with existing Haskell code.
   <a class="hero-btn" href="/changelog/">Fixes Since Launch</a>
   <a class="hero-btn" href="/roadmap/">Roadmap Status</a>
   <a class="hero-btn" href="/ambiguities/">Ambiguities &amp; Errata</a>
+  <a class="hero-btn" href="/plugins/">Plugins</a>
+  <a class="hero-btn" href="/system-de/">System DE [WIP]</a>
   <a class="hero-btn" href="https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell">GHC Fork</a>
-  <a class="hero-btn" href="https://github.com/TharkunAB/dependent-proof-search">ProofSearch</a>
-  <a class="hero-btn" href="https://github.com/TharkunAB/dependent-obs-eq">ObsEq</a>
 </div>
 
 Every module on this page compiles and runs in your browser through WebAssembly
@@ -2171,16 +2171,16 @@ demoMonoids =
 
 ## 5. Interactive Agda-mode and compiler plugins
 
-Proof search, observational equality, equality saturation, and native Liquid
-Types with Z3 SMT / Core Horn solving are external GHC plugins. GHC's core
-solver, `typeEvalPlugin`, and typed-hole machinery stay general: `ProofSearch`,
-`ObsEq`, `EqSat`, and `Refined` (together with `liquid-fixpoint` and Z3 5.3.0)
+Proof search, observational equality, equality saturation, native Liquid Types
+with Z3 SMT / Core Horn solving, and guarded stream productivity checking are
+external GHC plugins. GHC's core solver, `typeEvalPlugin`, `totalityCheckPlugin`,
+and typed-hole machinery stay general: `ProofSearch`, `ObsEq`, `EqSat`,
+`Refined` (together with `liquid-fixpoint` and Z3 5.3.0), and `Productivity`
 are all statically linked into the WebAssembly build—no extra download required.
-(The underlying compiler hooks (`ExprHoleFit`/`tcCheckExprHoleFit`,
-`typeEvalPlugin`, `U:<name>` plugin interop, opt-in totality, and
-`-ferase-total-proofs`) are fork extensions beyond GHC Proposal #378 and the
-56-card roadmap; see
-[Fork extensions beyond Proposal #378](/ambiguities/#extensions).)
+See the dedicated [Dependent Haskell Plugins](/plugins/) page for the full
+plugin overview (including `Dependent.Plugin.Productivity`), and
+[Fork extensions beyond Proposal #378](/ambiguities/#extensions) for the
+underlying compiler hooks.
 
 ### 5.1 Typed holes, case splits, and `Dependent.Plugin.ProofSearch` {#card-agda-mode}
 
@@ -2661,7 +2661,7 @@ demoRefined =
 | [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell) | GHC 10.1 fork implementing `-XDependentTypes`, native dependent Core (`DepFunTy`, `TermVarTy`, `ExistsTy`), and the [Serokell roadmap](https://ghc.serokell.io/dh) ([`ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md), [Issue Tracker](https://github.com/TharkunAB/dependent-ghc/issues)) |
 | [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries) | Standard library monorepo (`dependent-base`, `dependent-linear`, `dependent-math`, `dependent-containers`, `dependent-array`, `dependent-transformers`, `dependent-mtl`, `dependent-stm`); see [Dependent Libraries](/dependent-libraries/) |
 | [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search) | `HoleFitPlugin` (`-fplugin=Dependent.Plugin.ProofSearch`) for congruence/transitivity subgoal refinements and bounded proof synthesis |
-| [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins) | Consolidated plugin monorepo: `dependent-refined` (`Dependent.Plugin.Refined`, native Liquid Types, 64-bit `BitVec` Z3 SMT, zero-`reflect` PLE & Core Horn `liquid-fixpoint` solver without `liquidhaskell-boot`), `dependent-obs-eq` (`Dependent.Plugin.ObsEq`, observational equality & shrunk counterexamples, idea by Jules `@analytichegel`), `dependent-eqsat` (`Dependent.Plugin.EqSat`, equality saturation, zero-`UnivCo` Core synthesis & hole-fit proof insertion via `cfta:egraph`), and `dependent-proof-search` (`Dependent.Plugin.ProofSearch`) |
+| [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins) | Consolidated plugin monorepo (see [Plugins](/plugins/)): `dependent-refined` (`Dependent.Plugin.Refined`, native Liquid Types, 64-bit `BitVec` Z3 SMT, Core Horn `liquid-fixpoint` solver &amp; `totalityCheckPlugin` without `liquidhaskell-boot`), `dependent-obs-eq` (`Dependent.Plugin.ObsEq`, observational equality &amp; shrunk counterexamples, idea by Jules `@analytichegel`), `dependent-eqsat` (`Dependent.Plugin.EqSat`, equality saturation, zero-`UnivCo` Core synthesis &amp; hole-fit proof insertion via `cfta:egraph`), `dependent-proof-search` (`Dependent.Plugin.ProofSearch`), and `dependent-productivity` (`Dependent.Plugin.Productivity`, guarded lazy stream productivity checking) |
 | [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hackage) | TUF-signed static Hackage overlay and Haddock docs (`dependent.head.hackage` at [`https://dh-hackage.tharkun.se/`](https://dh-hackage.tharkun.se/)) serving all eight `dependent-libraries` packages, companion plugins, Liquid Haskell (`liquidhaskell`, `liquid-fixpoint`), Day-0 `haskell-language-server`, GHC 10.1 compatibility patches, and patched tooling (`fourmolu`, `cabal-gild`, `ghc-exactprint`); see [Setup](/setup/#dependent-hackage) |
 | [`TharkunAB/PLFH`](https://github.com/TharkunAB/PLFH) | 25-chapter interactive textbook adapted from PLFA ([Table of Contents](/), [Coverage](/status/), [Setup](/setup/)) |
 

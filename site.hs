@@ -65,12 +65,14 @@ main = do
           fromList
             [ "content/Overview.md"
             , "content/Playground.md"
+            , "content/Plugins.md"
             , "content/Preface.md"
             , "content/Setup.md"
             , "content/DependentLibraries.md"
             , "content/Changelog.md"
             , "content/Roadmap.md"
             , "content/Core.md"
+            , "content/SystemDE.md"
             , "content/Ambiguities.md"
             , "content/Status.md"
             , "content/Citing.md"
@@ -188,6 +190,7 @@ prettyPageSlug :: FilePath -> String
 prettyPageSlug path =
   case takeBaseName (dropExtension path) of
     "DependentLibraries" -> "dependent-libraries"
+    "SystemDE"           -> "system-de"
     other                -> lowerPath other
 
 -- | Map @content/Setup.md@ -> @setup/index.html@,
@@ -399,10 +402,12 @@ pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl wasmGhcRev =
     <> field "navOverview" (mkNavActive "overview/index.html")
     <> field "navBook" mkNavActiveBook
     <> field "navPlayground" (mkNavActive "playground/index.html")
+    <> field "navPlugins" (mkNavActive "plugins/index.html")
     <> field "navDepBase" (mkNavActive "dependent-libraries/index.html")
     <> field "navSetup" (mkNavActive "setup/index.html")
     <> field "navRoadmap" (mkNavActive "roadmap/index.html")
     <> field "navCore" (mkNavActive "core/index.html")
+    <> field "navSystemDE" (mkNavActive "system-de/index.html")
     <> field "navAmbiguities" (mkNavActive "ambiguities/index.html")
     <> field "navChangelog" (mkNavActive "changelog/index.html")
     <> field "prevUrl" (mkNavUrl "prev")

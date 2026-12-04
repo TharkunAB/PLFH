@@ -9,9 +9,48 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`85da58eb0a`](https://github.com/TharkunAB/dependent-ghc/commit/85da58eb0a). Report
+[`e396308254`](https://github.com/TharkunAB/dependent-ghc/commit/e396308254). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `e396308254` (Waves 20–21, `hiVersion 85`): higher-order callback subterm summaries, major totality perf cache, dedicated `/plugins/` showcase (`dependent-productivity` + `dependent-refined` 0.2.1.0), and `[WIP]` System DE page
+
+- **Compiler (`85da58eb0a..e396308254`, Waves 20–21, `hiVersion 85`):**
+  - **Higher-order totality & callback subterm summaries (Wave 20, `hiVersion 85`):**
+    added `GHC.Tc.Gen.CallbackSubterms` and recorded optional
+    `CallbackSubtermSummary` metadata in `.hi` interfaces, tracking proper
+    callback arguments across module boundaries and wrapper functions without
+    requiring provider sources; handled non-recursive `AbsBinds` wrappers and
+    irrefutable `do`-binds in totality; refined strict positivity for
+    higher-order containers; added targeted min/max size-change rankings and
+    thread-preserver fallback on closure overflow; and checked exposed
+    unfoldings for untrusted rewrite rules during totality checking.
+  - **Totality compile-time performance & `CorePrep` metadata (Wave 21, `e396308254`):**
+    cached family reachability, kind walks, and positivity SCC checks in
+    `GHC.Tc.Gen.Totality` for a large compile-time speedup on totality-checked
+    modules, and preserved source and uninterpreted table metadata across
+    trivial bindings in `CorePrep`.
+  - **Core Lint & type-checker hardening:** checked dictionary occurrences and
+    `forall` coercion arguments in Core Lint; skolemised free rigid variables
+    in `checkPatternMatchability`; preserved source equations for inlined
+    constructor-field calls; refreshed retained Gentle loop breakers before
+    tidying; and suggested imports for stuck local closed calls.
+- **Plugins, Libraries & Site:**
+  - Added the dedicated **[Dependent Haskell Plugins](/plugins/)** showcase
+    page with live WebAssembly demos for all five bundled plugins
+    (`ProofSearch`, `ObsEq`, `EqSat`, `Refined` 0.2.1.0 with ADT ranking
+    measures, and the newly bundled **`Dependent.Plugin.Productivity`** Core
+    plugin for guarded lazy stream checks), plus a new Playground preset for
+    `Dependent.Plugin.Productivity`.
+  - Added the **`[WIP]` [System DE &amp; Logical Equality](/system-de/)** page
+    introducing Liu &amp; Weirich's ICFP 2023 System DE paper, the
+    experimental `system-de` branch, and the `-XLogicalEquality` proposal draft
+    under consideration for adoption.
+  - Rebuilt and deployed the unified WebAssembly bundle (`rootfs.tar.gz`) on
+    `e396308254` (`hiVersion 85`) with `dependent-libraries@5a89e1c` (adding
+    `Data.Stream.Dependent` lazy streams and finite bisimulation laws),
+    `dependent-plugins@178c679`, and `-fwrite-totality` enabled across all
+    eight `dependent-libraries` packages and all 31 `PLFH.*` book modules.
 
 ## `85da58eb0a` (Wave 19): compile-time performance fixes, scoped-dictionary partial applications & negative type numerals, and Haddock promoted-term links
 

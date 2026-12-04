@@ -28,7 +28,9 @@ The WebAssembly session preloads all eight [`dependent-libraries`](/dependent-li
 [`dependent-eqsat`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-eqsat),
 [`dependent-refined`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-refined)
 (with bundled Z3 5.3.0),
-`transformers`, `mtl`, and all 25 `PLFH.*` chapter modules.
+[`dependent-productivity`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-productivity),
+`transformers`, `mtl`, and all 25 `PLFH.*` chapter modules. See
+[Plugins](/plugins/) for the dedicated plugin showcase.
 
 - **Agda-mode highlighting and warnings:** Edited code dims until GHC checks it,
   then lights up with `RenamedSource` semantic colors, green typed-hole goal
@@ -57,6 +59,11 @@ The WebAssembly session preloads all eight [`dependent-libraries`](/dependent-li
   inductive loop invariants (`refineChc`), and Z3-verified `{-# TOTAL #-}`
   arithmetic termination (`totalityCheckPlugin`) with bundled Z3 5.3.0 (no
   extra download).
+- **Guarded Stream Productivity (`dependent-productivity`):** Select
+  **Guarded Stream Productivity (Productivity)** to run
+  `Dependent.Plugin.Productivity` (`spine:<name>`, `whole:<name>`) on closed
+  lazy stream producers without conflating coinductive productivity with
+  inductive totality.
 - **Interactive prompt:** Use `ghci>` below the editor for `:t`, `:k!`, `:i`,
   `:browse Prelude.Dependent`, or runtime evaluation.
 

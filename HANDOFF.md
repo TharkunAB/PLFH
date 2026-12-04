@@ -1,50 +1,53 @@
 # PLFH deployment handoff
 
-Updated 2026-12-03, Europe/Stockholm. Wave 19 (`85da58eb0a`, `hiVersion 84`)
-is live on [plfh.tharkun.se](https://plfh.tharkun.se) (compile-time
-performance wave + `DepMutualAstProof` benchmark, scoped-dictionary partial
-application & negative type numeral fixes, closed-eval nested numeral
-normalization, Haddock promoted-term links, **51/56** Roadmap cards closed /
-**5/56 partial** / **0/56 open**, dedicated Overview cards 3.4
-`PromotedSugar`, 3.5 `PromotedClasses`, and 3.6 `UnboxedAndFamilies`, live
-Z3-verified `{-# TOTAL countdown #-}` on Card 5.5 and in Playground, all 8/8
-`dependent-libraries` (`bf6f7f5`) preloaded in the unified 72 MB WebAssembly
-bundle alongside `dependent-refined`, `liquid-fixpoint`, and Z3 5.3.0, direct
-`#` section permalinks and numeric aliases, and binary-cached GitHub Pages CI).
+Updated 2026-12-04, Europe/Stockholm. Waves 20–21 (`e396308254`, `hiVersion 85`)
+are live on [plfh.tharkun.se](https://plfh.tharkun.se) (higher-order callback
+subterm summaries in `.hi` interfaces, cached totality reachability/kind/SCC
+checks in `GHC.Tc.Gen.Totality`, `CorePrep` source-table metadata preservation,
+**51/56** Roadmap cards closed / **5/56 partial** / **0/56 open**, dedicated
+`/plugins/` showcase page for all 5 bundled plugins including newly bundled
+`Dependent.Plugin.Productivity` and `Dependent.Plugin.Refined` 0.2.1.0, `[WIP]`
+`/system-de/` page introducing Liu &amp; Weirich's ICFP 2023 System DE paper
+and `-XLogicalEquality`, all 8/8 `dependent-libraries` (`5a89e1c`, including
+`Data.Stream.Dependent`) and all 31 `PLFH.*` book modules built with
+`-fwrite-totality` in the unified 72 MB WebAssembly bundle alongside
+`liquid-fixpoint` and Z3 5.3.0, direct `#` section permalinks and numeric
+aliases, and binary-cached GitHub Pages CI).
 
-## Current live release state (Wave 19)
+## Current live release state (Waves 20–21)
 
-- **GHC commit:** `85da58eb0ace6f874361d43e5f2a07a530bfd644` (`hiVersion 84`,
-  Wave 19 on top of Waves 17–18):
-  cached native index domain checks, lazy `nativeIndexedGadtSpecs_maybe` on
-  `DataCon`, and verified source-table uses; eliminated cubic spine type
-  recomputation in `RetainedCore`, exponential closed-family walks in
-  implicit-existential pre-scans, and speculative pattern-match checks;
-  kept scoped `Num` evidence in negative type numerals; instantiated scoped
-  dictionaries in partial applications; normalized ground family applications
-  in closed-eval operands before decoding; and linked promoted term names in
-  Haddock to value-namespace exports.
-- **Live GitHub variables** (verified against live `/overview/`, `/playground/`,
-  and `/ambiguities/` HTML attributes):
+- **GHC commit:** `e3963082546662e3ad912bf2f0f2a1a263870801` (`hiVersion 85`,
+  Waves 20–21):
+  added `GHC.Tc.Gen.CallbackSubterms` and `CallbackSubtermSummary` in `.hi`
+  interfaces, cross-module/wrapper callback subterm tracking, refined
+  higher-order container strict positivity, targeted min/max size-change
+  rankings and thread-preserver fallback, cached family reachability/kind/SCC
+  checks in `GHC.Tc.Gen.Totality`, `CorePrep` metadata preservation across
+  trivial bindings, `checkPatternMatchability` rigid skolemisation, and Core
+  Lint dictionary-occurrence / `forall`-coercion checks.
+- **Live GitHub variables** (verified against live `/overview/`, `/plugins/`,
+  `/playground/`, and `/ambiguities/` HTML attributes):
 
   | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `85da58eb0ace6f874361d43e5f2a07a530bfd644` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-552e4bc58ffd.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-552e4bc58ffd.tar.gz) (72 MB unified: base + all 8 `dependent-libraries` + `dependent-refined` + `liquid-fixpoint` + Z3 5.3.0) |
+  | `PLFH_WASM_GHC_REV` | `e3963082546662e3ad912bf2f0f2a1a263870801` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-e87051f38491.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-e87051f38491.tar.gz) (72 MB unified: base + all 8 `dependent-libraries` + `linear-base` + all 5 plugins incl. `dependent-productivity` &amp; `dependent-refined` 0.2.1.0 + `liquid-fixpoint` + Z3 5.3.0) |
 
 - **Verification passed:**
-  - Native `scripts/check_plfh.sh`: **43/43 passed** on `85da58eb0a`.
+  - Native `scripts/check_plfh.sh` (via Pueue `ghc-build-job`): **43/43 passed**
+    on `e396308254`.
   - Node Wasm smoke (`test-ghci.mjs`): Wave 18b, `ProofSearch`, `ObsEq`, all 8
-    `dependent-libraries` (`bf6f7f5`) imports, and `Dependent.Plugin.Refined`
-    Layers 1–4 + `totalityCheckPlugin` (`RefinedSmoke` OK,
-    `demoRefined -> (6,5,0)`, 64-bit `Int` overflow counterexample
-    `#x7fffffffffffffff`, and `liquid-fixpoint` Core Horn unsafe-loop
-    rejection).
-  - Headless Chromium `showcase`: **27/27 Overview modules** (including Cards
-    3.4 `PromotedSugar`, 3.5 `PromotedClasses`, 3.6 `UnboxedAndFamilies`, 4.4
-    `MonadIsMonoid -> (5,Just 42)`, and 5.5 `RefinedDemo`), REPL, ProofSearch,
-    ObsEq, FourColor, EqSat standalone spliced proof, Playground Agda highlight,
-    Curry's Paradox `-Wnon-total`, watchdog: passed (0 browser errors).
+    `dependent-libraries` (`5a89e1c`, `-fwrite-totality`), `Dependent.Plugin.Refined`
+    0.2.1.0 Layers 1–4 + `totalityCheckPlugin` (`demoRefined -> (6,5,0)`, 64-bit
+    `BitVec` overflow rejection, Core Horn unsafe-loop rejection), and
+    `Dependent.Plugin.Productivity` (`whole:ones`/`whole:alternating` passed,
+    `spine:aliasCycle` rejected).
+  - Headless Chromium `showcase` (via Pueue `heavy`): **27/27 Overview modules**,
+    REPL, ProofSearch, ObsEq, FourColor, EqSat standalone spliced proof,
+    Playground Agda highlight, Curry's Paradox `-Wnon-total`, watchdog,
+    **`/plugins/`** (5 plugin cards + live `Dependent.Plugin.Productivity`
+    pass/reject), and **`/system-de/`** (`[WIP]` banner + `-XLogicalEquality`):
+    passed (0 browser errors).
   - Headless Chromium `refined`: Card 5.5 `RefinedDemo` (including
     `{-# TOTAL countdown #-}` via `totalityCheckPlugin`, zero extra download,
     `demoRefined -> (6,42,18)`, 64-bit `BitVec` overflow counterexample, Core

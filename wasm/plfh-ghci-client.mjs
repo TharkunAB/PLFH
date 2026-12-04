@@ -3448,6 +3448,44 @@ demoRefined =
 `,
   },
   {
+    id: "productivity",
+    label: "Guarded Stream Productivity (Productivity)",
+    replHint: "demoStreams",
+    code: `{-# OPTIONS_GHC -fplugin=Dependent.Plugin.Productivity -fplugin-opt=Dependent.Plugin.Productivity:whole:ones -fplugin-opt=Dependent.Plugin.Productivity:whole:alternating #-}
+module ProductivityPlayground where
+
+data Stream a = Cell a (Stream a)
+
+{-# NOINLINE ones #-}
+ones :: Stream Bool
+ones = Cell True ones
+
+{-# NOINLINE alternating #-}
+alternating :: Stream Bool
+alternating = Cell True alternate
+
+{-# NOINLINE alternate #-}
+alternate :: Stream Bool
+alternate = Cell False alternating
+
+-- Try changing -fplugin-opt above to whole:badHead or spine:aliasCycle!
+{-# NOINLINE badHead #-}
+badHead :: Stream Bool
+badHead = Cell undefined badHead
+
+{-# NOINLINE aliasCycle #-}
+aliasCycle :: Stream Bool
+aliasCycle = aliasCycle
+
+takeS :: Int -> Stream a -> [a]
+takeS n _ | n <= 0  = []
+takeS n (Cell x xs) = x : takeS (n - 1) xs
+
+demoStreams :: ([Bool], [Bool])
+demoStreams = (takeS 4 ones, takeS 6 alternating)
+`,
+  },
+  {
     id: "neg",
     label: "Type Error (2 + 2 = 5)",
     replHint: ":k! plus 2 2",
