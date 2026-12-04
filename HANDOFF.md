@@ -1,41 +1,40 @@
 # PLFH deployment handoff
 
-Updated 2026-12-04, Europe/Stockholm. Waves 20–21 (`e396308254`, `hiVersion 85`)
-are live on [plfh.tharkun.se](https://plfh.tharkun.se) (higher-order callback
-subterm summaries in `.hi` interfaces, cached totality reachability/kind/SCC
-checks in `GHC.Tc.Gen.Totality`, `CorePrep` source-table metadata preservation,
-**51/56** Roadmap cards closed / **5/56 partial** / **0/56 open**, dedicated
-`/plugins/` showcase page for all 5 bundled plugins including newly bundled
-`Dependent.Plugin.Productivity` and `Dependent.Plugin.Refined` 0.2.1.0, `[WIP]`
-`/system-de/` page introducing Liu &amp; Weirich's ICFP 2023 System DE paper
-and `-XLogicalEquality`, all 8/8 `dependent-libraries` (`5a89e1c`, including
-`Data.Stream.Dependent`) and all 31 `PLFH.*` book modules built with
-`-fwrite-totality` in the unified 72 MB WebAssembly bundle alongside
+Updated 2026-12-04, Europe/Stockholm. Wave 22 (`d70a2b528a`, `hiVersion 85`)
+is live on [plfh.tharkun.se](https://plfh.tharkun.se) (Core/STG codegen,
+`SimpleOpt`, `CoreOpt`, and `CoreTidy`/`CorePrep` improvements on top of
+Waves 20–21 higher-order callback subterm summaries and cached totality
+reachability/kind/SCC checks, **51/56** Roadmap cards closed / **5/56 partial**
+/ **0/56 open**, dedicated `/plugins/` showcase page for all 5 bundled plugins
+including `Dependent.Plugin.Productivity` and `Dependent.Plugin.Refined`
+0.2.1.0, `[WIP]` `/system-de/` page introducing Liu &amp; Weirich's ICFP 2023
+System DE paper and `-XLogicalEquality`, all 8/8 `dependent-libraries`
+(`5a89e1c`, including `Data.Stream.Dependent`) and all 31 `PLFH.*` book modules
+built with `-fwrite-totality` in the unified 72 MB WebAssembly bundle alongside
 `liquid-fixpoint` and Z3 5.3.0, direct `#` section permalinks and numeric
 aliases, and binary-cached GitHub Pages CI).
 
-## Current live release state (Waves 20–21)
+## Current live release state (Wave 22)
 
-- **GHC commit:** `e3963082546662e3ad912bf2f0f2a1a263870801` (`hiVersion 85`,
-  Waves 20–21):
-  added `GHC.Tc.Gen.CallbackSubterms` and `CallbackSubtermSummary` in `.hi`
-  interfaces, cross-module/wrapper callback subterm tracking, refined
-  higher-order container strict positivity, targeted min/max size-change
-  rankings and thread-preserver fallback, cached family reachability/kind/SCC
-  checks in `GHC.Tc.Gen.Totality`, `CorePrep` metadata preservation across
-  trivial bindings, `checkPatternMatchability` rigid skolemisation, and Core
-  Lint dictionary-occurrence / `forall`-coercion checks.
+- **GHC commit:** `d70a2b528ad62704526c04917373ee1c3ce2c734` (`hiVersion 85`,
+  Wave 22 on top of Waves 20–21):
+  preserved top-level lambda arity and pruned dead native bindings in
+  `CoreTidy`/`CorePrep`; shared retained constructor rows, pruned GADT
+  defaults, and cleaned casts in `HsToCore`/`SimpleOpt`; improved retained
+  simplification, existential floating, and `SpecConstr` safety in `CoreOpt`;
+  and folded trivial lifted aliases, lowered index-alias `DataCon` cases, and
+  beta-reduced local lambdas in `CoreToStg`.
 - **Live GitHub variables** (verified against live `/overview/`, `/plugins/`,
   `/playground/`, and `/ambiguities/` HTML attributes):
 
   | GitHub variable | Verified live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `e3963082546662e3ad912bf2f0f2a1a263870801` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-e87051f38491.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-e87051f38491.tar.gz) (72 MB unified: base + all 8 `dependent-libraries` + `linear-base` + all 5 plugins incl. `dependent-productivity` &amp; `dependent-refined` 0.2.1.0 + `liquid-fixpoint` + Z3 5.3.0) |
+  | `PLFH_WASM_GHC_REV` | `d70a2b528ad62704526c04917373ee1c3ce2c734` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-4a375c4019c2.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-4a375c4019c2.tar.gz) (72 MB unified: base + all 8 `dependent-libraries` + `linear-base` + all 5 plugins incl. `dependent-productivity` &amp; `dependent-refined` 0.2.1.0 + `liquid-fixpoint` + Z3 5.3.0) |
 
 - **Verification passed:**
   - Native `scripts/check_plfh.sh` (via Pueue `ghc-build-job`): **43/43 passed**
-    on `e396308254`.
+    on `d70a2b528a`.
   - Node Wasm smoke (`test-ghci.mjs`): Wave 18b, `ProofSearch`, `ObsEq`, all 8
     `dependent-libraries` (`5a89e1c`, `-fwrite-totality`), `Dependent.Plugin.Refined`
     0.2.1.0 Layers 1–4 + `totalityCheckPlugin` (`demoRefined -> (6,5,0)`, 64-bit

@@ -9,9 +9,26 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`e396308254`](https://github.com/TharkunAB/dependent-ghc/commit/e396308254). Report
+[`d70a2b528a`](https://github.com/TharkunAB/dependent-ghc/commit/d70a2b528a). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `d70a2b528a` (Wave 22): Core/STG code-generation, simplification, and `CoreTidy` improvements
+
+- **Compiler (`e396308254..d70a2b528a`, Wave 22, `hiVersion 85`):**
+  - **`CoreTidy` &amp; `CorePrep`:** preserved top-level lambda arity and pruned
+    dead native bindings before code generation.
+  - **`HsToCore` &amp; `SimpleOpt`:** shared retained constructor rows during
+    pattern-match desugaring, pruned unreachable GADT defaults, and cleaned up
+    redundant casts.
+  - **`CoreOpt` (`Simplify`, `OccurAnal`, `SetLevels`, `FloatOut`, `SpecConstr`):**
+    improved retained-binder simplification, existential floating, and
+    `SpecConstr` safety.
+  - **`CoreToStg`:** folded trivial lifted aliases, lowered index-alias
+    `DataCon` cases directly, and beta-reduced local lambdas.
+- **WebAssembly:**
+  - Rebuilt and deployed the unified WebAssembly bundle (`rootfs.tar.gz`) on
+    `d70a2b528a` (`hiVersion 85`).
 
 ## `e396308254` (Waves 20–21, `hiVersion 85`): higher-order callback subterm summaries, major totality perf cache, dedicated `/plugins/` showcase (`dependent-productivity` + `dependent-refined` 0.2.1.0), and `[WIP]` System DE page
 

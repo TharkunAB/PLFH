@@ -11,7 +11,7 @@ implemented in
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
 (synced with
 [`docs/dependent-haskell/CORE.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/CORE.md)
-at revision `e396308254`). It defines the Core syntax, context and relevance
+at revision `d70a2b528a`). It defines the Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,
 source-equation certification, interface serialization, and erasure to STG.
