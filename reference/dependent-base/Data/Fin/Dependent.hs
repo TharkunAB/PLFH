@@ -8,7 +8,6 @@
 {-# LANGUAGE StandaloneDeriving #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE UndecidableInstances #-}
-{-# OPTIONS_GHC -fwrite-source-equations #-}
 
 -- | Bounded natural positions ('Fin') strictly below a Peano bound.
 module Data.Fin.Dependent (
@@ -226,7 +225,6 @@ lastFin (Succ n) = FS (lastFin n)
 
 -- | Mirror a position @i@ inside @Fin n@ to @n - 1 - i@.
 oppositeFin :: foreach (n :: Nat) -> Fin n -> Fin n
-oppositeFin Zero = \case {}
-oppositeFin (Succ n) = \case
-    FZ -> lastFin n
-    FS i -> weakenFin (oppositeFin n i)
+oppositeFin Zero i = case i of {}
+oppositeFin (Succ n) FZ = lastFin n
+oppositeFin (Succ n) (FS i) = weakenFin (oppositeFin n i)

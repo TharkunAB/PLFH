@@ -31,14 +31,14 @@ Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-h
 
 | Package | Scope | Browser Wasm | Source |
 | :--- | :--- | :--- | :--- |
-| [`dependent-base`](#dependent-base) | Core runtime datatypes, certified total operations, indexed `Vec`/`Fin`/`List`/`NonEmpty`, lazy `Stream`, `Decision`, `Sigma`, `Exists`, and proof combinators (`base`-only, standalone) | Preloaded in GHCi | [`dependent-base/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-base) |
-| [`dependent-linear`](#dependent-linear) | Dependent linear-type bridge built on `linear-base`: `Consumable`/`Dupable`/`Movable` for `dependent-base`, length-indexed linear `LVec`, indexed protocols (`LTrans`, `Budget`, `LinearChannel`), and Rank-2 regions (`Region`/`Handle`) &amp; resource pools (`Pool`/`Lease`) | Preloaded in GHCi | [`dependent-linear/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-linear) |
-| [`dependent-math`](#dependent-math) | Isomorphisms, orders and relations, algebraic structures, lattices and Kleene fixed points, abstract rewriting (Takahashi confluence), and category theory (monads as monoids in endofunctors, Yoneda, adjunctions, limits, sheaves, elementary topoi) | Preloaded in GHCi | [`dependent-math/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math) |
-| [`dependent-containers`](#dependent-containers) | Verified sorted lists, zero-bit BST / AVL / Red-Black trees, Leftist heaps with `heapSort`, radix `NatMap`/`NatSet`, Patricia `IntMap`/`IntSet`, prefix `Trie`, size-indexed 2-3 finger trees (`Seq`), Banker's `Queue`, finite directed/weighted graphs (BFS, Dijkstra, Kahn, Kosaraju), `Map`/`Set`, and rose trees | Preloaded in GHCi | [`dependent-containers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-containers) |
-| [`dependent-array`](#dependent-array) | Length-indexed immutable and linear mutable arrays (`Array#` and unboxed `ByteArray#`), dimension-indexed 2D matrices, bit-packed `BitSet`, positive-capacity `RingBuffer`, linear union-find (`DisjointSet`), zero-copy `ByteSlice`, linear `ByteBuffer`, and RFC 3629 `Utf8Text` (`-XDependentTypes` + `dependent-linear`) | Preloaded in GHCi | [`dependent-array/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-array) |
-| [`dependent-transformers`](#dependent-transformers) | Verified monad transformers (`IdentityT`, `ReaderT`, `StateT`, `ExceptT`, accumulating `WriterT`) with FunExt-free setoid monad, lifting, and algebraic effect laws | Preloaded in GHCi | [`dependent-transformers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-transformers) |
-| [`dependent-mtl`](#dependent-mtl) | Lawful mtl capability classes (`LawfulMonadReader`, `LawfulMonadState`, `LawfulMonadError`, `LawfulMonadWriter`) lifting automatically across arbitrary transformer stacks without FunExt | Preloaded in GHCi | [`dependent-mtl/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-mtl) |
-| [`dependent-stm`](#dependent-stm) | Zero-extra-dependency STM primitives on `GHC.Conc.Sync`: invariant-carrying `InvTVar`, synchronizing `DTMVar`, and capacity-indexed bounded FIFO `DTBQueue` (`0 <= size <= cap`) | Preloaded in GHCi | [`dependent-stm/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-stm) |
+| [`dependent-base`](#dependent-base) (`0.1.1.0`) | Core runtime datatypes, certified total operations, indexed `Vec`/`Fin`/`List`/`NonEmpty`, `Decision`, `Sigma`, `Exists`, and proof combinators (`base`-only, standalone) | Preloaded in GHCi | [`dependent-base/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-base) |
+| [`dependent-linear`](#dependent-linear) (`0.1.1.0`) | Dependent linear-type bridge built on `linear-base`: `Consumable`/`Dupable`/`Movable` for `dependent-base`, length-indexed linear `LVec`, indexed protocols (`LTrans`, `Budget`, `LinearChannel`), and Rank-2 regions (`Region`/`Handle`) &amp; resource pools (`Pool`/`Lease`) | Preloaded in GHCi | [`dependent-linear/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-linear) |
+| [`dependent-math`](#dependent-math) (`0.2.0.0`) | Isomorphisms, orders and relations, algebraic structures, lattices and Kleene fixed points, abstract rewriting (Takahashi confluence), and category theory (monads as monoids in endofunctors, Yoneda, adjunctions, limits, sheaves, elementary topoi) | Preloaded in GHCi | [`dependent-math/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math) |
+| [`dependent-containers`](#dependent-containers) (`0.2.0.0`) | Verified sorted lists, zero-bit BST / AVL / Red-Black trees, Leftist heaps (`HNode` retaining rank) with `heapSort`, radix `NatMap`/`NatSet`, Patricia `IntMap`/`IntSet`, prefix `Trie`, size-indexed 2-3 finger trees (`Seq` retaining node sizes directly), Banker's `Queue`, lazy `Stream` with finite bisimulation laws, finite directed/weighted graphs (BFS, Dijkstra, Kahn, Kosaraju), `Map`/`Set`, and rose trees | Preloaded in GHCi | [`dependent-containers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-containers) |
+| [`dependent-array`](#dependent-array) (`0.1.1.0`) | Length-indexed immutable and linear mutable arrays (`Array#` and unboxed `ByteArray#`), dimension-indexed 2D matrices, bit-packed `BitSet`, positive-capacity `RingBuffer`, linear union-find (`DisjointSet`), zero-copy `ByteSlice`, linear `ByteBuffer`, and RFC 3629 `Utf8Text` (`-XDependentTypes` + `dependent-linear`) | Preloaded in GHCi | [`dependent-array/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-array) |
+| [`dependent-transformers`](#dependent-transformers) (`0.2.0.0`) | Verified monad transformers (`IdentityT`, `ReaderT`, `StateT`, `ExceptT`, accumulating `WriterT`) with FunExt-free setoid monad, lifting, and algebraic effect laws | Preloaded in GHCi | [`dependent-transformers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-transformers) |
+| [`dependent-mtl`](#dependent-mtl) (`0.2.0.0`) | Lawful mtl capability classes (`LawfulMonadReader`, `LawfulMonadState`, `LawfulMonadError`, `LawfulMonadWriter`) lifting automatically across arbitrary transformer stacks without FunExt | Preloaded in GHCi | [`dependent-mtl/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-mtl) |
+| [`dependent-stm`](#dependent-stm) (`0.2.0.0`) | Zero-extra-dependency STM primitives on `GHC.Conc.Sync`: invariant-carrying `InvTVar`, synchronizing `DTMVar`, and capacity-indexed bounded FIFO `DTBQueue` (`0 <= size <= cap`, indexed directly by its retained capacity) | Preloaded in GHCi | [`dependent-stm/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-stm) |
 
 ```bash
 git clone https://github.com/TharkunAB/dependent-libraries.git
@@ -68,7 +68,7 @@ GHC 10.1 source overrides on top of central Hackage and `head.hackage`.
 - **Companion libraries and plugins:** `dependent-base` (and all 8
   `dependent-libraries` packages), `dependent-obs-eq`,
   `dependent-proof-search`, `dependent-eqsat` (`cfta`, `core-eqsat-plugin`),
-  and `dependent-liquid-haskell-plugin`.
+  `dependent-refined`, `dependent-productivity`, and `dependent-cabal`.
 - **Patched ecosystem tools:** `fourmolu`, `cabal-gild`, `ghc-exactprint`,
   `liquidhaskell` (`liquid-fixpoint`, `liquidhaskell-boot`, `liquid-prelude`,
   `liquidhaskell`), and `haskell-language-server` (`hls-graph`,
@@ -167,18 +167,19 @@ sequences, and graphs. Source: [`dependent-containers/`](https://github.com/Thar
 | [`Data.Tree.BST.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Tree/BST/Dependent.hs) | Extended bounds (`Ext`, `cmpExt`), intrinsically bound-indexed `BST` with zero-bit `(~)` proofs (4-word node layout), and promotable `PlainBST` lookup laws |
 | [`Data.Tree.AVL.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Tree/AVL/Dependent.hs) | Intrinsically bound-indexed and height-balanced `AVL` trees (all four LL/LR/RL/RR rotations, 5-word node layout with zero proof words) and height-erased `AVLMap` |
 | [`Data.Tree.RedBlack.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Tree/RedBlack/Dependent.hs) | Intrinsically bound-indexed, color-invariant, and black-height-balanced Red-Black trees (`RB`, Okasaki insertion, 4-word node layout) and root-blackened `RBMap` |
-| [`Data.Heap.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Heap/Dependent.hs) | Intrinsically min-heap-ordered and rank-balanced Leftist priority queues (`LeftistHeap`, `MinHeap`, O(1) `findMin`, O(log n) `mergeHeap`/`insertHeap`/`deleteMin`, and verified O(n log n) `heapSort`) |
+| [`Data.Heap.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Heap/Dependent.hs) | Intrinsically min-heap-ordered and rank-balanced Leftist priority queues (`LeftistHeap`, `MinHeap`, `HNode` retaining rank directly without `SNat` witnesses, O(1) `findMin`, O(log n) `mergeHeap`/`insertHeap`/`deleteMin`, and verified O(n log n) `heapSort`) |
 | [`Data.NatMap.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/NatMap/Dependent.hs) | Canonical binary natural keys (`Pos`, `BinNat`), sparse O(log k) binary radix tries (`PosMap`, `NatMap`) with pruning deletion and lookup/insert/delete/map laws |
 | [`Data.NatSet.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/NatSet/Dependent.hs) | Sparse O(log k) binary radix sets (`PosSet`, `NatSet`) with union, intersection, difference, pruning deletion, and propositional set-algebra laws |
 | [`Data.IntMap.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/IntMap/Dependent.hs) | Big-endian radix Patricia trie (`IntMap`) keyed by machine `Int` with statically non-empty internal `BinTree` nodes, O(min(n, W)) operations, and signed ascending `toAscList` |
 | [`Data.IntSet.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/IntSet/Dependent.hs) | Big-endian radix Patricia set (`IntSet`) over machine `Int` keys backed by `Data.IntMap.Dependent` |
-| [`Data.Sequence.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Sequence/Dependent.hs) | Size-indexed 2-3 finger trees (`Seq`, `FingerTree`) with O(1) amortized `consSeq`/`snocSeq`/`viewLSeq`/`viewRSeq`, O(log(min(m, n))) `appendSeq`, total non-empty `headSeq`/`lastSeq`, and total bounds-checked `indexSeq` |
+| [`Data.Sequence.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Sequence/Dependent.hs) | Size-indexed 2-3 finger trees (`Seq`, `FingerTree`, retaining node sizes directly without `SNat` witnesses) with O(1) amortized `consSeq`/`snocSeq`/`viewLSeq`/`viewRSeq`, O(log(min(m, n))) `appendSeq`, total non-empty `headSeq`/`lastSeq`, and total bounds-checked `indexSeq` |
 | [`Data.Graph.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Graph/Dependent.hs) | Vertex-count-indexed finite directed and weighted graphs (`Graph n`, `WeightedGraph`), certified `Edge`/`Path` witnesses, shortest-path BFS, Kahn topological sort / cycle detection, Kosaraju SCCs, and Dijkstra shortest paths |
 | [`Data.Map.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Map/Dependent.hs) | Intrinsically ordered finite maps (`Map`) backed by `BST` |
 | [`Data.Set.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Set/Dependent.hs) | Intrinsically ordered finite sets (`Set`) backed by unit-valued `Map` |
 | [`Data.Tree.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Tree/Dependent.hs) | Certified rose trees (`Tree`), `AllTree`/`AnyTree` predicates and decision procedures, and verified size and functor laws |
 | [`Data.Trie.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Trie/Dependent.hs) | Comparator-driven prefix tries (`Trie k v`) with `subTrie`, `keysWithPrefixTrie`, `pruneTrie`, `toAscListTrie`, and verified lookup/insert/delete/map laws |
 | [`Data.Queue.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Queue/Dependent.hs) | Size-indexed purely functional FIFO queues (`Queue n a`) with O(1) amortized enqueue/dequeue and total non-empty operations |
+| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy infinite streams (`Stream a`) with productive combinators (`repeatStream`, `iterateStream`, `mapStream`, `zipWithStream`) and finite-prefix bisimulation laws |
 
 ### `dependent-array` {#dependent-array}
 
@@ -235,7 +236,7 @@ on `GHC.Conc.Sync` from `base`. Source: [`dependent-stm/`](https://github.com/Th
 | :--- | :--- |
 | [`Control.Concurrent.STM.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-stm/src/Control/Concurrent/STM/Dependent.hs) | Umbrella re-exporting `STM`, `TVar`, `atomically`, `retry`, `orElse`, `InvTVar`, `DTMVar`, and `DTBQueue` |
 | [`Control.Concurrent.STM.Invariant.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-stm/src/Control/Concurrent/STM/Invariant/Dependent.hs) | `checkSTM`, invariant-carrying `InvTVar a p` (`newInvTVar`, `readInvTVar`, `writeInvTVar`, `modifyInvTVar`, `stateInvTVar`, `waitUntilInvTVar`, `waitUpdateInvTVar`), and synchronizing `DTMVar` |
-| [`Control.Concurrent.STM.TBQueue.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-stm/src/Control/Concurrent/STM/TBQueue/Dependent.hs) | Capacity-indexed two-list FIFO `DTBQueue cap a` requiring `LTNat Zero cap` at creation and preserving `LE sz cap` inside every STM transaction |
+| [`Control.Concurrent.STM.TBQueue.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-stm/src/Control/Concurrent/STM/TBQueue/Dependent.hs) | Capacity-indexed two-list FIFO `DTBQueue cap a` indexed directly by its retained capacity (`LTNat Zero cap` at creation) and preserving `LE sz cap` inside every STM transaction |
 
 ---
 
@@ -435,7 +436,6 @@ inspect :: forall {a} {b}. foreach (f :: a -> b) -> foreach (x :: a) -> Inspect 
 ### `Data.Nat.Dependent` {#datanatdependent}
 
 Source: [on-site `Data/Nat/Dependent.hs`](/source/dependent-base/data/nat/dependent/) ·
-[`Internal.hs`](/source/dependent-base/data/nat/dependent/internal/) ·
 [GitHub](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-base/src/Data/Nat/Dependent.hs)
 
 Peano natural numbers (`Nat`) with `Eq`, `Ord`, `Show`, `Num`, and
@@ -890,7 +890,6 @@ deMorganOr    :: foreach (x :: Bool) -> foreach (y :: Bool) -> not (x || y) :~: 
 ### `Data.Maybe.Dependent` {#datamaybedependent}
 
 Source: [on-site `Data/Maybe/Dependent.hs`](/source/dependent-base/data/maybe/dependent/) ·
-[`Internal.hs`](/source/dependent-base/data/maybe/dependent/internal/) ·
 [GitHub](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-base/src/Data/Maybe/Dependent.hs)
 
 Certified `Maybe` operations with functor and list round-trip laws.
@@ -918,7 +917,6 @@ listToMaybeMaybeToList :: forall a. foreach (mx :: Maybe a) -> listToMaybe (mayb
 ### `Data.Either.Dependent` {#dataeitherdependent}
 
 Source: [on-site `Data/Either/Dependent.hs`](/source/dependent-base/data/either/dependent/) ·
-[`Internal.hs`](/source/dependent-base/data/either/dependent/internal/) ·
 [GitHub](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-base/src/Data/Either/Dependent.hs)
 
 Certified `Either` operations, involution proofs, and sum isomorphisms.
@@ -947,7 +945,6 @@ sumAssocIso          :: forall a b c. Iso (Either (Either a b) c) (Either a (Eit
 ### `Data.Tuple.Dependent` {#datatupledependent}
 
 Source: [on-site `Data/Tuple/Dependent.hs`](/source/dependent-base/data/tuple/dependent/) ·
-[`Internal.hs`](/source/dependent-base/data/tuple/dependent/internal/) ·
 [GitHub](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-base/src/Data/Tuple/Dependent.hs)
 
 Certified pair projections, type isomorphism (`Iso`) combinators, and semiring

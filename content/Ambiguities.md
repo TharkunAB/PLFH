@@ -1,6 +1,6 @@
 ---
 title: "Implementation Notes, Ambiguities, and Errata"
-description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B7), constructor telescopes and data families (C1-C5), extensions and unification boundaries (E1-E4), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1), plugins (P1-P2), fork extensions beyond Proposal #378 (X1-X6), and known limitations (L1-L9), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and runnable in WebAssembly GHCi."
+description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B7), constructor telescopes and source tables (C1-C9), extensions and unification boundaries (E1-E4), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1-M2), plugins (P1-P2), fork extensions beyond Proposal #378 (X1-X6), and known limitations (L1-L22), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and LIMITATIONS.md and runnable in WebAssembly GHCi."
 prev: /changelog/
 next: /status/
 src: content/Ambiguities.md
@@ -11,7 +11,8 @@ This page tracks specification errata, design ambiguities, constructor
 telescopes, extension defaults, termination rules, runtime reflection,
 matchability and coercion, and known limitations in Dependent Haskell for GHC.
 It stays synced with
-[`docs/dependent-haskell/IMPLEMENTATION-NOTES.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/IMPLEMENTATION-NOTES.md)
+[`docs/dependent-haskell/IMPLEMENTATION-NOTES.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/IMPLEMENTATION-NOTES.md),
+[`docs/dependent-haskell/LIMITATIONS.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md),
 and
 [`docs/dependent-haskell/PROPOSAL-378.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md#5-inconsistencies-in-proposal-378-and-their-resolution)
 in [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell).
@@ -19,7 +20,7 @@ For the 56-card tracker against Serokell's Dependent Haskell roadmap, see
 [Roadmap Status](/roadmap/).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`d70a2b528a`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`240bbe92a7`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -57,6 +58,10 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [C3](#c3) | Promotion of a constructor with a post-field telescope | [Nested GADT quantification](/roadmap/#dec-c1c3) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented (L1)</span> | Live promote + `#547` boundary |
 | [C4](#c4) | Dependent record projections &amp; multi-constructor sums | [Dependent sums](/roadmap/#dec-c4) &middot; [Proposal `#282`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0282-record-dot-syntax.rst), [`#583`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0583-hasfield-redesign.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live nested dot |
 | [C5](#c5) | Promotion of a data family instance constructor | [Data family promotion](/roadmap/#closed-cards) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [C6](#c6) | Source tables over a retained constructor telescope | [Function promotion](/roadmap/#closed-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [C7](#c7) | Constructor with a fixed result index in a source table | [Function promotion](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [C8](#c8) | Visible `foreach` argument in a source table | [Dependent products](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [C9](#c9) | Rows from desugared Core for a late indexed table | [Open term evaluator](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | [No list or tuple puns](/roadmap/#dec-e1) &middot; [Proposal `#475`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0475-tuple-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
 | [E2](#e2) | Deprecation of `-XCUSKs` (warns without removing in legacy editions) | [Deprecate CUSKs](/roadmap/#dec-cusks) &middot; [Proposal `#54`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0054-kind-signatures.rst), [GHC `#12928`](https://gitlab.haskell.org/ghc/ghc/-/issues/12928) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `-XCUSKs` warn |
 | [E3](#e3) | Syntactic unification &amp; Miller-pattern / index unification boundaries | [Syntactic unification](/roadmap/#dec-ast) &middot; [GHC `#25121`](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [`#24159`](https://gitlab.haskell.org/ghc/ghc/-/issues/24159) | <span class="ambig-status ambig-status--partly">Partial</span> | Spec note |
@@ -66,6 +71,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [R1](#r1) | `Type.Reflection.Fun` pattern and arrow matchability | [Unsaturated type families](/roadmap/#dec-242) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [GHC `#23193`](https://gitlab.haskell.org/ghc/ghc/-/issues/23193) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
 | [R2](#r2) | Module of a primitive `TyCon` (`GHC.Internal.Prim`) | [Unsaturated type families](/roadmap/#dec-242) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Fun` + `Int64#` |
 | [M1](#m1) | Coercion between matchable (`M`) and unmatchable (`U`) functions | [Visibility coercions](/roadmap/#dec-m1) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst), [`#558`](https://github.com/ghc-proposals/ghc-proposals/issues/558), [GHC `#18863`](https://gitlab.haskell.org/ghc/ghc/-/issues/18863) | <span class="ambig-status ambig-status--implemented">Implemented (#242)</span> | Live `@U` VDQ coerce |
+| [M2](#m2) | Matchable function at an unmatchable arrow (module-local eta families) | [Unsaturated type families](/roadmap/#dec-242) &middot; [Proposal `#242`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [P1](#p1) | Type-evaluation plugins (`typeEvalPlugin`) | [Fork extension X2](#x2) &middot; [Dependent Core](/core/) | <span class="ambig-status ambig-status--deviation">Fork extension (beyond #378)</span> | Spec note |
 | [P2](#p2) | Totality-checking plugins (`totalityCheckPlugin`, `hiVersion 84`) | [Fork extension X3](#x3), [X4](#x4) &middot; [Card 5.5](/overview/#card-refined) | <span class="ambig-status ambig-status--deviation">Fork extension (beyond #378)</span> | Spec note |
 | [L1](#l1) | Promotion of a constructor with a post-field telescope | [Universal promotion](/roadmap/#open-gaps) &middot; [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live promote + class fail |
@@ -73,10 +79,11 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [L3](#l3) | Uncertified call as a retained argument (`U:f`) | [Dependent products](/roadmap/#closed-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented (`U:f`)</span> | Live retained `U:f` |
 | [L4](#l4) | Rewrite rules under `-O1`/`-O2` (boot + verified user rules) | [Open term evaluator](/roadmap/#dec-l4) &middot; [GHC `#27413`](https://gitlab.haskell.org/ghc/ghc/-/issues/27413) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `map` + `(++)` |
 | [L5](#l5) | Class method with dictionary from a constraint (`ClassAppTy`) | [Promote classes](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live constrained `Size a` |
-| [L6](#l6) | Computation over numeric types, literals, &amp; constants | [Closed term evaluator](/roadmap/#dec-l6) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `Int`/`Word`/`Integer` |
+| [L6](#l6) | Computation over numeric types, literals, &amp; constants | [Closed term evaluator](/roadmap/#dec-l6) &middot; [Proposal `#509`](https://github.com/ghc-proposals/ghc-proposals/pull/509) | <span class="ambig-status ambig-status--partly">Partial</span> | Live `Int`/`Word`/`Integer` |
 | [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#closed-cards) &middot; [Dependent Core](/core/) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
-| [L8](#l8) | Unlifted kinds and open primitive literal readback | [Promote unboxed types](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [L8](#l8) | Unlifted kinds and open primitive literal readback | [Promote unboxed types](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--partly">Partial</span> | Spec note |
 | [L9](#l9) | Items deferred to upstream GHC or separate work | [Partial cards](/roadmap/#partial-cards) &middot; [GHC `#25121`](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [`#24159`](https://gitlab.haskell.org/ghc/ghc/-/issues/24159), [`#27642`](https://gitlab.haskell.org/ghc/ghc/-/issues/27642) | <span class="ambig-status ambig-status--partly">Deferred</span> | Spec note |
+| [L10–L22](#open-limitations) | Open compiler, syntax, TH, existential, and totality limits | [LIMITATIONS.md](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md) &middot; [Roadmap open work](/roadmap/#open-gaps) | <span class="ambig-status ambig-status--partly">Open (13 entries)</span> | Catalog |
 
 ### Summary: Fork extensions beyond Proposal #378 {#extensions-summary}
 
@@ -663,6 +670,58 @@ sampleOuter = MkOuter (MkInner (Succ (Succ Zero)) (VCons 'a' (VCons 'b' VNil)))
   unpack strict indexed products before or after a post-field binder
   (`NativeRetainedFamilyField`, `NativeRetainedFamilyResult`).
 
+### C6. Source tables over a retained constructor telescope {#c6}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (240bbe92a7)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Function promotion</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a></span></p>
+
+- **Resolution:** A large elimination can match a constructor with a retained
+  field even when a later field type mentions that field (such as
+  `MkD :: foreach (n :: Nat) -> Vec n Bool -> D`). Its source table reads the
+  fields as a telescope (`dataConSourceTelescope`), supporting mixed ordinary
+  and retained constructors as well as indexed domains. A finite character
+  classifier (`GHC.Core.CharCase`) can return such a constructor with a GADT
+  value in a field (`checkedPromoted`), and a function whose result type has
+  such a constructor (`mkD :: Bool -> D`) receives its table from the indexed
+  builder (`RetainedLargeElim`, `RetainedConFlatFields`, `RetainedConResult`).
+
+### C7. A constructor with a fixed result index in a source table {#c7}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (240bbe92a7)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Function promotion</a></span></p>
+
+- **Resolution:** A function whose body applies a GADT constructor with a fixed
+  result index (such as `TVar :: Nat -> Tm STy` in `mkVar y = TVar y`) receives
+  the equation `mkVar y = 'TVar y`, recovering user type variables by matching
+  the original constructor result type against the function result type (with
+  nominal, reflexive proofs on worker applications; `GadtFixedIndexTable`).
+- **Boundary:** Constructors with a strict field, a context, or a retained
+  field, and data family instance constructors, do not produce equations in
+  this form (`GadtFixedIndexStrictFail`).
+
+### C8. A visible `foreach` argument in a source table {#c8}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (240bbe92a7)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Dependent products</a></span></p>
+
+- **Resolution:** A function with a visible `foreach` argument such as
+  `pick :: foreach (s :: Sort) -> Repl -> Tm s` receives an indexed source table
+  `T:pick :: forall (s :: Sort) -> Repl -> Tm s` whose required binder replaces
+  the `foreach` binder in later types (`ForeachResultIndexTable`).
+- **Boundary:** A later argument mentioning the `foreach` binder, an unused
+  `foreach` binder, or an ordinary function calling such a table does not yet
+  produce a table.
+
+### C9. Rows from desugared Core for a late indexed table {#c9}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (240bbe92a7)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Open term evaluator</a></span></p>
+
+- **Resolution:** A late indexed table (whose defining module never mentions
+  the owner in a type) compiles the owner's final Core and falls back to
+  desugared rows when the final RHS fails to compile to rows under the same
+  soundness conditions as early tables (no HPC, no Core/late plugin, and no
+  active local rewrite rule on the owner or a reachable helper). If final Core
+  compiles to different rows (for example after CSE aliasing), the owner gets
+  no table (`DesugaredRowsTable`, `DesugaredRowsNested`, `DesugaredRowsCse`,
+  `DesugaredRowsRuleFail`, `RetainedSortPick`).
+
 ---
 
 ## E. Extensions
@@ -838,8 +897,9 @@ opaqueStuck _ = Refl
   `-Wnon-total-bindings` on `f` while keeping `f` uncertified in types. Without
   `-XDependentTypes`, the lexer warns under `-Wunrecognised-pragmas` and ignores
   these pragmas.
-- **Status:** Implemented in both certifiers
-  ([`43f6eef884`](https://github.com/TharkunAB/dependent-ghc/commit/43f6eef884),
+- **Status:** Implemented in both certifiers (including mutual pairs such as
+  `eval`/`apply` when every member carries the pragma;
+  [`43f6eef884`](https://github.com/TharkunAB/dependent-ghc/commit/43f6eef884),
   [`24dd1aca2e`](https://github.com/TharkunAB/dependent-ghc/commit/24dd1aca2e),
   [`755497baf5`](https://github.com/TharkunAB/dependent-ghc/commit/755497baf5),
   [`7ee0fbb35e`](https://github.com/TharkunAB/dependent-ghc/commit/7ee0fbb35e)). See
@@ -988,6 +1048,26 @@ coerceVisible :: S
 coerceVisible = coerce @(forall t. t -> t) id
 ```
 
+### M2. A matchable function at an unmatchable arrow {#m2}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (240bbe92a7)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#dec-242">Unsaturated type families</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0242-unsaturated-type-families.rst">Proposal #242</a></span></p>
+
+- **Difference:** Proposal #242 has no subsumption between matchable (`M`) and
+  unmatchable (`U`) arrows. GHC accepts a matchable function where an
+  unmatchable arrow is expected in two places: a parameter of a promoted term
+  function (`compM Fin Succ Zero`) and a visible argument of a promoted data
+  constructor (`FNode S FLeaf`, where the field has type
+  `foreach (g :: Nat -> Nat)`). The argument elaborates to a closed module-local
+  eta family with unmatchable arrows, which acts as a type lambda root so a
+  third module can equate identical types written in two modules. Ordinary type
+  families and type synonyms keep Proposal #242's strict rule, and GHC always
+  rejects `U` where `M` is expected (`Note [Matchability forgetfulness in
+  visible type applications]` in `GHC.Tc.Gen.HsType`).
+- **Reason:** Rule `Sub_Fun` of Eisenberg's thesis (§6.4.2) and Kiss et al.
+  (ICFP 2019) justify eta-expanding a matchable constructor into an unmatchable
+  function; going from `M` to `U` drops injectivity and generativity without
+  adding assumptions.
+
 ---
 
 ## P. Plugins
@@ -1055,14 +1135,14 @@ but that `TharkunAB/dependent-ghc` does not yet accept, or accepts only in part.
   (`LTNat :: foreach (z :: Nat) -> (n ~ plus m (Succ z)) => Cmp m n`) or a
   single retained field with a computed result index could not be promoted.
 - **Resolution:** GHC now promotes retained constructors with post-field type
-  or nominal equality binders (`dcTeleBndrs`) and retained constructors with a
-  result equality (`dcEqSpec`). Each post-field nominal equality becomes an
-  inferred `CoVar` binder (`Phantom` role); type-level applications emit a
-  Wanted nominal equality, and type-family LHS patterns bind a fresh pattern
-  `CoVar` in `CoAxBranch.cab_cvs`.
-- **Remaining boundary:** Constructors with prefix contexts or post-field
-  **class** constraints (`Show a =>`) remain unpromotable per accepted GHC
-  Proposal `#547`.
+  or nominal equality binders (`dcTeleBndrs`), retained constructors with a
+  computed result equality (`dcEqSpec`), and constructors with several retained
+  fields. Each post-field nominal equality becomes an inferred `CoVar` binder
+  (`Phantom` role); type-level applications emit a Wanted nominal equality, and
+  type-family LHS patterns bind a fresh pattern `CoVar` in `CoAxBranch.cab_cvs`.
+- **Remaining boundary:** Constructors with prefix contexts, post-field
+  **class** constraints (`Show a =>`), or strict positional fields remain
+  unpromotable (see [Proposal `#547`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0547-no-constraints-in-kinds.rst) and [L10](#l10)).
 
 Promoting `LTNat` with a post-field nominal equality now compiles live in
 WebAssembly GHCi:
@@ -1211,14 +1291,17 @@ appendCons _ _ _ = Refl
   method (`g :: Size a => foreach (x :: a) -> Vec Char (size x) -> Int`) at a
   concrete argument (`g True v`) failed because `size @Bool $dSize True` stayed
   stuck.
-- **Resolution:** Wave 10 generalized `ClassAppTy` / `IfaceClassAppTy` to
-  multi-parameter, polymorphic, and constrained class instances, reducing class
+- **Resolution:** `ClassAppTy` / `IfaceClassAppTy` support ground,
+  polymorphic, constrained, and multi-parameter class instances, reducing class
   methods in types via certified instances and verified superclass dictionary
-  projections. Waves 13–15 added unary method headers with reordered specified
-  and required class arguments: source equations use the checked selector
-  telescope to recover the class predicate and its instance, while an eligible
-  rigid dictionary stays in the index as an opaque method application
-  (`NativePromotedClassHeader`, `NativeScopedRequiredHeader`).
+  projections. Checked unary methods can return boxed `I#` integer literals,
+  support reordered specified and required class method headers
+  (`NativePromotedClassHeader`, `NativeScopedRequiredHeader`), inspect
+  same-module instances with superclass fields (`LocalOrdDefaults`), and refine
+  rigid type arguments inside GADT equality branches before dictionary selection
+  (`NativeScopedRigidHeader`). Curried scoped calls (`(==)`, `max`, `(<>)`;
+  `NativeScopedBinary`) and polymorphic scoped methods (`fmap`;
+  `NativeScopedHigher`) preserve abstract indices across interfaces.
 
 Both the constrained polymorphic `g` and the concrete `Size Bool` call now
 compile live in WebAssembly GHCi:
@@ -1257,11 +1340,14 @@ goodMethod v = g True v
   results (including in lists), `fromIntegral`, numeral-first `List Int`
   equalities (`[2, 4, 6] :~: doubleAll [1, 2, 3]`), promoted string literals at
   kind `List Char` (`"abc"`), certified guard/`if` `Num` instances, bare and
-  `-O1` imported 0-ary top-level constants (`two :~: 2`, `addOne two :~: 3`,
-  `double two`), and calls of total functions returning dependent pairs
-  (`DepPairInType`).
-- **Still open / boundaries:** Arbitrary uncertified `Num` instances remain
-  outside closed evaluation.
+  imported 0-ary top-level constants (`two :~: 2`, `addOne two :~: 3`,
+  `double two`), `Num`-polymorphic specialization at `Natural`
+  (`NaturalSpecialisedCall`), `NegativeLiteral` reduction at `Int`/`Word`/
+  `Integer`/`Float`/`Double`, standalone overloaded strings (`pack` for `Text`),
+  and calls of total functions returning dependent pairs (`DepPairInType`).
+- **Still open / boundaries:** Specialization at a user `Num` instance stays
+  unreduced (`GHC-70565`), because closed-call arguments require a literal of a
+  supported kind.
 
 Closed calls over `Int`, `Word`, small `Integer`, `length`, numeral-first
 `List Int`, and `List Char` string literals all reduce live in WebAssembly GHCi:
@@ -1318,7 +1404,7 @@ closedStr = Refl
   decoupled coercion equality/maps from `coercionType`, and enforced
   homogeneity in `GHC.Core.Lint`. See the formal rules in
   [Dependent Core](/core/).
-- **Status:** Implemented and closed in `ROADMAP.md` (`72a72fbbf7`).
+- **Status:** Implemented and closed in `ROADMAP.md` (`240bbe92a7`).
 
 ### L8. Unlifted kinds and open primitive literal readback {#l8}
 
@@ -1351,6 +1437,29 @@ closedStr = Refl
   soundness proof in `dependent-haskell-core` covers the core fragment;
   extensions beyond that kernel are tracked separately while `GHC.Core.Lint`
   validates the compiler IR.
+
+### L10–L22. Open compiler and language limitations {#open-limitations}
+
+The full, regularly audited catalog of open limitations lives in
+[`docs/dependent-haskell/LIMITATIONS.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md)
+(synced at `240bbe92a7`). Each stable entry below links directly to its full
+reproducer, compiler location, and workaround:
+
+| Entry | Open limitation | Summary &amp; primary boundary |
+| :--- | :--- | :--- |
+| <span id="l10">[**L10**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l10-promotion-of-a-retained-constructor-remaining-shapes)</span> | Promotion of a retained constructor: remaining shapes | Strict positional fields (`GHC-83605`), class/prefix contexts (`GHC-28374`), retained records mixing retained and ordinary constructors or placing the retained field non-first. |
+| <span id="l11">[**L11**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l11-domains-of-retained-binders)</span> | Domains of retained binders | Newtype and unboxed domains (`GHC-83605`), `Type` domains outside complete value signatures, strict/unpacked annotations on scoping retained fields. |
+| <span id="l12">[**L12**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l12-positions-that-do-not-accept-foreach)</span> | Positions that do not accept `foreach` | Kinds (`GHC-43582`), expression signatures, unannotated inferred bindings, `SPECIALISE`, higher-rank `forall` under `foreach` in fields, type-family constraints on `foreach` indices, type `case` in expression annotations. |
+| <span id="l13">[**L13**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l13-pattern-matching-on-retained-values)</span> | Pattern matching on retained values | Missing `t ~ 'C fields` in `case` over retained-field constructors, literal/constructor patterns on opaque retained `Int`, expression signatures inside dependent branches not seeing scrutinee refinement, nested retained patterns with later linear args or type `case`. |
+| <span id="l14">[**L14**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l14-calls-in-types-that-do-not-reduce)</span> | Calls in types that do not reduce | Computed-index field matches without explicit equality telescopes, recursive local `where` helpers in open calls, open calls to constrained functions or source-table-less `Data.Char` functions, non-structural local functions under `-XStrict`/`-fhpc`/`SPECIALISE` (soundness gate). |
+| <span id="l15">[**L15**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l15-closed-evaluation-and-imported-tables)</span> | Closed evaluation and imported tables | Closed calls inside typed quotations or under `ExplicitLevelImports` (`GHC-70565`), JS external interpreter same-module closed calls, importer orphan rules vs provider closed calls. |
+| <span id="l16">[**L16**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l16-retained-arguments)</span> | Retained arguments | Prior GHCi command bindings, immediate lambdas under `-XStrict`, constructor applications on unindexed retained types when the result mentions the argument (`GHC-83605`). |
+| <span id="l17">[**L17**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l17-compiler-options-and-backends)</span> | Compiler options and backends | Native dependent Core rejects `-fwrite-if-simplified-core` (`GHC-47213`), profiling (`-prof`), `latePlugin`, and the JS backend; opaque call refinement rejects `-fhpc`/`-prof`/source notes. |
+| <span id="l18">[**L18**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l18-template-haskell)</span> | Template Haskell | `foreach` signatures inside typed quotations, `reify 'MkT` (`DataConI`) losing `foreach` binders compared to `reify ''T`, no TH representation for class method headers or non-arrow modifiers. |
+| <span id="l19">[**L19**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l19-existential-types)</span> | Existential types | Remaining draft `#473`/`#523` items: pattern synonyms with `exists` results (`GHC-61428`), `Witness` on expressions, non-`Type` `exists` bodies, `@Pack` with `(/\#)`, result indices placing a late binder under a `TyCon`. |
+| <span id="l20">[**L20**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l20-visible-forall-in-pattern-synonyms)</span> | Visible `forall` in pattern synonyms | Late contexts or late existentials after a value arrow (`GHC-83607`); late binders must be result-determined. |
+| <span id="l21">[**L21**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l21-boot-and-signature-files)</span> | Boot and signature files | Type families with class constraints in their kind cannot be declared in `hs-boot` or Backpack signature files. |
+| <span id="l22">[**L22**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l22-the-totality-and-positivity-checks)</span> | Totality and positivity checks | 14 cataloged cases (`C1`–`C14`): open type families in fields (soundness), kind-polymorphic existentials in indices, derived `Eq`/`Show` `patError` branches, structural recursion under equality constraints, boot-library verdicts (`isTrue#`, `IO`/`STM`, `realWorld#`), inductive-only productivity (addressed by `Dependent.Plugin.Productivity`), and trusted-boundary pragmas. |
 
 ---
 

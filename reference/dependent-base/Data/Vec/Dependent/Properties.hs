@@ -2,13 +2,17 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DependentTypes #-}
 {-# LANGUAGE ExplicitNamespaces #-}
--- Required at -O2: GHC rejects the final-Core checked equation for 'appendVec'
--- when rewrite rules are enabled (GHC-83605).
+-- Required at -O1 and -O2: GHC rejects the final-Core checked equation for
+-- 'appendVec' when rewrite rules are enabled (GHC-83605). No rule mentions
+-- 'appendVec'.
 {-# OPTIONS_GHC -fno-enable-rewrite-rules #-}
 
 {- | Congruence, indexing, splitting, and concatenation laws for length-indexed
 vectors.
 -}
+-- Keep these laws out of "Data.Vec.Dependent". In the module that defines
+-- 'appendVec', GHC cannot reduce an open call of 'appendVec' in a type
+-- (GHC-70566).
 module Data.Vec.Dependent.Properties (
     SplitVec,
     vconsCong,
@@ -65,7 +69,7 @@ appendVecNilR ::
     appendVec xs (VNil :: Vec a Zero) :~~: xs
 appendVecNilR VNil = HRefl
 appendVecNilR (VCons _x xs) =
-    case appendVecNilR @a xs of
+    case appendVecNilR xs of
         HRefl -> HRefl
 
 -- | Associativity of 'appendVec' (heterogeneous equality).
@@ -77,7 +81,7 @@ appendVecAssoc ::
     appendVec (appendVec xs ys) zs :~~: appendVec xs (appendVec ys zs)
 appendVecAssoc VNil _ _ = HRefl
 appendVecAssoc (VCons _x xs) ys zs =
-    case appendVecAssoc @a xs ys zs of
+    case appendVecAssoc xs ys zs of
         HRefl -> HRefl
 
 {- | Split a vector of length @plus n m@ into a prefix and suffix paired with a
@@ -90,6 +94,6 @@ splitAtAppendVec ::
     SplitVec a n m xs
 splitAtAppendVec Zero xs = Pair VNil (Pair xs Refl)
 splitAtAppendVec (Succ n) (VCons x xs) =
-    case splitAtAppendVec @a @m n xs of
+    case splitAtAppendVec n xs of
         Pair left (Pair right eq) ->
             Pair (VCons x left) (Pair right (case eq of Refl -> Refl))

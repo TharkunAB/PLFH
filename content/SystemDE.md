@@ -131,6 +131,25 @@ A function taking a `%L` argument still has an ordinary programmatic body by
 default: checking the argument constrains the caller, not the result, until
 separate logical-result checking is added.
 
+### Future module-local defaults (`-XLogical` and `-XLogicalData`)
+
+Once the core logical-mode syntax stabilizes, the proposal sketches a pair of
+module-local default extensions mirroring `-XStrict` and `-XStrictData`:
+
+- **`-XLogicalData`** defaults every `data` and `newtype` declaration in the
+  module to the logical fragment (strict positivity, guarded recursion, logical
+  constructor arrows, and universe checking once stratified), with an explicit
+  programmatic opt-out (`data %P` or a pragma) for negative or coinductive
+  types.
+- **`-XLogical`** implies `-XLogicalData` and defaults every `->`, `foreach`,
+  and `forall` binder written in the module to `%L`, with explicit `%P` as the
+  escape hatch (mirroring `~` under `-XStrict`).
+
+These defaults stay strictly module-local so imported programmatic modules keep
+`%P` signatures, require explicit rules for inferred bindings, `deriving`, and
+Template Haskell, and keep termination mode orthogonal to evaluation order
+(`-XLogical` remains distinct from `-XStrict`).
+
 ### Checked equality reflection (`reflectEq`) across module boundaries
 
 Combined with `-XDependentTypes` and the experimental opt-in flag
@@ -186,10 +205,33 @@ than replacing it:
   while rejecting `partial b = if b then Just undefined else Nothing`, feeding
   checked evidence back to separate-compilation callers.
 
-## 5. Open work and adoption criteria
+## 5. Logical soundness obligations and adoption criteria
+
+Establishing full logical consistency (uninhabitedness of `Void`) for the
+logical fragment requires four conditions together (specified in
+`specs/logical-equality.rst` at `6129655bc7`):
+
+1. **Termination modality and mode separation:** Ban general recursion, partial
+   matches (`patError`), exceptions, `IO`, and `unsafeCoerce` from `%L`, admit
+   only structural or well-founded recursion, and prove that programmatic (`%P`)
+   terms cannot enter logical positions (including erased arguments and equality
+   witnesses).
+2. **Strict positivity and guarded recursive newtypes:** Require every logical
+   datatype to be strictly positive (ruling out `data Bad = Bad (Bad -> Void)`)
+   and reject unguarded recursive `newtype` declarations in `%L`.
+3. **Universe stratification:** GHC currently inherits `Type :: Type`, which
+   admits Hurkens' paradox even without general recursion and with strict
+   positivity. Logical consistency therefore requires stratified logical
+   universes (`Type 0 : Type 1 : ...`) rather than termination and positivity
+   alone.
+4. **Normalization to consistency:** Prove normalization (for example via
+   Normalization by Evaluation or a logical-relations model) for the logical
+   fragment so uninhabitedness of `Void` follows from progress and canonical
+   forms — subject to Gödel's second incompleteness theorem (consistency up to
+   level `n` requires a metatheory of at least level `n`).
 
 Before `system-de` is considered for adoption into `dependent-haskell`, the
-branch handoff identifies five open milestones:
+branch handoff identifies five open implementation milestones:
 
 1. **Checked logical results &amp; separate compilation:** verify logical
    outputs of named functions (tracking body and `RULE` dependencies so editing
@@ -205,10 +247,12 @@ branch handoff identifies five open milestones:
 4. **Broaden backend &amp; driver support:** move beyond the opt-in native
    object-backend producer to support check-only interface writes, bytecode /
    GHCi, `.hie`, profiling, and arbitrary mixed declaration groups.
-5. **Lazy semantics correspondence:** bridge GHC's Core coercion checks to the
-   branch's standalone Lean 4 motive proof (`FixedParameters.lean`) and account
-   for Haskell's observable exceptions, `seq`, and sharing before expanding
-   automatic erasure.
+5. **Lazy semantics, logical consistency, and default-mode ergonomics:** bridge
+   GHC's Core coercion checks to the standalone Lean 4 motive proof
+   (`FixedParameters.lean`), account for Haskell's observable exceptions, `seq`,
+   and sharing before expanding automatic erasure, enforce strict positivity and
+   universe stratification for logical sorts, and specify `-XLogical` /
+   `-XLogicalData`.
 
 ## References &amp; primary sources
 

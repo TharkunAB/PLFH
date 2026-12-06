@@ -9,9 +9,49 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`d70a2b528a`](https://github.com/TharkunAB/dependent-ghc/commit/d70a2b528a). Report
+[`240bbe92a7`](https://github.com/TharkunAB/dependent-ghc/commit/240bbe92a7). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `240bbe92a7` (2026-12-06, `hiVersion 85`): retained-field source tables, matchability forgetfulness (`M2`), `LIMITATIONS.md` audit, and `dependent-libraries` 0.1.1 / 0.2.0 natural-style cleanup
+
+- **Compiler (`d70a2b528a..240bbe92a7`, `hiVersion 85`):**
+  - **Retained-constructor source tables (`C6`–`C9`):** promoted constructors
+    with several retained fields; built large eliminations, `CharCase`
+    classifiers, and indexed source tables over retained constructor
+    telescopes, fixed-index GADT constructors, and visible `foreach` owners;
+    supported telescope equality proofs and desugared-Core fallback rows for
+    late indexed tables at `-O1`/`-O2`; enforced hereditary strict positivity
+    in `retainedSourceDataType`.
+  - **Matchability forgetfulness (`M2`):** accepted matchable functions at
+    unmatchable arrow positions in promoted term-function parameters and
+    visible promoted constructor arguments via module-local eta families that
+    act as type lambda roots across modules.
+  - **CoreOpt, Rewriter, and Interface fixes:** avoided unconditionally
+    inlining live table-owning `Id`s in `RetainedCore`, checked reused binder
+    `Unique`s in annotations and dependent `RULE` types, normalized named
+    opaque values in runtime indices and substituted scrutinees, zonked
+    rewritten types in `checkZappedRedn`, ignored multiplicities in the native
+    unfolding type check (`lintEqType`), and kept local-family-instance
+    candidates out of early batch `B0`.
+  - **Specification &amp; Limitations sync:** synced [Dependent Core](/core/),
+    [Roadmap Status](/roadmap/), and [Implementation Notes &amp; Errata](/ambiguities/)
+    with `CORE.md`, `IMPLEMENTATION-NOTES.md` (`C6`–`C9`, `M2`), and the new
+    `LIMITATIONS.md` (`L1`–`L22`) catalog; updated [System DE [WIP]](/system-de/)
+    with the four logical soundness obligations and future `-XLogical` /
+    `-XLogicalData` defaults from `system-de@6129655bc7`.
+- **Libraries (`TharkunAB/dependent-libraries@8c28c58`) &amp; WebAssembly:**
+  - Updated all eight preloaded `dependent-libraries` packages in the unified
+    WebAssembly bundle (`dependent-base`/`dependent-linear`/`dependent-array`
+    `0.1.1.0`, `dependent-math`/`dependent-containers`/`dependent-transformers`/
+    `dependent-mtl`/`dependent-stm` `0.2.0.0`): merged 13 `.Internal` modules
+    into their public modules, retained sizes directly in `Sequence` and rank
+    in `HNode` without `SNat` witnesses, indexed `DTBQueue` directly by its
+    retained capacity, and dropped redundant `-fwrite-source-equations` and
+    `AllowAmbiguousTypes` pragmas (`-1,500` net LOC).
+  - Re-synced `/source/dependent-base/` and [Dependent Libraries](/dependent-libraries/),
+    and rebuilt both the `wasm32-wasi` cross-compiler and browser `rootfs.tar.gz`
+    on `240bbe92a7`.
 
 ## `d70a2b528a` (Wave 22): Core/STG code-generation, simplification, and `CoreTidy` improvements
 

@@ -1,7 +1,5 @@
-{-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DependentTypes #-}
-{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE ListTuplePuns #-}
 
 -- | Length, concatenation, functor, and reversal laws for ordinary lists.
@@ -108,9 +106,8 @@ lengthMap ::
     foreach (f :: a -> b) ->
     foreach (xs :: [a]) ->
     size (map f xs) :~: size xs
-lengthMap f = \case
-    [] -> Refl
-    _ : xs -> congSucc (lengthMap f xs)
+lengthMap _ [] = Refl
+lengthMap f (_ : xs) = congSucc (lengthMap f xs)
 
 -- | 'zip' produces a list whose length is the minimum of the input lengths.
 lengthZip ::
@@ -178,13 +175,11 @@ lengthShunt ::
     foreach (xs :: [a]) ->
     foreach (acc :: [a]) ->
     size (shunt xs acc) :~: plus (size xs) (size acc)
-lengthShunt [] _ = Refl
-lengthShunt (x : xs) acc =
-    trans (lengthShunt xs (x : acc)) (plusSucc (size xs) (size acc))
+lengthShunt xs acc = lengthReverseOnto xs acc
 
 -- | 'reverseShunt' preserves the length of a list.
 lengthReverseShunt :: forall a. foreach (xs :: [a]) -> size (reverseShunt xs) :~: size xs
-lengthReverseShunt xs = trans (lengthShunt xs []) (plusZero (size xs))
+lengthReverseShunt xs = lengthReverse xs
 
 -- | Shunting @xs@ onto @ys@ reverses @xs@ and appends @ys@.
 shuntAppend ::
