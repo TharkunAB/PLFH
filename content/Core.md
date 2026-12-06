@@ -11,7 +11,7 @@ implemented in
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
 (synced with
 [`docs/dependent-haskell/CORE.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/CORE.md)
-at revision `240bbe92a7`). It defines the Core syntax, context and relevance
+at revision `c7d5574bd0`). It defines the Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,
 source-equation certification, interface serialization, and erasure to STG.
@@ -341,13 +341,18 @@ existential `ck`. A superclass selector cannot bind `ck` in its result, so
 `(~~)` has no ordinary superclass selector (`Note [The HEq# evidence telescope]`
 in `GHC.Builtin.WiredIn.Types`).
 
-A direct late type variable can also refine an index with a different kind: for
+A late type variable (or a monotype mentioning a late type variable, such as
+`AtM :: foreach (n :: Nat) -> forall (i :: Fin n) -> AtM n (Just i)`) can also
+refine an index with a different kind: for
 `At :: foreach (n :: Nat) -> forall (i :: Fin n) -> At n i`, the worker takes
-`c :: m ~# n` followed by `d :: (j |> Fin c) ~# i` (both equalities are
-homogeneous). The `dcRetainedResultProofs` suffix places both proofs after `n`
-and `i`, with a named binder on the first proof because the second proof refers
-to it; the interface reader regenerates these binders from the source `EqSpec`s,
-and the promoted constructor keeps its source binders and source result `At n i`.
+`c :: m ~# n` followed by `d :: (j |> Fin c) ~# i`; for a non-variable
+right-hand side such as `Just i`, the worker casts the right-hand side by the
+inverse lifted kind coercion, `d :: m' ~# (Just i |> sym (Maybe (Fin c)))` (both
+equalities are homogeneous). The `dcRetainedResultProofs` suffix places both
+proofs after `n` and `i`, with a named binder on the first proof because the
+second proof refers to it; the interface reader regenerates these binders from
+the source `EqSpec`s, and the promoted constructor keeps its source binders and
+source result.
 
 Each retained field enters scope over subsequent field types, later
 `dcTeleBndrs`, and `dcEqSpec` equations in source order. A retained field that

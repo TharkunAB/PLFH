@@ -18,7 +18,7 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, revision `240bbe92a7`, synced 2026-12-06) against
+(branch `dependent-haskell`, revision `c7d5574bd0`, synced 2026-12-06) against
 the **56 cards** tracked in
 [`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).
@@ -309,7 +309,7 @@ were completed in upstream GHC and verified against regressions in the fork.
 | [Data family promotion](https://ghc.serokell.io/dh#data-family-promotion) | Pending ([Proposal #456](https://github.com/ghc-proposals/ghc-proposals/discussions/456), [GHC #15245](https://gitlab.haskell.org/ghc/ghc/-/issues/15245)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision C5</span> | Constructors of checked instances promote (including poly-kinded, unlifted, and representation-polymorphic newtypes); retained instance constructors support existential/late binders, post-field nominal equalities, and refined results ([C5](/ambiguities/#c5)). | `NativeDataFamilyPromotion`, `NativeDataFamilyPrimitiveFields`, `NativeRetainedFamilyField`, `NativeRetainedFamilyResult`, `DataFamilyDepMatch` |
 | [Homogeneous equality](https://ghc.serokell.io/dh#homogeneous-equality) | Pending ([GHC #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Core primitive equalities `~#`, `~R#`, and `~P#` each bind one shared kind (`forall k. k -> k -> CONSTRAINT ZeroBitRep`). Heterogeneous intermediate solver equalities retain both endpoints during typechecking ([Dependent Core](/core/), [L7](/ambiguities/#l7)). | `RoadmapHomogeneousEquality`, `HomEqUnliftedKindDeferred` |
 | [Visible class variables](https://ghc.serokell.io/dh#visible-class-variables) | Pending ([Proposal #267](https://github.com/ghc-proposals/ghc-proposals/pull/267), [GHC #25352](https://gitlab.haskell.org/ghc/ghc/-/issues/25352), [#26247](https://gitlab.haskell.org/ghc/ghc/-/issues/26247)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | `-XClassMethodHeaders` (provisional Proposal #267; implies `-XRequiredTypeArguments`) supports visible method headers such as `bitSize b :: Int`, polymorphic and wildcard type patterns, `DeriveAnyClass`, `GeneralizedNewtypeDeriving`, and `hs-boot` interfaces. | `VisibleClassVariables`, `VisibleClassVarsWildcards`, `VisibleClassVarsGndClient`, `VisibleClassVarsBootOk` |
-| [Visible forall in pattern synonyms](https://ghc.serokell.io/dh#visible-forall-in-pattern-synonyms) | Pending ([GHC #23704](https://gitlab.haskell.org/ghc/ghc/-/issues/23704)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Visible `forall` binders in pattern synonyms work across declarations, matching, Template Haskell, and interfaces. Interleaved groups after value arguments require every late binder to be determined by the result; late contexts require separate evidence rules. | `PatSynVisForAll`, `PatSynInterleaved`, `PatSynVisForAllTh` |
+| [Visible forall in pattern synonyms](https://ghc.serokell.io/dh#visible-forall-in-pattern-synonyms) | Pending ([GHC #23704](https://gitlab.haskell.org/ghc/ghc/-/issues/23704)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Visible `forall` binders in pattern synonyms work across declarations, matching, Template Haskell, and interfaces, including interleaved late universals, late existentials, and late provided contexts (`PatSynLateStep`, `hiVersion 86`, [L20](/ambiguities/#l20)). | `PatSynVisForAll`, `PatSynInterleaved`, `PatSynLateSteps`, `PatSynLateStepsO2`, `PatSynVisForAllTh` |
 | [Existential quantification](https://ghc.serokell.io/dh#existential-quantification) | Pending ([Proposal #473](https://github.com/ghc-proposals/ghc-proposals/pull/473)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | `exists` types (including multi-binder and interleaved `exists`/`/\`), implicit packing, `Pack`, `withEvidence`, and lazy implicit opening of qualified pairs `C /\ t` across applications, tuples, lists, `if`, `case`, singleton `let`, equations, and lambdas work. | `NativeExistsQualifiedPack`, `NativeExistsQualifiedOpen`, `NativeExistsTierB`, `RoadmapExistentialQuantification` |
 | [Closed term evaluator](https://ghc.serokell.io/dh#closed-term-evaluator) | Pending ([Proposal #509](https://github.com/ghc-proposals/ghc-proposals/pull/509)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L6</span> | Card example works; closed calls over `Natural`, `Char`, `Bool`, `Int`, `Word`, `Integer` (`'IS`, `'IP`, `'IN`), `Double`, `Float`, `fromIntegral`, numeral-first `List Int` equalities, lists, boxed data, and certified guard/`if` `Num` instances evaluate ([decision](#dec-l6), [L6](/ambiguities/#l6)). | `RoadmapClosedTermEvaluator`, `RoadmapClosedTermEvaluatorWord`, `RoadmapClosedTermEvaluatorInteger`, `DependentPromotedLiterals` |
 | [Open term evaluator](https://ghc.serokell.io/dh#open-term-evaluator) | Pending ([GHC #27413](https://gitlab.haskell.org/ghc/ghc/-/issues/27413)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L4</span> | Card example `id a`, open list equations, mutual indexed SCCs, term-only imported callees, imported instance methods (`bimap`/`fmap`/`foldr`), bare and imported 0-ary constants (at `-O0` via `ghc.type-eval-bodies.v1`), and sub-pattern recursion reduce; boot-library rules and equationally verified user rules trusted at `-O1`/`-O2` ([decision](#dec-l4), [L4](/ambiguities/#l4), [T1](/ambiguities/#t1)). | `NativeOpenIdentity`, `NativeOpenMap`, `OpenTypeEvalO0`, `VerifiedUserRulesLocal`, `VerifiedUserRulesImported` |
@@ -376,7 +376,7 @@ mechanization work) and 3 aggregate cards that depend on them.
 
 ## 4. Open cards (0 of 56) {#open-cards}
 
-In `docs/dependent-haskell/ROADMAP.md` at `240bbe92a7`, **zero cards remain
+In `docs/dependent-haskell/ROADMAP.md` at `c7d5574bd0`, **zero cards remain
 unimplemented**: all 56 cards from Serokell's roadmap are either closed (`51`,
 comprising 25 upstream completed and 26 implemented in the fork) or partial
 (`5`, comprising 2 leaf cards and 3 aggregates). `Promote syntactic sugar`
@@ -448,7 +448,7 @@ onlyTrue = Refl
   ([L15](/ambiguities/#l15)), retained arguments ([L16](/ambiguities/#l16)),
   compiler options and backends ([L17](/ambiguities/#l17)), Template Haskell
   ([L18](/ambiguities/#l18)), existential types ([L19](/ambiguities/#l19)),
-  visible `forall` in pattern synonyms ([L20](/ambiguities/#l20)), boot and
+  visible `forall` in pattern synonyms ([L20](/ambiguities/#l20), implemented in `c7d5574bd0`), boot and
   signature files ([L21](/ambiguities/#l21)), and the totality and positivity
   checks ([L22](/ambiguities/#l22)).
 

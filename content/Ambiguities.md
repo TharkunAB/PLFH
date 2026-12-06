@@ -1,6 +1,6 @@
 ---
 title: "Implementation Notes, Ambiguities, and Errata"
-description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B7), constructor telescopes and source tables (C1-C9), extensions and unification boundaries (E1-E4), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1-M2), plugins (P1-P2), fork extensions beyond Proposal #378 (X1-X6), and known limitations (L1-L22), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and LIMITATIONS.md and runnable in WebAssembly GHCi."
+description: "Live record of GHC Proposal #378 errata, Dependent Haskell design ambiguities (B1-B7), constructor telescopes and source tables (C1-C10), extensions and unification boundaries (E1-E4), termination (T1-T2), runtime reflection (R1-R2), matchability and coercion (M1-M2), plugins (P1-P2), fork extensions beyond Proposal #378 (X1-X6), and known limitations (L1-L22), synced with docs/dependent-haskell/IMPLEMENTATION-NOTES.md and LIMITATIONS.md and runnable in WebAssembly GHCi."
 prev: /changelog/
 next: /status/
 src: content/Ambiguities.md
@@ -20,7 +20,7 @@ For the 56-card tracker against Serokell's Dependent Haskell roadmap, see
 [Roadmap Status](/roadmap/).
 
 Every runnable block on this page executes live against the shipped WebAssembly
-GHCi compiler (`240bbe92a7`). Click **Check in GHCi (Wasm)** or
+GHCi compiler (`c7d5574bd0`). Click **Check in GHCi (Wasm)** or
 **Verify Failure (Wasm)** to observe the live behavior, or click **Edit** to
 test variations directly in the browser.
 
@@ -62,6 +62,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [C7](#c7) | Constructor with a fixed result index in a source table | [Function promotion](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [C8](#c8) | Visible `foreach` argument in a source table | [Dependent products](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [C9](#c9) | Rows from desugared Core for a late indexed table | [Open term evaluator](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
+| [C10](#c10) | Dependent match on a type with retained constructors | [Dependent products](/roadmap/#closed-cards) &middot; [Proposal `#378`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [E1](#e1) | `-XDependentTypes` does not imply `NoListTuplePuns` | [No list or tuple puns](/roadmap/#dec-e1) &middot; [Proposal `#475`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0475-tuple-syntax.rst) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `IO ()` + puns |
 | [E2](#e2) | Deprecation of `-XCUSKs` (warns without removing in legacy editions) | [Deprecate CUSKs](/roadmap/#dec-cusks) &middot; [Proposal `#54`](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0054-kind-signatures.rst), [GHC `#12928`](https://gitlab.haskell.org/ghc/ghc/-/issues/12928) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Live `-XCUSKs` warn |
 | [E3](#e3) | Syntactic unification &amp; Miller-pattern / index unification boundaries | [Syntactic unification](/roadmap/#dec-ast) &middot; [GHC `#25121`](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [`#24159`](https://gitlab.haskell.org/ghc/ghc/-/issues/24159) | <span class="ambig-status ambig-status--partly">Partial</span> | Spec note |
@@ -83,7 +84,7 @@ GHC already deviates from the Agda default for function bodies (see [B1](#b1)).
 | [L7](#l7) | Homogeneous equality (`~#`, upstream GHC `#17368`) | [Homogeneous equality](/roadmap/#closed-cards) &middot; [Dependent Core](/core/) &middot; [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Spec note |
 | [L8](#l8) | Unlifted kinds and open primitive literal readback | [Promote unboxed types](/roadmap/#closed-cards) | <span class="ambig-status ambig-status--partly">Partial</span> | Spec note |
 | [L9](#l9) | Items deferred to upstream GHC or separate work | [Partial cards](/roadmap/#partial-cards) &middot; [GHC `#25121`](https://gitlab.haskell.org/ghc/ghc/-/issues/25121), [`#24159`](https://gitlab.haskell.org/ghc/ghc/-/issues/24159), [`#27642`](https://gitlab.haskell.org/ghc/ghc/-/issues/27642) | <span class="ambig-status ambig-status--partly">Deferred</span> | Spec note |
-| [L10–L22](#open-limitations) | Open compiler, syntax, TH, existential, and totality limits | [LIMITATIONS.md](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md) &middot; [Roadmap open work](/roadmap/#open-gaps) | <span class="ambig-status ambig-status--partly">Open (13 entries)</span> | Catalog |
+| [L10–L22](#open-limitations) | Open compiler, syntax, TH, existential, and totality limits (`L20` implemented) | [LIMITATIONS.md](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md) &middot; [Roadmap open work](/roadmap/#open-gaps) | <span class="ambig-status ambig-status--partly">Open (12 entries)</span> | Catalog |
 
 ### Summary: Fork extensions beyond Proposal #378 {#extensions-summary}
 
@@ -721,6 +722,26 @@ sampleOuter = MkOuter (MkInner (Succ (Succ Zero)) (VCons 'a' (VCons 'b' VNil)))
   compiles to different rows (for example after CSE aliasing), the owner gets
   no table (`DesugaredRowsTable`, `DesugaredRowsNested`, `DesugaredRowsCse`,
   `DesugaredRowsRuleFail`, `RetainedSortPick`).
+
+### C10. A dependent match on a type with retained constructors {#c10}
+
+<p class="ambig-meta"><span class="ambig-status ambig-status--implemented">Implemented (d55a163b67 / c7d5574bd0)</span> <span class="ambig-links">Roadmap: <a href="/roadmap/#closed-cards">Dependent products</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a></span></p>
+
+- **Resolution:** Matching on a datatype mixing ordinary and retained
+  constructors (such as `Con :: foreach (k :: Nat) -> Args (arity k) n -> Tm n`,
+  post-field nominal equalities `(s ~ sortOf o) =>`, or homogeneous
+  retained-result `EqSpec` constructors `Tm (sortOf o)`) gives each `case`
+  branch and `foreach` function equation the Given `t ~ 'C ...`, and the same
+  shapes work when passed directly as retained call arguments (reusing
+  `IfaceGeneralIndexedCon`). GHC reuses opaque branch evidence and existing
+  interface tags, checks later field types with earlier retained fields,
+  threads interleaved post-field equality coercions, and casts homogeneous
+  retained-result `EqSpec` branches by the inverse lifted result equality
+  (`Note [Opaque evidence for retained constructors]` in `GHC.Core.DataCon`).
+- **Boundary:** Retained constructors with late type binders, class-dictionary
+  constraints, existentials, heterogeneous transported result proofs, or
+  strict, unpacked, or unlifted fields do not supply the branch Given or
+  construct a retained call argument.
 
 ---
 
@@ -1404,7 +1425,7 @@ closedStr = Refl
   decoupled coercion equality/maps from `coercionType`, and enforced
   homogeneity in `GHC.Core.Lint`. See the formal rules in
   [Dependent Core](/core/).
-- **Status:** Implemented and closed in `ROADMAP.md` (`240bbe92a7`).
+- **Status:** Implemented and closed in `ROADMAP.md` (`c7d5574bd0`).
 
 ### L8. Unlifted kinds and open primitive literal readback {#l8}
 
@@ -1442,7 +1463,7 @@ closedStr = Refl
 
 The full, regularly audited catalog of open limitations lives in
 [`docs/dependent-haskell/LIMITATIONS.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md)
-(synced at `240bbe92a7`). Each stable entry below links directly to its full
+(synced at `c7d5574bd0`). Each stable entry below links directly to its full
 reproducer, compiler location, and workaround:
 
 | Entry | Open limitation | Summary &amp; primary boundary |
@@ -1450,16 +1471,16 @@ reproducer, compiler location, and workaround:
 | <span id="l10">[**L10**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l10-promotion-of-a-retained-constructor-remaining-shapes)</span> | Promotion of a retained constructor: remaining shapes | Strict positional fields (`GHC-83605`), class/prefix contexts (`GHC-28374`), retained records mixing retained and ordinary constructors or placing the retained field non-first. |
 | <span id="l11">[**L11**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l11-domains-of-retained-binders)</span> | Domains of retained binders | Newtype and unboxed domains (`GHC-83605`), `Type` domains outside complete value signatures, strict/unpacked annotations on scoping retained fields. |
 | <span id="l12">[**L12**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l12-positions-that-do-not-accept-foreach)</span> | Positions that do not accept `foreach` | Kinds (`GHC-43582`), expression signatures, unannotated inferred bindings, `SPECIALISE`, higher-rank `forall` under `foreach` in fields, type-family constraints on `foreach` indices, type `case` in expression annotations. |
-| <span id="l13">[**L13**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l13-pattern-matching-on-retained-values)</span> | Pattern matching on retained values | Missing `t ~ 'C fields` in `case` over retained-field constructors, literal/constructor patterns on opaque retained `Int`, expression signatures inside dependent branches not seeing scrutinee refinement, nested retained patterns with later linear args or type `case`. |
+| <span id="l13">[**L13**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l13-pattern-matching-on-retained-values)</span> | Pattern matching on retained values | Plain, post-field nominal-equality, and homogeneous `EqSpec` retained constructors now refine ([C10](#c10)) and expression signatures in branches see scrutinee refinement; literal/constructor patterns on opaque retained `Int` and nested retained patterns with later linear args or type `case` remain open. |
 | <span id="l14">[**L14**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l14-calls-in-types-that-do-not-reduce)</span> | Calls in types that do not reduce | Computed-index field matches without explicit equality telescopes, recursive local `where` helpers in open calls, open calls to constrained functions or source-table-less `Data.Char` functions, non-structural local functions under `-XStrict`/`-fhpc`/`SPECIALISE` (soundness gate). |
 | <span id="l15">[**L15**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l15-closed-evaluation-and-imported-tables)</span> | Closed evaluation and imported tables | Closed calls inside typed quotations or under `ExplicitLevelImports` (`GHC-70565`), JS external interpreter same-module closed calls, importer orphan rules vs provider closed calls. |
-| <span id="l16">[**L16**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l16-retained-arguments)</span> | Retained arguments | Prior GHCi command bindings, immediate lambdas under `-XStrict`, constructor applications on unindexed retained types when the result mentions the argument (`GHC-83605`). |
-| <span id="l17">[**L17**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l17-compiler-options-and-backends)</span> | Compiler options and backends | Native dependent Core rejects `-fwrite-if-simplified-core` (`GHC-47213`), profiling (`-prof`), `latePlugin`, and the JS backend; opaque call refinement rejects `-fhpc`/`-prof`/source notes. |
-| <span id="l18">[**L18**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l18-template-haskell)</span> | Template Haskell | `foreach` signatures inside typed quotations, `reify 'MkT` (`DataConI`) losing `foreach` binders compared to `reify ''T`, no TH representation for class method headers or non-arrow modifiers. |
-| <span id="l19">[**L19**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l19-existential-types)</span> | Existential types | Remaining draft `#473`/`#523` items: pattern synonyms with `exists` results (`GHC-61428`), `Witness` on expressions, non-`Type` `exists` bodies, `@Pack` with `(/\#)`, result indices placing a late binder under a `TyCon`. |
-| <span id="l20">[**L20**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l20-visible-forall-in-pattern-synonyms)</span> | Visible `forall` in pattern synonyms | Late contexts or late existentials after a value arrow (`GHC-83607`); late binders must be result-determined. |
+| <span id="l16">[**L16**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l16-retained-arguments)</span> | Retained arguments | Plain and indexed retained constructors are now accepted as retained call arguments ([C10](#c10), `c7d5574bd0`); prior GHCi command bindings, immediate lambdas under `-XStrict`, and complex unindexed beta steps remain open. |
+| <span id="l17">[**L17**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l17-compiler-options-and-backends)</span> | Compiler options and backends | `latePlugin` is now permitted on native dependent Core (`d55a163b67`); `-fwrite-if-simplified-core` (`GHC-47213`), profiling (`-prof`), and the JS backend remain rejected. |
+| <span id="l18">[**L18**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l18-template-haskell)</span> | Template Haskell | `reify 'MkT` now preserves `ForEachT` and quotations support `foreach`, dependent `case`, and type-`let` product patterns (`d55a163b67`); class method headers and non-arrow modifiers still lack TH syntax. |
+| <span id="l19">[**L19**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l19-existential-types)</span> | Existential types | Existential-result pattern synonyms, `let type _ = n`, and monotype late binders (`AtM n (Just i)`) are now implemented (`d55a163b67`); `Witness` on expressions, non-`Type` `exists` bodies, and `@Pack` with `(/\#)` remain open. |
+| <span id="l20">[**L20**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l20-visible-forall-in-pattern-synonyms)</span> | Visible `forall` in pattern synonyms | **Implemented (`c7d5574bd0`, `hiVersion 86`):** `PatSynLateStep` supports late universals, late existentials, and late provided contexts after value arrows across interfaces; non-injective family-determined late universals remain rejected (`GHC-83607`). |
 | <span id="l21">[**L21**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l21-boot-and-signature-files)</span> | Boot and signature files | Type families with class constraints in their kind cannot be declared in `hs-boot` or Backpack signature files. |
-| <span id="l22">[**L22**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l22-the-totality-and-positivity-checks)</span> | Totality and positivity checks | 14 cataloged cases (`C1`–`C14`): open type families in fields (soundness), kind-polymorphic existentials in indices, derived `Eq`/`Show` `patError` branches, structural recursion under equality constraints, boot-library verdicts (`isTrue#`, `IO`/`STM`, `realWorld#`), inductive-only productivity (addressed by `Dependent.Plugin.Productivity`), and trusted-boundary pragmas. |
+| <span id="l22">[**L22**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l22-the-totality-and-positivity-checks)</span> | Totality and positivity checks | Fixed `C2`, `C4`+`C13`, `C5` derived `Eq`, `C6`–`C8`, `C12`, `C14` (`d55a163b67`) plus per-method dictionary totality footprints in `C9` (`c7d5574bd0`, `hiVersion 86`: `fromIntegral @Int @Integer`, `subtract @Int`, `fmap` via `Monad IO` total); open type families (`C1`), coinductive productivity (`C10`, addressed by `Dependent.Plugin.Productivity`), and trusted-boundary pragmas (`C11`) remain open. |
 
 ---
 

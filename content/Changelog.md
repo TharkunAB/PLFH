@@ -9,9 +9,62 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`240bbe92a7`](https://github.com/TharkunAB/dependent-ghc/commit/240bbe92a7). Report
+[`c7d5574bd0`](https://github.com/TharkunAB/dependent-ghc/commit/c7d5574bd0). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `c7d5574bd0` (2026-12-06, `hiVersion 86`): Landings 2–3 (`L20` pattern synonyms, per-method dictionary totality footprints, retained-constructor `case` refinement `C10`, nine totality fixes) and `dependent-libraries` Phases 3–4 (`606589f`)
+
+- **Compiler (`240bbe92a7..c7d5574bd0`, Landings 2 &amp; 3, `hiVersion 86`):**
+  - **Pattern synonym late contexts &amp; existentials (`L20` implemented, `hiVersion 86`):**
+    added `PatSynLateStep` supporting interleaved value arguments, late
+    universals, late existentials, and late provided contexts in signature
+    order across `.hi` interfaces (`PatSynLateSteps`, `PatSynLateStepsO2`).
+  - **Per-method dictionary totality footprints &amp; nine totality/positivity fixes (`L22`):**
+    tracked per-method dictionary footprints across functions, parameterized
+    instances, and superclass chains under `hiVersion 86` (`fromIntegral @Int @Integer`,
+    `subtract @Int`, and `fmap` via `Monad IO` are now `total` even when
+    unrelated dictionary methods are partial); also fixed promoted constructors
+    in positive index positions (`C2`), empty closed/uninterpreted families
+    (`C4`/`C13`), derived `Eq` totality (`C5`), equality-evidence
+    wrappers/fields in size-change analysis (`C6`/`C7`), concrete parameter
+    totality coverage (`C8`), total wired-in Ids and array-size primops (`C12`),
+    and `-O1`/`TERMINATING`/`Unsatisfiable` verdict reporting (`C14`).
+  - **Dependent `case` refinement &amp; retained arguments (`C10` / `L13` / `L16`):**
+    matching on datatypes with retained constructors — plain retained
+    constructors, post-field nominal equalities `(s ~ sortOf o) =>`, and
+    homogeneous retained-result `EqSpec` constructors — now supplies the branch
+    Given `t ~ 'C ...` and works directly as retained call arguments; added
+    partial retained result indexing, erased GADT indices, open-family
+    scrutinee normalization, `#guard:` selectors for non-recursive predicate
+    guards, `FinalCoreSourceTable` preservation across CSE aliases, rule-free
+    indexed projections under `-fenable-rewrite-rules`, and local coercion
+    `EvBinds` inlining in `solve_nom_eq`.
+  - **Plugins, TH, and existentials (`L17`–`L19`):** permitted `latePlugin` on
+    native dependent Core, preserved `ForEachT` in `reify 'MkT` plus
+    `foreach`/dependent `case`/type-`let` product patterns in TH quotations,
+    and added existential-result pattern synonyms, `let type _ = n`, and
+    monotype late binders (`AtM n (Just i)`).
+- **Libraries (`TharkunAB/dependent-libraries@606589f`, Phases 3–4) &amp; WebAssembly:**
+  - Upgraded all affected packages (`dependent-base` `0.1.2.0`,
+    `dependent-array` `0.1.2.0`, `dependent-containers` `0.4.0.0`,
+    `dependent-math` `0.3.0.0`, `dependent-transformers` `0.2.2.0`,
+    `dependent-mtl` `0.2.1.0`, `dependent-stm` `0.2.1.0`): dropped `-fno-cse`
+    and `-fno-enable-rewrite-rules` from `dependent-base` (leaving zero
+    `OPTIONS_GHC` workarounds in `dependent-base/src/`), indexed `Sequence`,
+    `Queue`, `Deque`, `HNode`, `RNode`, and `BNode` constructors directly by
+    retained fields, removed the last singleton datatype (`SingNat`) from
+    `NatLECat`, replaced closed families `UnSh`/`UnKleisli` with term functions
+    `unSh`/`unKleisli`, dropped `PairView` and `sndSpec` (using open-family
+    dependent `case`), and constructed `LawfulMonoid [a]` directly.
+  - Across `dependent-libraries` at `-O1`, verified total bindings rose from
+    `1,442` to `1,484`, with **0 non-positive datatypes in 6 of 8 packages**
+    (`BST`, `AVL`, `RedBlack`, `Map`, `Set`, and `Sequence` 100% total).
+  - Performed a full `hiVersion 86` WebAssembly rebuild (`build-wasm-ghci.sh --full`,
+    `lib:liquid-fixpoint`, `linear-base`, all 8 `dependent-libraries`, all 5
+    plugins, and `plfh-book`), and synced [Dependent Core](/core/),
+    [Implementation Notes &amp; Errata](/ambiguities/) (`C10`, `L20`), [Roadmap Status](/roadmap/),
+    and [Dependent Libraries](/dependent-libraries/).
 
 ## `240bbe92a7` (2026-12-06, `hiVersion 85`): retained-field source tables, matchability forgetfulness (`M2`), `LIMITATIONS.md` audit, and `dependent-libraries` 0.1.1 / 0.2.0 natural-style cleanup
 

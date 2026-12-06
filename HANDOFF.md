@@ -1,21 +1,21 @@
 # PLFH Deployment & Restart Handoff
 
-Updated 2026-12-06 06:11 CET (`Europe/Stockholm`). Clean resting state after shipping **`240bbe92a7` (`hiVersion 85`) + `dependent-libraries@8c28c58` (`0.1.1.0` / `0.2.0.0`)** to [plfh.tharkun.se](https://plfh.tharkun.se).
+Updated 2026-12-06 13:57 CET (`Europe/Stockholm`). Clean resting state after shipping **Landing 3 (`c7d5574bd0`, `hiVersion 86`) + `dependent-libraries@606589f` (Phases 3–4)** to [plfh.tharkun.se](https://plfh.tharkun.se).
 
 ## 1. Current live state
 
 - **Site repo (`TharkunAB/PLFH`):** `main` deployed via `.github/workflows/pages.yml` using the `.plfh-bin/plfh-site` binary cache.
-- **Live GHC commit:** `240bbe92a73542af6a524b2e9a8df96dbc90f873` (`hiVersion 85`, `_build/current` verified).
+- **Live GHC commit:** `c7d5574bd0f12910f5cc00b51517d4ec4e0fb8a1` (**Landing 3**, `hiVersion 86`, `_build/current` verified).
 - **Live GitHub repository variables (`TharkunAB/PLFH`):**
 
   | GitHub variable | Live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `240bbe92a73542af6a524b2e9a8df96dbc90f873` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-0da76915d503.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-0da76915d503.tar.gz) (72 MB unified, `sha256: 0da76915d503`) |
+  | `PLFH_WASM_GHC_REV` | `c7d5574bd0f12910f5cc00b51517d4ec4e0fb8a1` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-297e2f43cb4f.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-297e2f43cb4f.tar.gz) (73 MB unified, `sha256: 297e2f43cb4f`) |
 
-- **What is inside the unified 72 MB Wasm bundle (zero lazy overlay, zero `liquidhaskell-boot`, zero `OTT`/`XTT`):**
-  - `libHSghc` at `240bbe92a7` (`hiVersion 85`), `ghc-internal` & `base` compiled with `-fwrite-totality`
-  - All 8/8 `dependent-libraries` at `8c28c58` (`dependent-base`/`dependent-linear`/`dependent-array` `0.1.1.0`, `dependent-math`/`dependent-containers`/`dependent-transformers`/`dependent-mtl`/`dependent-stm` `0.2.0.0`, 13 `.Internal` modules merged into public modules) + `linear-base-0.8.1` closure (15 packages), all exposed in `defaultFlags` in [wasm/plfh-ghci-worker.mjs](wasm/plfh-ghci-worker.mjs) and compiled with `-fwrite-totality`
+- **What is inside the unified 73 MB Wasm bundle (zero lazy overlay, zero `liquidhaskell-boot`, zero `OTT`/`XTT`):**
+  - `libHSghc` at `c7d5574bd0` (`hiVersion 86`), `ghc-internal` & `base` compiled with `-fwrite-totality`
+  - All 8/8 `dependent-libraries` at `606589f` (`dependent-base`/`dependent-array` `0.1.2.0`, `dependent-linear` `0.1.1.0`, `dependent-containers` `0.4.0.0`, `dependent-math` `0.3.0.0`, `dependent-transformers` `0.2.2.0`, `dependent-mtl`/`dependent-stm` `0.2.1.0`) + `linear-base-0.8.1` closure (15 packages), all exposed in `defaultFlags` in [wasm/plfh-ghci-worker.mjs](wasm/plfh-ghci-worker.mjs) and compiled with `-fwrite-totality`
   - All 5 bundled plugins statically linked into `libplfh_ghci.so`:
     1. `Dependent.Plugin.ProofSearch`
     2. `Dependent.Plugin.ObsEq`
@@ -31,17 +31,17 @@ Updated 2026-12-06 06:11 CET (`Europe/Stockholm`). Clean resting state after shi
   - `/roadmap/`: **51 / 56 closed** (25 upstream + 26 fork), **5 / 56 partial** (2 leaf + 3 aggregates), **0 / 56 open**.
   - `/dependent-libraries/`, `/core/`, `/ambiguities/`, `/changelog/`, `/setup/`, `/source/`, plus all 25 book chapters and legacy `/dependent-base/` redirect.
 
-- **Local checkout commits at release (all aligned on `240bbe92a7`):**
-  - `/home/tritlo/Code/ghc`: `240bbe92a7` (`dependent-haskell`, `_build/current/compiler.source` matches)
-  - `/home/tritlo/Code/dependent-libraries`: `8c28c58` (`main`, compat symlink at `/home/tritlo/Code/dependent-base`)
-  - `/home/tritlo/Code/dependent-plugins`: `b41f1a4` (`main`)
-  - `/home/tritlo/Code/dependent-hackage`: `3450e8f7a` (`main`)
+- **Local checkout commits at release (all aligned on `c7d5574bd0`, `hiVersion 86`):**
+  - `/home/tritlo/Code/ghc`: `c7d5574bd0` (`dependent-haskell`, `_build/current/compiler.source` matches)
+  - `/home/tritlo/Code/dependent-libraries`: `606589f` (`main`, compat symlink at `/home/tritlo/Code/dependent-base`)
+  - `/home/tritlo/Code/dependent-plugins`: `1016421` (`main`)
+  - `/home/tritlo/Code/dependent-hackage`: `f476cdc6e` (`main`)
   - `/home/tritlo/Code/cfta`: `101784172` (`main`)
 
-- **Last full verification (all passed on `240bbe92a7` + `dependent-libraries@8c28c58` via `pueued`):**
-  - Native `./scripts/check_plfh.sh` (Pueue `13607`): **43/43 passed**
-  - Node `test-ghci.mjs` (Pueue `13606`): Wave 18b, `ProofSearch`, `ObsEq`, all 8 `dependent-libraries`, `Refined` 0.2.1.0 Layers 1–4 + `{-# TOTAL countdown #-}` + 64-bit `BitVec` + Core Horn, and `Productivity` (`whole:ones`/`whole:alternating` pass, `spine:aliasCycle` reject)
-  - Headless Chromium (`run-all-browser-tests.sh`, Pueue `13619`, concurrency 4): `showcase` **27/27 Overview modules** + `/plugins/` (all 5 cards + live `Productivity` pass/reject) + `/system-de/`, `refined` Card 5.5 + Playground preset, `exercises` **37/37 across 24 chapters** (0 failures, 0 browser errors, 367 s)
+- **Last full verification (all passed on `c7d5574bd0` + `dependent-libraries@606589f` via `pueued`):**
+  - Native `./scripts/check_plfh.sh` (Pueue `13814`): **43/43 passed**
+  - Node `test-ghci.mjs` (Pueue `13804`): Wave 18b, `ProofSearch`, `ObsEq`, all 8 `dependent-libraries`, `Refined` 0.2.1.0 Layers 1–4 + `{-# TOTAL countdown #-}` + 64-bit `BitVec` + Core Horn, and `Productivity` (`whole:ones`/`whole:alternating` pass, `spine:aliasCycle` reject)
+  - Headless Chromium (`run-all-browser-tests.sh`, Pueue `13839`, concurrency 4): `showcase` **27/27 Overview modules** + `/plugins/` (all 5 cards + live `Productivity` pass/reject) + `/system-de/`, `refined` Card 5.5 + Playground preset, `exercises` **37/37 across 24 chapters** (0 failures, 0 browser errors, 391 s)
 
 ## 2. Infrastructure & constraints
 
@@ -67,7 +67,7 @@ Updated 2026-12-06 06:11 CET (`Europe/Stockholm`). Clean resting state after shi
 set -euo pipefail
 cd /home/tritlo/Code/PLFH
 GHC_REPO=/home/tritlo/Code/ghc
-PREV_REV=240bbe92a73542af6a524b2e9a8df96dbc90f873
+PREV_REV=c7d5574bd0f12910f5cc00b51517d4ec4e0fb8a1
 REV=$(cat "$GHC_REPO/_build/current/compiler.source")
 echo "Live PLFH: $PREV_REV | Current GHC: $REV"
 
