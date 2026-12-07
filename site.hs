@@ -72,6 +72,7 @@ main = do
             , "content/Changelog.md"
             , "content/Roadmap.md"
             , "content/Core.md"
+            , "content/SizedTypes.md"
             , "content/SystemDE.md"
             , "content/Ambiguities.md"
             , "content/Status.md"
@@ -190,6 +191,7 @@ prettyPageSlug :: FilePath -> String
 prettyPageSlug path =
   case takeBaseName (dropExtension path) of
     "DependentLibraries" -> "dependent-libraries"
+    "SizedTypes"         -> "sized-types"
     "SystemDE"           -> "system-de"
     other                -> lowerPath other
 
@@ -407,6 +409,7 @@ pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl wasmGhcRev =
     <> field "navSetup" (mkNavActive "setup/index.html")
     <> field "navRoadmap" (mkNavActive "roadmap/index.html")
     <> field "navCore" (mkNavActive "core/index.html")
+    <> field "navSizedTypes" (mkNavActive "sized-types/index.html")
     <> field "navSystemDE" (mkNavActive "system-de/index.html")
     <> field "navAmbiguities" (mkNavActive "ambiguities/index.html")
     <> field "navChangelog" (mkNavActive "changelog/index.html")

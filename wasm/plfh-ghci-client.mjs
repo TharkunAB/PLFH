@@ -3486,6 +3486,266 @@ demoStreams = (takeS 4 ones, takeS 6 alternating)
 `,
   },
   {
+    id: "sized-mergesort",
+    label: "Sized MergeSort & Rose Trees (-XSizedTypes)",
+    replHint: "demoSized",
+    code: `{-# LANGUAGE DependentTypes, SizedTypes, ScopedTypeVariables, TypeApplications, GADTs, RankNTypes #-}
+module SizedMergeSortPlayground where
+
+import GHC.Size
+
+-- 1. Size-indexed lists: \`split\` preserves the size bound \`i\` across call
+--    boundaries, so \`mergeSort\` satisfies \`{-# TOTAL #-}\` where plain SCT fails.
+data SList (i :: Size) a where
+  SNil  :: forall (i :: Size) a. SList i a
+  SCons :: forall (i :: Size) (j :: Size) a. (j <# i) => a -> SList j a -> SList i a
+
+{-# TOTAL split #-}
+split :: forall (i :: Size) a. SList i a -> (SList i a, SList i a)
+split SNil = (SNil, SNil)
+split (SCons @_ @j x SNil) = (SCons @i @j x SNil, SNil)
+split (SCons @_ @j x (SCons @_ @k y xs)) =
+  let (l, r) = split @k xs
+  in (SCons @i @k x l, SCons @i @k y r)
+
+{-# TOTAL merge #-}
+merge :: Ord a => [a] -> [a] -> [a]
+merge [] ys = ys
+merge xs [] = xs
+merge (x:xs) (y:ys)
+  | x <= y    = x : merge xs (y:ys)
+  | otherwise = y : merge (x:xs) ys
+
+{-# TOTAL mergeSort #-}
+mergeSort :: forall (i :: Size) a. Ord a => SList i a -> [a]
+mergeSort SNil           = []
+mergeSort (SCons x SNil) = [x]
+mergeSort (SCons @_ @j x (SCons @_ @k y xs)) =
+  let (l, r) = split @k xs
+  in merge (mergeSort @j (SCons @j @k x l))
+           (mergeSort @j (SCons @j @k y r))
+
+data SomeSList a where
+  SomeSList :: forall (i :: Size) a. SList i a -> SomeSList a
+
+toSized :: [a] -> SomeSList a
+toSized []     = SomeSList @Size0 SNil
+toSized (x:xs) = case toSized xs of
+  SomeSList @j ys -> SomeSList @(SizeUp j) (SCons @(SizeUp j) @j x ys)
+
+sortList :: Ord a => [a] -> [a]
+sortList xs = case toSized xs of
+  SomeSList @i sxs -> mergeSort @i sxs
+
+-- 2. Higher-order recursion over rose trees through ordinary \`map\` and \`filter\`:
+data Rose (i :: Size) a where
+  RNode :: forall (i :: Size) (j :: Size) a. (j <# i) => a -> [Rose j a] -> Rose i a
+
+{-# TOTAL sumInt #-}
+sumInt :: [Int] -> Int
+sumInt []     = 0
+sumInt (x:xs) = x + sumInt xs
+
+{-# TOTAL roseSize #-}
+roseSize :: forall (i :: Size) a.
+            (forall (k :: Size). Rose k a -> Bool) -> Rose i a -> Int
+roseSize keep (RNode @_ @j _ ts) =
+  1 + sumInt (map (roseSize @j keep) (filter (keep @j) ts))
+
+roseRoot :: Rose i a -> a
+roseRoot (RNode x _) = x
+
+sampleRose :: Rose (SizeUp (SizeUp Size0)) Int
+sampleRose =
+  let leaf :: forall (i :: Size). Int -> Rose (SizeUp i) Int
+      leaf x = RNode @(SizeUp i) @i x []
+  in RNode @(SizeUp (SizeUp Size0)) @(SizeUp Size0) 10
+       [leaf @Size0 20, leaf @Size0 30, leaf @Size0 40]
+
+demoSized :: ([Int], Int)
+demoSized =
+  ( sortList [5, 2, 8, 1, 9, 3, 7, 4, 6]
+  , roseSize (\\t -> roseRoot t >= 30) sampleRose
+  )
+`,
+  },
+  {
+    id: "sized-streams",
+    label: "Sized Streams, fibs & Coinduction (-XSizedTypes)",
+    replHint: "demoStreams",
+    code: `{-# LANGUAGE DataKinds, DependentTypes, SizedTypes, ScopedTypeVariables, TypeApplications, GADTs, TypeOperators, MagicHash #-}
+module SizedStreamsPlayground where
+
+import Data.Type.Equality ((:~:) (..))
+import GHC.Exts (Int (..), (+#))
+import GHC.Size
+
+-- 1. Coinductive streams over ExtSize / Infty with call-by-need Delayed thunks:
+{-# COINDUCTIVE Stream #-}
+data Stream (s :: ExtSize) a = SCons
+  { shead :: a
+  , stail :: Delayed s (\\j -> Stream (Fin j) a)
+  }
+
+{-# TOTAL addInt #-}
+addInt :: Int -> Int -> Int
+addInt (I# a) (I# b) = I# (a +# b)
+
+{-# TOTAL tailS #-}
+tailS :: forall (s :: ExtSize) (j :: Size) a. (j <# s) => Stream s a -> Stream (Fin j) a
+tailS s = force @s @j (stail s)
+
+{-# TOTAL tailInf #-}
+tailInf :: forall a. Stream Infty a -> Stream Infty a
+tailInf s = closeCo @(\\t -> Stream t a) (\\ @i -> force @Infty @i (stail s))
+
+{-# TOTAL zipWithS #-}
+zipWithS :: forall (s :: ExtSize) a b c.
+            (a -> b -> c) -> Stream s a -> Stream s b -> Stream s c
+zipWithS f xs ys = SCons
+  (f (shead xs) (shead ys))
+  (delay @s (\\ @j -> zipWithS @(Fin j) f (tailS @s @j xs) (tailS @s @j ys)))
+
+{-# TOTAL fibsIntAt #-}
+fibsIntAt :: forall (i :: Size). Stream (Fin i) Int
+fibsIntAt = SCons (I# 0#) (delay @(Fin i) (\\ @j ->
+              SCons (I# 1#) (delay @(Fin j) (\\ @k ->
+                zipWithS @(Fin k) addInt (fibsIntAt @k) (tailS @(Fin j) @k (fibsIntAt @j))))))
+
+{-# TOTAL fibsInt #-}
+fibsInt :: Stream Infty Int
+fibsInt = closeCo @(\\t -> Stream t Int) (\\ @i -> fibsIntAt @i)
+
+fibsBigAt :: forall (i :: Size). Stream (Fin i) Integer
+fibsBigAt = SCons 0 (delay @(Fin i) (\\ @j ->
+              SCons 1 (delay @(Fin j) (\\ @k ->
+                zipWithS @(Fin k) (+) (fibsBigAt @k) (tailS @(Fin j) @k (fibsBigAt @j))))))
+
+fibsBig :: Stream Infty Integer
+fibsBig = closeCo @(\\t -> Stream t Integer) (\\ @i -> fibsBigAt @i)
+
+-- Implicit contravariant narrowing: Stream Infty a -> Stream (Fin i) a:
+{-# TOTAL narrowStream #-}
+narrowStream :: forall (i :: Size) a. Stream Infty a -> Stream (Fin i) a
+narrowStream s = s
+
+-- Uncomment to watch GHC reject non-productive \`evens\` [GHC-05617] or \`Infty <# Infty\` [GHC-83865]:
+-- evens :: forall (i :: Size) a. Stream (Fin i) a -> Stream (Fin i) a
+-- evens s = SCons (shead s) (delay @(Fin i) (\\ @j -> evens @j (tailS @(Fin j) @j (tailS @(Fin i) @j s))))
+-- badInfty :: (Infty <# Infty) => Bool
+-- badInfty = True
+
+-- 2. Composed coinductive proofs ("coinduction up-to"):
+{-# COINDUCTIVE UStream #-}
+data UStream a = USCons a (UStream a)
+
+{-# TOTAL ushead #-}
+ushead :: UStream a -> a
+ushead (USCons x _) = x
+
+{-# TOTAL ustail #-}
+ustail :: UStream a -> UStream a
+ustail (USCons _ xs) = xs
+
+{-# TOTAL transEq #-}
+transEq :: (a :~: b) -> (b :~: c) -> (a :~: c)
+transEq Refl Refl = Refl
+
+{-# COINDUCTIVE Bisim #-}
+data Bisim (i :: Size) a (xs :: UStream a) (ys :: UStream a) = Bisim
+  { headEq    :: ushead xs :~: ushead ys
+  , tailBisim :: Delayed i (\\j -> Bisim j a (ustail xs) (ustail ys))
+  }
+
+{-# TOTAL bisimRefl #-}
+bisimRefl :: forall (i :: Size) a (xs :: UStream a). Bisim i a xs xs
+bisimRefl = Bisim Refl (delay (\\ @j -> bisimRefl @j))
+
+{-# TOTAL bisimTrans #-}
+bisimTrans :: forall (i :: Size) a (xs :: UStream a) (ys :: UStream a) (zs :: UStream a).
+              Bisim i a xs ys -> Bisim i a ys zs -> Bisim i a xs zs
+bisimTrans (Bisim eq1 tl1) (Bisim eq2 tl2) =
+  Bisim (transEq eq1 eq2)
+        (delay (\\ @j -> bisimTrans @j (force @i @j tl1) (force @i @j tl2)))
+
+takeInf :: Int -> Stream Infty a -> [a]
+takeInf n _ | n <= 0 = []
+takeInf n s          = shead s : takeInf (n - 1) (tailInf s)
+
+nthInf :: Int -> Stream Infty a -> a
+nthInf 0 s = shead s
+nthInf n s = nthInf (n - 1) (tailInf s)
+
+-- O(n) call-by-need sharing via Delayed computes fib 100 instantaneously:
+demoStreams :: ([Int], Integer)
+demoStreams = (takeInf 12 fibsInt, nthInf 100 fibsBig)
+`,
+  },
+  {
+    id: "logical-types",
+    label: "Logical Types (-XLogicalTypes, System DE [WIP])",
+    replHint: "demoLogical",
+    code: `{-# LANGUAGE DependentTypes, LogicalTypes, ScopedTypeVariables, TypeApplications, TypeOperators #-}
+module LogicalTypesPlayground where
+
+-- DISCLAIMER: -XLogicalTypes is an experimental System DE prototype.
+-- Our implementation may not be sound yet — do not rely on it for formal
+-- verification or security-critical guarantees!
+
+import Data.Nat.Dependent (Nat (..), plus (..))
+import Data.Proxy (Proxy (..))
+import Data.Type.Equality ((:~:) (Refl))
+import Data.Void (Void)
+import GHC.TerminationMode (reflectEq)
+
+-- %L requires the caller to supply a checked logical (finite) argument:
+truth :: Bool %L -> Bool
+truth x = if x then True else False
+
+forward :: Bool %L -> Bool
+forward x = truth x
+
+-- Logical arrows require a variable parameter before matching:
+optionalFlag :: Maybe Bool %L -> Bool
+optionalFlag flag = case flag of
+  Nothing -> False
+  Just b  -> b
+
+selectedOptional :: Bool %L -> Bool
+selectedOptional flag =
+  optionalFlag (case if flag then Just flag else Just False of
+    Just v  -> Just v
+    Nothing -> Nothing)
+
+-- Combining -XLogicalTypes with -XDependentTypes retained foreach binders:
+plusZeroLogical :: foreach (n %L :: Nat) -> plus n Zero :~: n
+plusZeroLogical Zero     = Refl
+plusZeroLogical (Succ k) = case plusZeroLogical k of Refl -> Refl
+
+-- Checked equality reflection inside a GADT branch:
+reflectPlusZero :: forall (n :: Nat). (plus n Zero :~: n) -> Proxy (plus n Zero) -> Proxy n
+reflectPlusZero proof px = case proof of
+  Refl -> reflectEq (Refl :: plus n Zero :~: n) px
+
+erasedOptional :: forall (flag %L :: Maybe Bool). Proxy flag
+erasedOptional = Proxy
+
+-- Uncomment any line below and press Ctrl/Cmd+Enter to see %L rejections:
+-- badProg  x = truth x             -- [GHC-89317] programmatic arg in %L
+-- badUndef   = truth undefined     -- [GHC-89317] undefined in %L
+-- data Bad   = MkBad (Bad -> Void)
+-- badData  x = reflectEq (Refl :: Bad :~: Bad) x  -- [GHC-93017] non-positive type in %L
+
+demoLogical :: (Bool, Bool, Bool, Proxy ('Just 'True))
+demoLogical =
+  ( forward True
+  , selectedOptional True
+  , selectedOptional False
+  , erasedOptional @('Just 'True)
+  )
+`,
+  },
+  {
     id: "neg",
     label: "Type Error (2 + 2 = 5)",
     replHint: ":k! plus 2 2",

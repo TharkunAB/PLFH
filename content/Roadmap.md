@@ -18,7 +18,7 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, revision `c7d5574bd0`, synced 2026-12-06) against
+(branch `dependent-haskell`, revision `bc432e45a7`, docs synced 2026-12-07) against
 the **56 cards** tracked in
 [`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).
@@ -31,7 +31,8 @@ live WebAssembly GHCi demonstrations for every resolved ambiguity and limitation
 Capabilities added in `TharkunAB/dependent-ghc` **beyond Proposal #378 and the
 56 roadmap cards** (`ExprHoleFit`/`tcCheckExprHoleFit`, `typeEvalPlugin`,
 `totalityCheckPlugin`, `U:<name>` `TcPlugin` interop, opt-in totality,
-`-ferase-total-proofs`, and verified user `RULES`) are documented separately in
+`-ferase-total-proofs`, verified user `RULES`, experimental `-XLogicalTypes`,
+and experimental `-XSizedTypes` / `{-# COINDUCTIVE #-}`) are documented separately in
 [Fork extensions beyond Proposal #378](/ambiguities/#extensions).
 
 <div class="roadmap-stats">
@@ -304,7 +305,7 @@ were completed in upstream GHC and verified against regressions in the fork.
 | [Universal promotion](https://ghc.serokell.io/dh#universal-promotion) | Pending | <span class="ambig-status ambig-status--implemented">Implemented (Aggregate)</span> | Aggregate of function promotion, syntactic sugar, data family promotion, literals, unboxed types, and classes (all six subtasks implemented). | See subtasks |
 | [Function promotion](https://ghc.serokell.io/dh#function-promotion) | Pending ([Proposal #378](https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst), [GHC #21605](https://gitlab.haskell.org/ghc/ghc/-/issues/21605)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decisions B1-B6, T1-T2</span> | Structural functions (including mutual indexed SCCs and sub-pattern recursion), Prelude list functions, lambdas, imported instance methods, bare and imported 0-ary top-level constants (published at `-O0` via `ghc.type-eval-bodies.v1`), functions returning dependent pairs, and closed calls over `Int`, `Word`, and `Integer` reduce in types ([B1-B6](#dec-b1b6), [T1-T2](#dec-t1t2), [L2](/ambiguities/#l2), [L4](/ambiguities/#l4), [L6](/ambiguities/#l6)). | `NativeSourceTable`, `DepPairInType`, `BareTopLevelConstant`, `OpenTypeEvalO0` |
 | [Promote literals](https://ghc.serokell.io/dh#promote-literals) | Pending ([Proposal #154](https://github.com/ghc-proposals/ghc-proposals/pull/154), [GHC #10776](https://gitlab.haskell.org/ghc/ghc/-/issues/10776), [#24763](https://gitlab.haskell.org/ghc/ghc/-/issues/24763)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L6</span> | `Natural`, `Char`, `Symbol`, `Int`, `Word`, small/large `Integer`, `Double`, `Float`, `String`, polymorphic/negative numerals (reducing at `Int`/`Word`/`Integer`/`Float`/`Double`), ground `Num.fromInteger` closed evaluation, open `Char` readback, and closed/standalone ground `IsString` (`Text`) literals promote ([L6](/ambiguities/#l6)). | `NativeNegativeNumeral`, `NativePolymorphicNegativeNumeral`, `NativeOpenCharReadback`, `NativeClosedOverloadedString`, `DependentPromotedLiterals` |
-| [Promote unboxed types](https://ghc.serokell.io/dh#promote-unboxed-types) | Pending ([GHC #14180](https://gitlab.haskell.org/ghc/ghc/-/issues/14180), [#18624](https://gitlab.haskell.org/ghc/ghc/-/issues/18624), [#22539](https://gitlab.haskell.org/ghc/ghc/-/issues/22539)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; E4, L8, L9</span> | Constructors with `Int`/`Integer` fields promote; closed families infer unlifted parameter/result kinds over unboxed tuples/sums and unlifted datatypes/newtypes; open calls read back `Int#`/`Word#`/`Char#`/`Double#`/`Float#` and boxed `Float`/`Double`; promoted unboxed sums `(# x \| #)` work in source, TH, and interfaces; fixed-width `Int8#`..`Word64#` literals deferred ([E4](/ambiguities/#e4), [L8](/ambiguities/#l8), [L9](/ambiguities/#l9)). | `RoadmapInferPromotedUnboxedKinds`, `NativeOpenPrimitiveReadback`, `NativePromotedUnboxedSumIface`, `TypePromotedUnboxedSumPrint` |
+| [Promote unboxed types](https://ghc.serokell.io/dh#promote-unboxed-types) | Pending ([GHC #14180](https://gitlab.haskell.org/ghc/ghc/-/issues/14180), [#18624](https://gitlab.haskell.org/ghc/ghc/-/issues/18624), [#22539](https://gitlab.haskell.org/ghc/ghc/-/issues/22539)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; E4, L8</span> | Constructors with `Int`/`Integer` fields promote; closed families infer unlifted parameter/result kinds over unboxed tuples/sums and unlifted datatypes/newtypes; open calls read back `Int#`/`Word#`/`Char#`/`Double#`/`Float#` and boxed `Float`/`Double`; with `ExtendedLiterals`, fixed-width sized primitive type literals (`Int8#`..`Word64#`) promote with wrapping overflow semantics and read back across interfaces; promoted unboxed sums `(# x \| #)` work in source, TH, and interfaces ([E4](/ambiguities/#e4), [L8](/ambiguities/#l8)). | `RoadmapInferPromotedUnboxedKinds`, `NativeOpenPrimitiveReadback`, `NativePromotedUnboxedSumIface`, `TypePromotedUnboxedSumPrint`, `SizedPrimTyLit`, `SizedPrimTyLitO2` |
 | [Promote classes](https://ghc.serokell.io/dh#promote-classes) | Pending | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision L5</span> | Certified ground, polymorphic, constrained, and multi-parameter instances reduce in types; unary methods return boxed machine `Int` literals through direct or superclass dictionaries; ground/scoped calls mix required/reordered specified params and refine scoped args via GADT equalities ([L5](/ambiguities/#l5)). | `NativeMultiParamMethodOpenEq`, `NativePromotedClassHeader`, `NativeScopedBinary`, `NativeScopedHigher`, `RoadmapPromoteClasses` |
 | [Data family promotion](https://ghc.serokell.io/dh#data-family-promotion) | Pending ([Proposal #456](https://github.com/ghc-proposals/ghc-proposals/discussions/456), [GHC #15245](https://gitlab.haskell.org/ghc/ghc/-/issues/15245)) | <span class="ambig-status ambig-status--deviation">Implemented &middot; Decision C5</span> | Constructors of checked instances promote (including poly-kinded, unlifted, and representation-polymorphic newtypes); retained instance constructors support existential/late binders, post-field nominal equalities, and refined results ([C5](/ambiguities/#c5)). | `NativeDataFamilyPromotion`, `NativeDataFamilyPrimitiveFields`, `NativeRetainedFamilyField`, `NativeRetainedFamilyResult`, `DataFamilyDepMatch` |
 | [Homogeneous equality](https://ghc.serokell.io/dh#homogeneous-equality) | Pending ([GHC #17368](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)) | <span class="ambig-status ambig-status--implemented">Implemented</span> | Core primitive equalities `~#`, `~R#`, and `~P#` each bind one shared kind (`forall k. k -> k -> CONSTRAINT ZeroBitRep`). Heterogeneous intermediate solver equalities retain both endpoints during typechecking ([Dependent Core](/core/), [L7](/ambiguities/#l7)). | `RoadmapHomogeneousEquality`, `HomEqUnliftedKindDeferred` |
@@ -376,7 +377,7 @@ mechanization work) and 3 aggregate cards that depend on them.
 
 ## 4. Open cards (0 of 56) {#open-cards}
 
-In `docs/dependent-haskell/ROADMAP.md` at `c7d5574bd0`, **zero cards remain
+In `docs/dependent-haskell/ROADMAP.md` at `45be2245ad`, **zero cards remain
 unimplemented**: all 56 cards from Serokell's roadmap are either closed (`51`,
 comprising 25 upstream completed and 26 implemented in the fork) or partial
 (`5`, comprising 2 leaf cards and 3 aggregates). `Promote syntactic sugar`
@@ -398,7 +399,7 @@ onlyTrue = Refl
 
 ---
 
-## 5. Summary of `L1`–`L22` and remaining boundaries {#open-gaps}
+## 5. Summary of `L1`–`L23` and remaining boundaries {#open-gaps}
 
 ### Tracked in [Notes &amp; Errata](/ambiguities/) and [`LIMITATIONS.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md)
 
@@ -428,17 +429,16 @@ onlyTrue = Refl
   primitive equality (`~#`, `~R#`, `~P#`) is homogeneous
   ([Dependent Core](/core/),
   [GHC `#17368`](https://gitlab.haskell.org/ghc/ghc/-/issues/17368)).
-- **[L8](/ambiguities/#l8):** Partial; unlifted kind inference and open
+- **[L8](/ambiguities/#l8):** Implemented; unlifted kind inference, open
   primitive literal readback (`Int#`, `Word#`, `Char#`, `Float#`, `Double#`,
-  boxed `Float`/`Double`, promoted unboxed sums) are implemented, while
-  fixed-width sized primitive type literals (`Int8#` through `Word64#`,
-  `GHC-51819`) remain deferred.
+  boxed `Float`/`Double`, promoted unboxed sums), and fixed-width sized
+  primitive type literals (`Int8#` through `Word64#` under `-XDependentTypes`
+  and `-XExtendedLiterals`, `433f7a2164`) work across interfaces.
 - **[L9](/ambiguities/#l9):** Items deferred to upstream GHC or separate work,
   covering `#25121` (`HsExpr`/`HsType` AST unification), `#24159`
-  (non-argument type syntax), `#27642` (pattern-synonym `@a` binders),
-  fixed-width sized primitive type literals (`L8`), and `Dependent Core
-  language` mechanization and termination-modality work.
-- **[L10–L22](/ambiguities/#open-limitations):** Open limits cataloged in
+  (non-argument type syntax), `#27642` (pattern-synonym `@a` binders), and
+  `Dependent Core language` mechanization and termination-modality work.
+- **[L10–L23](/ambiguities/#open-limitations):** Open limits cataloged in
   [`LIMITATIONS.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md)
   covering retained constructor promotion ([L10](/ambiguities/#l10)), retained
   binder domains ([L11](/ambiguities/#l11)), `foreach` positions
@@ -447,10 +447,11 @@ onlyTrue = Refl
   ([L14](/ambiguities/#l14)), closed evaluation and imported tables
   ([L15](/ambiguities/#l15)), retained arguments ([L16](/ambiguities/#l16)),
   compiler options and backends ([L17](/ambiguities/#l17)), Template Haskell
-  ([L18](/ambiguities/#l18)), existential types ([L19](/ambiguities/#l19)),
+  ([L18](/ambiguities/#l18), implemented in `140f77c46f`), existential types ([L19](/ambiguities/#l19)),
   visible `forall` in pattern synonyms ([L20](/ambiguities/#l20), implemented in `c7d5574bd0`), boot and
-  signature files ([L21](/ambiguities/#l21)), and the totality and positivity
-  checks ([L22](/ambiguities/#l22)).
+  signature files ([L21](/ambiguities/#l21)), the totality and positivity
+  checks ([L22](/ambiguities/#l22)), and interactions with other GHC extensions
+  ([L23](/ambiguities/#l23)).
 
 ### Provisional specifications
 

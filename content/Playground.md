@@ -64,6 +64,16 @@ The WebAssembly session preloads all eight [`dependent-libraries`](/dependent-li
   `Dependent.Plugin.Productivity` (`spine:<name>`, `whole:<name>`) on closed
   lazy stream producers without conflating coinductive productivity with
   inductive totality.
+- **Sized Types &amp; Coinduction (`-XSizedTypes`):** Select **Sized MergeSort
+  &amp; Rose Trees** for compositional `{-# TOTAL #-}` termination across
+  `split` and higher-order `map`/`filter`, or **Sized Streams, `fibs` &amp;
+  Coinduction** for call-by-need `Delayed` streams (`ExtSize`/`Infty`,
+  `closeCo`, `fib 100`) and coinductive `Bisim` transitivity. See
+  [Sized Types &amp; Coinduction](/sized-types/).
+- **Logical Types (`-XLogicalTypes`, experimental):** Select **Logical Types
+  (`-XLogicalTypes`, System DE)** to test `%L`/`%P` termination modes,
+  `foreach (n %L :: Nat)`, and checked `reflectEq` (see
+  [System DE &amp; Logical Types](/system-de/) for the experimental caveats).
 - **Interactive prompt:** Use `ghci>` below the editor for `:t`, `:k!`, `:i`,
   `:browse Prelude.Dependent`, or runtime evaluation.
 

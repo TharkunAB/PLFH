@@ -2688,7 +2688,12 @@ demoRefined =
     <code>-Wnon-total-bindings</code>, upgradeable with
     <code>-Werror=non-total</code>; try the
     <a href="/playground/?preset=curry-paradox">Curry's Paradox preset</a>),
-    while proof search and observational equality live in external GHC plugins.</p>
+    compositional termination and coinduction live behind opt-in
+    <a href="/sized-types/"><code>-XSizedTypes</code> &amp; <code>{-# COINDUCTIVE #-}</code></a>,
+    experimental termination modes live behind
+    <a href="/system-de/"><code>-XLogicalTypes</code> (System DE [WIP])</a>,
+    and proof search, observational equality, EqSat, and Z3 refinement live in
+    external GHC plugins.</p>
   </div>
   <div class="decision-card">
     <h3>4. Predictable boundaries</h3>

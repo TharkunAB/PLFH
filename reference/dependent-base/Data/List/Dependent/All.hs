@@ -25,6 +25,14 @@ module Data.List.Dependent.All (
 
     -- * Positional list lookup
     Lookup (..),
+    Found (..),
+    lookupAt,
+    ShiftNat (..),
+    NatTable (..),
+    lookupNTWith,
+    lookupNT,
+    mapNT,
+    buildFoundTable,
     lookupUnique,
     lookupMap,
     lookupAppendL,
@@ -59,7 +67,7 @@ import Data.List.Dependent (map (..), size (..))
 import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Type.Equality.Dependent ((:~:) (Refl))
 import GHC.Matchability (Matchability)
-import Prelude ((++) (..))
+import Prelude (Maybe (..), (++) (..))
 
 -- | Evidence that predicate @p@ holds for every element of a list.
 type All :: forall {a} {m :: Matchability}. (a %m -> Type) -> [a] -> Type
@@ -91,14 +99,29 @@ lookupAll AllNil ix = case ix of {}
 lookupAll (AllCons px _) (Here Refl) = px
 lookupAll (AllCons _ pxs) (There i) = lookupAll pxs i
 
+-- | Witness that @ys@ is a suffix of @xs@, used to lift 'Elem' without wrapping closures.
+data Suffix (ys :: [a]) (xs :: [a]) where
+    SuffixRefl :: forall {a} {xs :: [a]}. Suffix xs xs
+    SuffixStep ::
+        forall {a} {y :: a} {ys :: [a]} {xs :: [a]}.
+        !(Suffix (y : ys) xs) ->
+        Suffix ys xs
+
+liftElem :: forall {a} {x :: a} {ys :: [a]} {xs :: [a]}. Suffix ys xs -> Elem x ys -> Elem x xs
+liftElem SuffixRefl e = e
+liftElem (SuffixStep s) e = liftElem s (There e)
+
 -- | Build @All p xs@ when @p@ holds at every membership position of @xs@.
 tabulateAll ::
     forall {a} {m :: Matchability} {p :: a %m -> Type}.
     foreach (xs :: [a]) ->
     (forall (x :: a). Elem x xs -> p x) ->
     All p xs
-tabulateAll [] _ = AllNil
-tabulateAll (_ : xs) f = AllCons (f (Here Refl)) (tabulateAll xs (\i -> f (There i)))
+tabulateAll xs0 f = go xs0 SuffixRefl
+  where
+    go :: foreach (ys :: [a]) -> Suffix ys xs0 -> All p ys
+    go [] _ = AllNil
+    go (_ : ys) suf = AllCons (f (liftElem suf (Here Refl))) (go ys (SuffixStep suf))
 
 -- | Transform universal list evidence pointwise across the list.
 mapAll ::
@@ -204,6 +227,65 @@ data Lookup (xs :: [a]) (i :: Nat) (x :: a) where
         forall {a} {y :: a} {xs :: [a]} {i :: Nat} {x :: a}.
         Lookup xs i x ->
         Lookup (y : xs) (Succ i) x
+
+-- | Existential witness that pairs the retained element at index @i@ with its 'Lookup' proof.
+data Found (xs :: [a]) (i :: Nat) where
+    Found ::
+        forall {a} {xs :: [a]} {i :: Nat}.
+        foreach (x :: a) ->
+        Lookup xs i x ->
+        Found xs i
+
+-- | Look up the retained element and positional proof at index @i@.
+lookupAt :: forall {a}. foreach (xs :: [a]) -> foreach (i :: Nat) -> Maybe (Found xs i)
+lookupAt [] _ = Nothing
+lookupAt (x : _) Zero = Just (Found x LHere)
+lookupAt (_ : xs) (Succ i) = case lookupAt xs i of
+    Nothing -> Nothing
+    Just (Found x p) -> Just (Found x (LThere p))
+
+-- | Shift a 'Nat'-indexed family by one position for 'NatTable'.
+type ShiftNat :: (Nat -> Type) -> Nat -> Type
+newtype ShiftNat p n = MkShiftNat (p (Succ n))
+
+-- | Pure algebraic table of shared 'Nat'-indexed values with zero-allocation CPS lookup.
+type NatTable :: (Nat -> Type) -> Type
+data NatTable p where
+    NTNil :: forall {p :: Nat -> Type}. NatTable p
+    NTCons :: forall {p :: Nat -> Type}. p Zero -> NatTable (ShiftNat p) -> NatTable p
+
+-- | Look up index @i@ in a 'NatTable' with continuation passing and zero intermediate allocation.
+lookupNTWith ::
+    forall {p :: Nat -> Type} {r :: Type}.
+    NatTable p ->
+    foreach (i :: Nat) ->
+    r ->
+    (p i -> r) ->
+    r
+lookupNTWith NTNil _ z _ = z
+lookupNTWith (NTCons x _) Zero _ k = k x
+lookupNTWith (NTCons _ rest) (Succ i) z k = lookupNTWith rest i z (\(MkShiftNat y) -> k y)
+
+-- | Look up index @i@ in a 'NatTable'.
+lookupNT :: forall {p :: Nat -> Type}. NatTable p -> foreach (i :: Nat) -> Maybe (p i)
+lookupNT tbl i = lookupNTWith tbl i Nothing Just
+
+-- | Apply a natural transformation to every entry of a 'NatTable'.
+mapNT ::
+    forall {p :: Nat -> Type} {q :: Nat -> Type}.
+    (forall (n :: Nat). p n -> q n) ->
+    NatTable p ->
+    NatTable q
+mapNT _ NTNil = NTNil
+mapNT f (NTCons x rest) = NTCons (f x) (mapNT (\(MkShiftNat y) -> MkShiftNat (f y)) rest)
+
+-- | Precompute a shared table of 'Found' proofs for every position of @xs@.
+buildFoundTable :: forall {a}. foreach (xs :: [a]) -> NatTable (Found xs)
+buildFoundTable [] = NTNil
+buildFoundTable (x : xs) =
+    NTCons
+        (Found x LHere)
+        (mapNT (\(Found y p) -> MkShiftNat (Found y (LThere p))) (buildFoundTable xs))
 
 -- | Positional lookup at a given index determines the element uniquely.
 lookupUnique ::
@@ -330,17 +412,14 @@ decAll2 ::
     foreach (xs :: [a]) ->
     foreach (ys :: [b]) ->
     Dec (All2 r xs ys)
-decAll2 decR xs ys = case xs of
-    [] -> case ys of
-        [] -> Yes ANil2
-        _ : _ -> No (\case {})
-    x : xs' -> case ys of
-        [] -> No (\case {})
-        y : ys' -> case decR x y of
-            No notRxy -> No (\case ACons2 rxy _ -> notRxy rxy)
-            Yes rxy -> case decAll2 decR xs' ys' of
-                Yes rest -> Yes (ACons2 rxy rest)
-                No notRest -> No (\case ACons2 _ rest -> notRest rest)
+decAll2 _ [] [] = Yes ANil2
+decAll2 _ [] (_ : _) = No (\case {})
+decAll2 _ (_ : _) [] = No (\case {})
+decAll2 decR (x : xs') (y : ys') = case decR x y of
+    No notRxy -> No (\case ACons2 rxy _ -> notRxy rxy)
+    Yes rxy -> case decAll2 decR xs' ys' of
+        Yes rest -> Yes (ACons2 rxy rest)
+        No notRest -> No (\case ACons2 _ rest -> notRest rest)
 
 -- | Evidence that @xs@ is a prefix of @ys@.
 data Prefix (xs :: [a]) (ys :: [a]) where

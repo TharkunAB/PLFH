@@ -57,6 +57,12 @@ and prove with `-Werror=incomplete-patterns`:
 4. Complete 27-rule **lock-step forward simulation `sim`** and **backward simulation `simInv`** (PLFA Exercise `sim⁻¹`), plus multi-step **`simSteps`** and **`simStepsInv`**;
 5. Assumption-free concrete closed bisimulation witnesses (`letDesugarSim`, `letDesugarSteps`, `letDesugarStepsInv`) stepping `let x = fst (0, 1) in suc x` alongside `(λ x. suc x) (fst (0, 1))` through both `XiLet` ↔ `XiApp2 VLam` and `BetaLet` ↔ `BetaLam`.
 
+> **Note on coinductive bisimulation:** Following PLFA, this chapter models
+> lock-step simulation inductively over single and finite multi-step reductions.
+> For infinite coinductive stream bisimulation and composed proofs ("coinduction
+> up-to" such as `bisimRefl` and `bisimTrans`) using GHC's `{-# COINDUCTIVE #-}`
+> and `-XSizedTypes`, see [Sized Types &amp; Coinduction](/sized-types/).
+
 ## Imports
 
 ```haskell

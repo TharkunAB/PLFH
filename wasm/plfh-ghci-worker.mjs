@@ -19,7 +19,7 @@ let bundleGhcRev = null;
 let currentChapter = null;
 let interactiveMode = false;
 const defaultFlags =
-  "-package-env - -package ghc-experimental -package ghc-bignum -package dependent-base -package dependent-math -package dependent-linear -package dependent-containers -package dependent-array -package dependent-transformers -package dependent-mtl -package dependent-stm -package dependent-obs-eq -package dependent-refined -package plfh-book -package transformers -package mtl -fno-ignore-interface-pragmas -Wnon-positive-datatypes -i/tmp/work -outputdir /tmp/out";
+  "-package-env - -package ghc-experimental -package ghc-bignum -package dependent-base -package dependent-math -package dependent-linear -package dependent-containers -package dependent-array -package dependent-transformers -package dependent-mtl -package dependent-stm -package dependent-obs-eq -package dependent-refined -package plfh-book -package transformers -package mtl -fno-ignore-interface-pragmas -fno-break-points -Wnon-positive-datatypes -i/tmp/work -outputdir /tmp/out";
 const liquidPkgFlags =
   "-package-db /tmp/liquid/pkgdb -package liquidhaskell -package liquid-prelude -package dependent-liquid-haskell-plugin";
 const replFlags = `-XDependentTypes ${defaultFlags}`;

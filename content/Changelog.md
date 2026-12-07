@@ -9,9 +9,152 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`c7d5574bd0`](https://github.com/TharkunAB/dependent-ghc/commit/c7d5574bd0). Report
+[`bc432e45a7`](https://github.com/TharkunAB/dependent-ghc/commit/bc432e45a7). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `bc432e45a7` (2026-12-07, `hiVersion 88`): `-XSizedTypes` &amp; `-XLogicalTypes` merged into `dependent-haskell`, Landings 4–5, `L17`, `L18`, Perf Phases A–B &amp; extension-interaction waves, and `dependent-libraries` (`068536b`)
+
+- **Compiler (`c7d5574bd0..bc432e45a7`, `hiVersion 88`):**
+  - **`-XSizedTypes` &amp; `{-# COINDUCTIVE T #-}` merged (`bc432e45a7`, `hiVersion 88`):**
+    added `{-# COINDUCTIVE T #-}` greatest fixed-point datatypes with syntactic
+    guardedness checking and `-XSizedTypes` (`GHC.Size` in `ghc-experimental`)
+    with well-founded `Size`, Agda-aligned `ExtSize`/`Fin`/`Infty` (making
+    `Infty <# Infty` ill-kinded by construction), zero-bit size constraints
+    (`<#`, `<=#`, `SizeSub#`), difference solver and polarized variance
+    inference (failing closed), rigid-size implicit subtyping in `tcSubType`,
+    call-by-need `Delayed` thunks (`delay`/`force`), zero-cost `coerceSize`, and
+    `closeCo` coinductive limits lowered to identities in `CoreToStg`, plus
+    `SelCo`-through-`SubCo` and `etaInfoApp` cast-lambda fixes (`989d26eb47`).
+  - **`-XLogicalTypes` (System DE) merged (`bc432e45a7`, `hiVersion 88`):**
+    merged opt-in termination modes (`%L` logical / `%P` programmatic, implying
+    `-XModifiers`), `GHC.TerminationMode.reflectEq`, Variant A inferred
+    predicative universe stratification (`L0`/`L1`, placing `Size`/`ExtSize` in
+    `L1` and rejecting `Type :: Type`, impredicative datatypes, `TRUSTED`/
+    `TERMINATING` assumptions, and coinductive types in `%L`), unified
+    strict-positivity core failing closed, cross-interface certification of
+    nonrecursive logical return values, always-on pre-erasure Core Lint gated on
+    interface bit 3, and zero-word `Var`/`IdInfo` flag bit-packing + hot-path
+    trims (`7f474938bc`, `97e488392d`). See [System DE &amp; Logical Types](/system-de/)
+    and [Ambiguities `E5`/`T3`/`X7`/`X8`](/ambiguities/#extensions).
+  - **Sized primitive type literals (`L8` implemented, `hiVersion 87`):** under
+    `-XDependentTypes` and `-XExtendedLiterals`, fixed-width primitive type
+    literals (`Int8#`, `Int16#`, `Int32#`, `Int64#`, `Word8#`, `Word16#`,
+    `Word32#`, and `Word64#`) promote with wrapping overflow semantics and read
+    back across interfaces and open evaluation (`SizedPrimTyLit`,
+    `SizedPrimTyLitO2`).
+  - **Unified `TRUSTED` pragmas &amp; `-Wtotality-pragmas` (`L22` `C11` resolved):**
+    added per-binding `{-# TRUSTED f #-}`, per-datatype `{-# TRUSTED T #-}`
+    (bypasses strict-positivity rejection while propagating `TRUSTED (T)` across
+    fields, matches, constructors, casts, and `.hi`), and module-header
+    `module M {-# TRUSTED #-} where`, while keeping `{-# TOTAL f #-}` strictly
+    assumption-free; grouped `-Wtrusted-pragmas` (`GHC-92845`) and
+    `-Wterminating-pragmas` (`GHC-92843`) under `-Wtotality-pragmas`.
+  - **Acyclic `.hs-boot` totality discharge (`L22` `C9`):** recorded
+    `VerdictTotalPendingBoot` in `.hi` interfaces and discharged acyclic
+    `SOURCE`-imported totality dependencies against real interfaces via
+    cycle-checked DFS (`resolveBootVerdicts`), reaching `0` `source-import`
+    unknowns in `ghc-internal` while rejecting mutual cycles and propagating
+    upstream `TERMINATING`/`TRUSTED` assumptions.
+  - **Retained matches, existentials, and constructor domains (Landings 4–5):**
+    added computed-result retained constructors (`Tm (sortOf o)` + `CastTy`
+    template `CoVar` in `Unify`), `exists` unpacking and inline lambda packing
+    with `foreach`-function payloads, nested GADT-cast retained operands and
+    partial source function inference, widened retained function equation shapes
+    (`L13`), `DecSortedCase` dependent call-case refinement, retained matches
+    split across interior constraints, leading required `forall` binders before
+    `foreach` matches, refined retained constructor domains under Givens and
+    type families, and constructor-before-variable GADT matrix dispatch.
+  - **Compile-time performance &amp; CoreOpt hardening (Landing 4b):** reduced
+    `SourceClosure`/`Rename`/`HsToCore.Match` compile time by `8.7%` to `32.3%`
+    across all 5 dependent compiler benchmarks; limited `publicTableTypes` to
+    local callee tables; added rule-checked `GHC.Internal.Base.build` list
+    literal expansion at `-O1`/`-O2` (`GadtListLitO1Cert`); occurrence-analysed
+    retained `DataCon` wrappers (`NestedConRetainedArg`); preserved join-jump
+    validity under local retained `foreach` helpers (`LocalForEachJoinRec`);
+    flattened `HEq#` coercion projections before `.hi` serialization; preserved
+    `NativeCaseAlias` source tables across `pruneUnusedIndexedLookups`; and
+    fixed `-O1` `simplLazyBind` type-abstraction of retained index floats
+    (`PLFH.Part1.Connectives` `prodZeroRIso`) plus retained binder multiplicity
+    scanning in `appliedTyVars` (`4b0c6fc271`).
+  - **Extension-interaction fixes (`L18` / `L23`, `45be2245ad`):** kept
+    unannotated dependent `foreach` binders lazy under `-XStrictData`, supported
+    `-XNoFieldSelectors`, `-XDuplicateRecordFields`, `-XStrictData`, and inline
+    `deriving anyclass` on Haskell98 dependent records (with dedicated
+    diagnostics for unsupported clauses), added Template Haskell
+    reify/quote/splice for Haskell98 dependent records, allowed higher-rank
+    ground retained calls under `-XImpredicativeTypes`, and certified redundant
+    bang patterns on strict constructor patterns.
+  - **Perf Phase B — early Core proof erasure &amp; `ClassOp` rules (`4f3d513df6`):**
+    erased proven-total zero-payload proofs early in the Core pipeline under
+    `-ferase-total-proofs`, exposed `ClassOp` auto-rules for computational
+    slots of dependent DFuns in `Tidy`/`Specialise`, eliminated redundant
+    desugaring/SYB walks/cast checks in totality analysis, checked `RULES` per
+    binding instead of whole module at `-O0`/`-fno-code`, and avoided shadowing
+    runtime index binders in `seq` desugaring.
+  - **Post-`L18` performance, diagnostics &amp; `L23` (`4c170be901`):** reduced
+    redundant Core Lint, native scans, `OpenTypeEval` I/O, and PMC solver work;
+    memoised parameterised algebraic `TyCon`s in `kindHoldsTypesState`;
+    alpha-renamed shadowed retained binders before body rewriting; stripped
+    transparent ticks on retained heads and scrutinees; fixed `foreach`
+    modifier pretty-printing, `DependentTypes` `impliedXFlags`, and closed-eval
+    diagnostics; and added the `L23` GHC extension-interaction catalog.
+  - **Template Haskell (`L18` implemented, `140f77c46f`):** added `reify`
+    support for scoped dictionaries (`DepDictTy`), `ClassAppTy`, `TermAppTy`,
+    and opaque `TermVarTy`; enabled quotations in retained constructor
+    equations via lexical aliasing; and added backwards-compatible wrapper
+    constructors (`ClassMethodHeaderD`, `ModifiedD`, `ModifiedC`, `ModifiedP`)
+    for `-XClassMethodHeaders` and general `-XModifiers` across `ghc-internal`,
+    `base`, `ghc-boot-th`, and `template-haskell`.
+  - **Compiler options &amp; profiling (`L17` partially closed, `c5b11eab9d`):**
+    added native dependent Core support for `-fwrite-if-simplified-core`,
+    profiling (`-prof`, `-fprof-auto*`, `-fprof-callers`, `-fprof-late*`, and
+    manual `{-# SCC #-}` ticks), `-g` source notes, and opaque call refinement
+    under `-fhpc`, `-prof`, or source notes (`NativeSimplifiedCore`,
+    `NativeDependentProf`, `NativeWayProfLint`, `NativeOpaqueCallHpc`).
+  - **Positivity edge cases (`L22` `C2`/`C3`/`C4`/`C13` resolved, `4b0c6fc271`):**
+    accepted sealed equational-law existentials (`TotalitySealedLawPos`),
+    `eq_spec`-bounded structural subterms in recursive positivity
+    (`TotalityIndexedRecPos`), and local empty-equation certified source tables
+    (`TotalityEmptyFamilyPos`).
+- **Libraries (`TharkunAB/dependent-libraries@068536b`, Phases 5–8 + `0.1.4.0`/`0.4.0.0`) &amp; WebAssembly / Site:**
+  - Upgraded all eight packages (`dependent-base` `0.1.4.0`, `dependent-linear`
+    `0.1.1.1`, `dependent-math` `0.4.0.0`, `dependent-containers` `0.5.0.1`,
+    `dependent-array` `0.2.0.1`, `dependent-transformers` `0.3.0.1`,
+    `dependent-mtl` `0.3.0.1`, `dependent-stm` `0.2.1.2`):
+    added reflected `Nat` equality, `Found`, and `NatTable` in `dependent-base`,
+    added `Data.Syntax.DeBruijn.Dependent`, `Data.Codec.PrefixBit.Dependent`,
+    `StarR`/Newman's lemma, `NatInf`, unified `Lookup`, `Neq`/thinning bridges,
+    and preordered semirings in `dependent-math`, backed `Map`/`Set` with
+    height-balanced `AVLMap` and `Trie` with balanced AVL `ChildMap` edges,
+    specialized `Sequence` `consSeq`/`snocSeq`, split proof-free computational
+    `*Core` superclasses and zero-cost `newtype` wrappers across
+    `dependent-transformers` and `dependent-mtl` (reducing `-O2`
+    transformer-stack allocation by `125x`–`568x`), extended
+    `Data.Relation.WellFounded.Dependent` with `TOTAL` non-dependent,
+    lexicographic, and sum-measure recursion combinators, added `Int`/`Word`
+    `IsTotalOrder` witnesses, eliminated quadratic allocation in `reverseVec`/
+    `lReverseVec`, `tabulateVec`/`lTabulateVec`/`tabulateAll`, `Queue`,
+    `Sequence`, and `DTBQueue`, simplified `decAll2`, `weakenLeftist`,
+    `mBindCong`/`mAssoc`, `meCatchCongR`/`meCatchAssoc`, `isoCongVec`, and
+    Category `Reveal` witnesses, removed `cmpOrdW` via `DecSortedCase`, dropped
+    the last `-fno-*` workarounds across all packages/tests, and inlined the
+    `foreach` payload in `CertifiedArray` (removing `ArrayIndexSpec`).
+  - Added the interactive [Sized Types &amp; Coinduction](/sized-types/) page,
+    upgraded [System DE &amp; Logical Types](/system-de/) with live WebAssembly
+    demos and a prominent experimental correctness disclaimer, added three new
+    [Playground](/playground/) presets (`sized-mergesort`, `sized-streams`,
+    `logical-types`), added live `E5`/`X8` widgets on
+    [Ambiguities](/ambiguities/), and added a coinductive bisimulation pointer
+    on [Bisimulation](/bisimulation/).
+  - Performed a full `hiVersion 88` WebAssembly rebuild (`build-wasm-ghci.sh --full`,
+    `lib:liquid-fixpoint`, `linear-base`, all 8 `dependent-libraries`, all 5
+    plugins, and `plfh-book`), synced [Dependent Core](/core/),
+    [Implementation Notes &amp; Errata](/ambiguities/) (`L8`, `L13`/`L16`/`L17`/`L18`/`L19`/`L22`/`L23`, `X3`, `X4`),
+    [Roadmap Status](/roadmap/), [Dependent Libraries](/dependent-libraries/),
+    and [System DE &amp; Logical Types [WIP]](/system-de/) (renamed
+    `-XLogicalEquality` to `-XLogicalTypes` and added the target
+    zero-bounds-check mutable array showcase from `system-de@24bebac794`).
 
 ## `c7d5574bd0` (2026-12-06, `hiVersion 86`): Landings 2–3 (`L20` pattern synonyms, per-method dictionary totality footprints, retained-constructor `case` refinement `C10`, nine totality fixes) and `dependent-libraries` Phases 3–4 (`606589f`)
 
