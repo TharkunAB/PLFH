@@ -18,7 +18,7 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, revision `bc432e45a7`, docs synced 2026-12-07) against
+(branch `dependent-haskell`, revision `1552664bbf`, docs synced 2026-12-08) against
 the **56 cards** tracked in
 [`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).

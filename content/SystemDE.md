@@ -1,6 +1,6 @@
 ---
 title: "System DE & Logical Types [WIP]"
-description: "Experimental -XLogicalTypes (System DE termination modes %L/%P and checked reflectEq) merged into TharkunAB/dependent-ghc (dependent-haskell @ bc432e45a7, hiVersion 88) alongside -XSizedTypes."
+description: "Experimental -XLogicalTypes (System DE termination modes %L/%P and checked reflectEq) merged into TharkunAB/dependent-ghc (dependent-haskell @ 1552664bbf, hiVersion 89) alongside -XSizedTypes."
 prev: /sized-types/
 next: /ambiguities/
 src: content/SystemDE.md
@@ -14,7 +14,7 @@ playground: true
 </div>
 
 <div class="roadmap-credit">
-  <strong>[WIP] Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>bc432e45a7</code>, <code>hiVersion 88</code>):</strong>
+  <strong>[WIP] Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>1552664bbf</code>, <code>hiVersion 89</code>):</strong>
   This page documents
   <a href="https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/specs/logical-equality.rst"><code>-XLogicalTypes</code></a>
   (termination modes <code>%L</code> / <code>%P</code> and checked
@@ -308,13 +308,11 @@ than replacing it:
   `{-# TERMINATING #-}` and `{-# TRUSTED #-}` pragmas, plugin verdicts
   (`PluginTotalityProv`), and `Unknown` verdicts cannot enter `%L` or authorize
   reflection (`9fc1caa3be`, `086d58d32f`).
-- **Producing logical-return evidence across interfaces:** `CoreTidy` now
-  certifies nonrecursive closed structural constructor functions such as
-  `copy :: Bool %L -> Maybe Bool` (`copy b = Just b`) while rejecting partial
-  bodies like `partial b = if b then Just undefined else Nothing`, recording
-  the verdict in `.hi` interfaces for separate-compilation callers
-  (`fb9dc35a41`). Generalizing certification to recursive functions remains
-  open.
+- **Producing logical-return evidence across interfaces:** `CoreTidy` certifies
+  nonrecursive closed structural constructor functions (`fb9dc35a41`) and
+  built-in total recursive bindings (`4ab3221763`) for `%L` return values while
+  rejecting partial bodies like `partial b = if b then Just undefined else Nothing`,
+  recording the verdict in `.hi` interfaces for separate-compilation callers.
 - **Always-on pre-erasure verification:** Whenever a module enables
   `-XLogicalTypes` or carries logical-mode Core evidence, GHC runs Core Lint
   unconditionally at `CoreDesugar`, `CoreDoPluginPass`, `CoreTidy`, `CorePrep`

@@ -9,9 +9,43 @@ src: content/Changelog.md
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements shipped since launch. The live browser playground and book
 currently run `TharkunAB/dependent-ghc` commit
-[`bc432e45a7`](https://github.com/TharkunAB/dependent-ghc/commit/bc432e45a7). Report
+[`1552664bbf`](https://github.com/TharkunAB/dependent-ghc/commit/1552664bbf). Report
 compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `1552664bbf` (2026-12-08, `hiVersion 89`): Unified `Totality.SizeSummary`, certified total `%L` returns, partial-app/DAG totality fixes, and Tier-A `LIMITATIONS.md` fixes (`L21` Implemented, `L17` Partial)
+
+- **Compiler (`bc432e45a7..1552664bbf`, `hiVersion 89`):**
+  - **Unified `Totality.SizeSummary` &amp; totality fixes (`2493d8b3b9`–`1552664bbf`, `hiVersion 89`):**
+    replaced `GHC.Tc.Gen.CallbackSubterms` with a unified cross-module
+    `GHC.Tc.Gen.Totality.SizeSummary` analysis serialized in `.hi` interfaces,
+    split `GHC.Tc.Gen.Totality` into six acyclic submodules (`Dict`,
+    `PrimOps`, `Scan`, `Subterm`, `Types`, `Walk`), fixed partial-application
+    calls and late-evidence `SizeSummary` fields (`6c97ad4ff3`), and made
+    `certifyLogicalResultBinds` linear on local helper DAGs (`1552664bbf`).
+  - **Built-in total `%L` return certification (`4ab3221763`):** certified
+    built-in total recursive bindings for `%L` return values across module
+    interfaces (`SystemDETotalLogicalReturn`).
+  - **`COINDUCTIVE` gated on `-XSizedTypes` (`db0b565a82`):** removed the
+    separate unsized syntactic guardedness checker and required `-XSizedTypes`
+    for `{-# COINDUCTIVE T #-}` declarations.
+  - **Tier-A `LIMITATIONS.md` fixes (`7610bef4fe`) &amp; solver fix (`457451992c`):**
+    implemented constrained type families in `.hs-boot`/`.hsig` (`L21`
+    **Implemented**); enabled `-flate-specialise`, `-fworker-wrapper-cbv`, and
+    `-fspec-eval-dictfun` on native dependent Core (`L17` **Partial**);
+    accepted `foreach` in expression signatures and `SPECIALISE` pragmas,
+    higher-rank `forall` fields under `foreach` constructors, lifted data-kinded
+    parameters on dependent records, type `case` in expression/class-method/
+    lambda-pattern signatures plus nested retained constructor patterns,
+    optional `let` equalities in dependent `case` refinement, stuck type
+    families in existential payloads, `OpenWhnf` neutral newtype wraps, and
+    solver inert kick-out after meta-tyvar promotion.
+  - Performed a full `hiVersion 89` WebAssembly rebuild (`build-wasm-ghci.sh --full`,
+    `deps-hi89`, `stage-plfh-bundle.sh`), synced [Dependent Core](/core/),
+    [Roadmap Status](/roadmap/), [Sized Types &amp; Coinduction](/sized-types/),
+    [System DE &amp; Logical Types](/system-de/), and
+    [Ambiguities](/ambiguities/), and passed native `./scripts/check_plfh.sh`
+    (43/43) and Headless Chromium verification.
 
 ## `bc432e45a7` (2026-12-07, `hiVersion 88`): `-XSizedTypes` &amp; `-XLogicalTypes` merged into `dependent-haskell`, Landings 4–5, `L17`, `L18`, Perf Phases A–B &amp; extension-interaction waves, and `dependent-libraries` (`068536b`)
 

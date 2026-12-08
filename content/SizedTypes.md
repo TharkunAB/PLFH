@@ -1,6 +1,6 @@
 ---
 title: "Sized Types & Coinduction"
-description: "Live WebAssembly guide to -XSizedTypes and {-# COINDUCTIVE T #-} in TharkunAB/dependent-ghc (bc432e45a7, hiVersion 88): GHC.Size, ExtSize/Infty, call-by-need Delayed streams, mergeSort, rose trees, fibs, and coinductive bisimulation."
+description: "Live WebAssembly guide to -XSizedTypes and {-# COINDUCTIVE T #-} in TharkunAB/dependent-ghc (1552664bbf, hiVersion 89): GHC.Size, ExtSize/Infty, call-by-need Delayed streams, mergeSort, rose trees, fibs, and coinductive bisimulation."
 prev: /core/
 next: /system-de/
 src: content/SizedTypes.md
@@ -8,11 +8,11 @@ playground: true
 ---
 
 <div class="roadmap-credit">
-  <strong>Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>bc432e45a7</code>, <code>hiVersion 88</code>):</strong>
-  <code>{-# COINDUCTIVE T #-}</code> and <code>-XSizedTypes</code> (with
-  <code>GHC.Size</code> in <code>ghc-experimental</code>) are live in the
-  browser WebAssembly GHCi runtime below. Ordinary Haskell remains partial by
-  default.
+  <strong>Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>1552664bbf</code>, <code>hiVersion 89</code>):</strong>
+  <code>-XSizedTypes</code> (and <code>{-# COINDUCTIVE T #-}</code>, which
+  requires <code>-XSizedTypes</code>) with <code>GHC.Size</code> in
+  <code>ghc-experimental</code> are live in the browser WebAssembly GHCi
+  runtime below. Ordinary Haskell remains partial by default.
 </div>
 
 <div class="hero-actions">

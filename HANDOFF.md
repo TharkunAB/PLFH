@@ -1,21 +1,21 @@
 # PLFH Deployment & Restart Handoff
 
-Updated 2026-12-08 00:56 CET (`Europe/Stockholm`). Clean resting state after shipping **`-XSizedTypes` + `-XLogicalTypes` (`bc432e45a7`, `hiVersion 88`) + `dependent-libraries@068536b`** to [plfh.tharkun.se](https://plfh.tharkun.se).
+Updated 2026-12-08 11:32 CET (`Europe/Stockholm`). Clean resting state after shipping **`SizeSummary` + certified total `%L` returns + Tier-A fixes (`1552664bbf`, `hiVersion 89`) + `dependent-libraries@5b2231f`** to [plfh.tharkun.se](https://plfh.tharkun.se).
 
 ## 1. Current live state
 
 - **Site repo (`TharkunAB/PLFH`):** `main` deployed via `.github/workflows/pages.yml` using the `.plfh-bin/plfh-site` binary cache.
-- **Live GHC commit:** `bc432e45a7200e7fe54d8cc897836b69313733bf` (**`-XSizedTypes` + `-XLogicalTypes` merge**, `hiVersion 88`, GitHub Release `snapshot-2026-12-07-bc432e45a7`).
+- **Live GHC commit:** `1552664bbfb5da5876396890b81d05a0cd679b83` (**`SizeSummary` + totality fixes + Tier-A**, `hiVersion 89`, pushed to `origin/dependent-haskell`).
 - **Live GitHub repository variables (`TharkunAB/PLFH`):**
 
   | GitHub variable | Live value |
   | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `bc432e45a7200e7fe54d8cc897836b69313733bf` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-23871b020390.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-23871b020390.tar.gz) (74 MB unified, `sha256: 23871b020390`) |
+  | `PLFH_WASM_GHC_REV` | `1552664bbfb5da5876396890b81d05a0cd679b83` |
+  | `PLFH_WASM_ROOTFS_URL` | [rootfs-5aaaf55b51ef.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-5aaaf55b51ef.tar.gz) (74 MB unified, `sha256: 5aaaf55b51ef`) |
 
 - **What is inside the unified 74 MB Wasm bundle (zero lazy overlay, zero `liquidhaskell-boot`, zero `OTT`/`XTT`):**
-  - `libHSghc` at `bc432e45a7` (`hiVersion 88`), `ghc-internal`, `base` (with `GHC.TerminationMode`), and `ghc-experimental` (with `GHC.Size`) compiled with `-fwrite-totality`
-  - All 8/8 `dependent-libraries` at `068536b` (`dependent-base` `0.1.4.0`, `dependent-linear` `0.1.1.1`, `dependent-math` `0.4.0.0`, `dependent-containers` `0.5.0.1`, `dependent-array` `0.2.0.1`, `dependent-transformers` `0.3.0.1`, `dependent-mtl` `0.3.0.1`, `dependent-stm` `0.2.1.2`) + `linear-base-0.8.1` closure (15 packages), all exposed in `defaultFlags` in [wasm/plfh-ghci-worker.mjs](wasm/plfh-ghci-worker.mjs) (with `-fno-break-points`) and compiled with `-fwrite-totality`
+  - `libHSghc` at `1552664bbf` (`hiVersion 89`), `ghc-internal`, `base` (with `GHC.TerminationMode`), and `ghc-experimental` (with `GHC.Size`) compiled with `-fwrite-totality`
+  - All 8/8 `dependent-libraries` at `5b2231f` (`dependent-base` `0.1.4.0`, `dependent-linear` `0.1.1.1`, `dependent-math` `0.4.0.1`, `dependent-containers` `0.5.0.1`, `dependent-array` `0.2.0.1`, `dependent-transformers` `0.3.0.1`, `dependent-mtl` `0.3.0.1`, `dependent-stm` `0.2.1.2`) + `linear-base-0.8.1` closure (15 packages), all exposed in `defaultFlags` in [wasm/plfh-ghci-worker.mjs](wasm/plfh-ghci-worker.mjs) (with `-fno-break-points`) and compiled with `-fwrite-totality`
   - All 5 bundled plugins statically linked into `libplfh_ghci.so`:
     1. `Dependent.Plugin.ProofSearch`
     2. `Dependent.Plugin.ObsEq`
@@ -32,18 +32,18 @@ Updated 2026-12-08 00:56 CET (`Europe/Stockholm`). Clean resting state after shi
   - `/roadmap/`: **51 / 56 closed** (25 upstream + 26 fork), **5 / 56 partial** (2 leaf + 3 aggregates), **0 / 56 open**.
   - `/dependent-libraries/`, `/core/`, `/ambiguities/` (including `E5`, `T3`, `X7`, `X8` live demos), `/changelog/`, `/setup/`, `/source/`, plus all 25 book chapters (with coinductive bisimulation pointer on `/bisimulation/`) and legacy `/dependent-base/` redirect.
 
-- **Local checkout commits at release (`hiVersion 88`):**
-  - `/home/tritlo/Code/ghc`: `origin/dependent-haskell` = `bc432e45a7` (`_build/current` locally at `.hi`-free `7610bef4fe`, pending push)
-  - `/home/tritlo/Code/dependent-libraries`: `068536b` (`main`, compat symlink at `/home/tritlo/Code/dependent-base`)
-  - `/home/tritlo/Code/dependent-plugins`: `21e2116` (`main`)
+- **Local checkout commits at release (`hiVersion 89`):**
+  - `/home/tritlo/Code/ghc`: `origin/dependent-haskell` = `1552664bbf` (`_build/current` aligned)
+  - `/home/tritlo/Code/dependent-libraries`: `5b2231f` (`main`, compat symlink at `/home/tritlo/Code/dependent-base`)
+  - `/home/tritlo/Code/dependent-plugins`: `d99f35b` (`main`)
   - `/home/tritlo/Code/dependent-hackage`: `c63edb435` (`main`)
   - `/home/tritlo/Code/cfta`: `101784172` (`main`)
 
-- **Last full verification (all passed on `bc432e45a7` + `dependent-libraries@068536b` via `pueued`):**
-  - Native `./scripts/check_plfh.sh` (Pueue `15002`): **43/43 passed** (25 s)
-  - Node `test-ghci.mjs` (Pueue `15001`): PASS (all 8 `dependent-libraries`, all 5 plugins, `plfh-book`)
-  - Headless Chromium (`run-all-browser-tests.sh`, Pueue `15102`, concurrency 4): `showcase` **27/27 Overview modules** + `/plugins/` + `/system-de/`, `refined` Card 5.5 + Playground preset, `exercises` **37/37 across 24 chapters** (0 failures, 0 browser errors, 286 s)
-  - Headless Chromium (`test_sized_and_logical.mjs`, Pueue `15112`): `/sized-types/` **7/7 widgets**, `/system-de/` disclaimer + **3/3 widgets**, and **3/3 new Playground presets** + REPL evaluation (0 failures, 0 browser errors, 66 s)
+- **Last full verification (all passed on `1552664bbf` + `dependent-libraries@5b2231f` via `pueued`):**
+  - Native `./scripts/check_plfh.sh`: **43/43 passed**
+  - Node `test-ghci.mjs` (Pueue `15318`): PASS (all 8 `dependent-libraries`, all 5 plugins, `plfh-book`)
+  - Headless Chromium (`run-all-browser-tests.sh`, Pueue `15319`, concurrency 4): `showcase` **27/27 Overview modules** + `/plugins/` + `/system-de/`, `refined` Card 5.5 + Playground preset, `exercises` **37/37 across 24 chapters** (0 failures, 0 browser errors, 306 s)
+  - Headless Chromium (`test_sized_and_logical.mjs`, Pueue `15320`): `/sized-types/` **7/7 widgets**, `/system-de/` disclaimer + **3/3 widgets**, and **3/3 new Playground presets** + REPL evaluation (0 failures, 0 browser errors, 80 s)
 
 ## 2. Infrastructure & constraints
 
@@ -69,7 +69,7 @@ Updated 2026-12-08 00:56 CET (`Europe/Stockholm`). Clean resting state after shi
 set -euo pipefail
 cd /home/tritlo/Code/PLFH
 GHC_REPO=/home/tritlo/Code/ghc
-PREV_REV=bc432e45a7200e7fe54d8cc897836b69313733bf
+PREV_REV=1552664bbfb5da5876396890b81d05a0cd679b83
 REV=$(cat "$GHC_REPO/_build/current/compiler.source")
 echo "Live PLFH: $PREV_REV | Current GHC: $REV"
 
