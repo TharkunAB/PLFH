@@ -8,9 +8,20 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The current browser and native compiler revision is
-[`622d44f992`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-622d44f992).
+[`a0281a0b89`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-a0281a0b89).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `a0281a0b89` (2026-12-14, `hiVersion 98`)
+
+- A local function can use several logical indices in its equations.
+  A shared signature now checks each binding in dependency order.
+- A callback can capture an abstract type variable. For example,
+  `app (kon x) n` can reduce to `x` even when `n` is unknown.
+  [Check both examples in the browser](/ambiguities/#local-equations).
+- This release keeps the same numeric interface stamp. Use
+  `ghc --print-project-git-commit-id` to distinguish the two builds.
+  [Install the matching compiler](/setup/).
 
 ## `622d44f992` (2026-12-13, `hiVersion 98`)
 

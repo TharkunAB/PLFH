@@ -25,7 +25,7 @@ releases plus patched ecosystem tools are served via the
 [`dependent-hackage`](#dependent-hackage) Cabal overlay.
 
 The native compiler and browser GHCi both use
-[`dependent-libraries` at `8b5829a5c3`](https://github.com/TharkunAB/dependent-libraries/tree/8b5829a5c3c3f5608191fbf8b1140fdeb8b2ec5b).
+[`dependent-libraries` at `2c67560a05`](https://github.com/TharkunAB/dependent-libraries/tree/2c67560a056df025a44e66ed94394a954a9111fc).
 All eight native law suites passed.
 Try the [stream observations](/sized-types/#gacodts) in your browser.
 
@@ -201,7 +201,7 @@ sequences, and graphs. Source: [`dependent-containers/`](https://github.com/Thar
 | [`Data.Trie.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Trie/Dependent.hs) | Comparator-driven prefix tries (`Trie k v`) with height-balanced AVL `ChildMap` edges, `subTrie`, `keysWithPrefixTrie`, `pruneTrie`, `toAscListTrie`, and verified lookup/insert/delete/map laws |
 | [`Data.Queue.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Queue/Dependent.hs) | Size-indexed purely functional FIFO queues (`Queue n a`, indexed directly by retained fields) with O(1) amortized enqueue/dequeue and total non-empty operations |
 | [`Data.Deque.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Deque/Dependent.hs) | Length-indexed purely functional Okasaki banker's double-ended queues (`Deque n a`, indexed directly by retained front/rear sizes) with O(1) worst-case `headD`/`lastD` and O(1) amortized `unconsD`/`unsnocD` |
-| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/8b5829a5c3c3f5608191fbf8b1140fdeb8b2ec5b/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy streams (`Stream a`) with observers `hd` and `tl`, combinators `repeatS`, `iterateS`, `mapS`, and `zipWithS`, and finite-prefix bisimulation laws |
+| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/2c67560a056df025a44e66ed94394a954a9111fc/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy streams (`Stream a`) with observers `hd` and `tl`, combinators `repeatS`, `iterateS`, `mapS`, and `zipWithS`, and finite-prefix bisimulation laws |
 
 ### `dependent-array` {#dependent-array}
 

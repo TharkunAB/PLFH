@@ -19,20 +19,20 @@ unexpected behavior, please
 
 The Linux `x86_64` binary distribution for Ubuntu 24.04 includes `ghc` and
 `haddock`. Use the
-[`622d44f992` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-622d44f992).
+[`a0281a0b89` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-a0281a0b89).
 
 ```bash
-ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-13-622d44f992/ghc-10.1.20261213-x86_64-ubuntu24.04-linux-dependent-622d44f992.tar.xz 10.1.20261213-dependent-622d44f992
-ghcup set ghc 10.1.20261213-dependent-622d44f992
+ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-13-a0281a0b89/ghc-10.1.20261213-x86_64-ubuntu24.04-linux-dependent-a0281a0b89.tar.xz 10.1.20261213-dependent-a0281a0b89
+ghcup set ghc 10.1.20261213-dependent-a0281a0b89
 ```
 
-Verify the installed compiler:
+Check the compiler revision. It should print `a0281a0b895f7d5a75e0e6bc17ccee693c6a3dca`.
 
 ```bash
-ghc --version
+ghc --print-project-git-commit-id
 ```
 
-The archive SHA-256 is `8bf268bc781f2126094c9291fff74f55439460b7a9b5172c5ac2f098f86eb8f0`.
+The archive SHA-256 is `afb61128c583f75952bcfc307f95caa6b48f45f131798f215c71623d551975c2`.
 Rebuild packages and GHC API clients with this compiler. It rejects
 interfaces written before the installed-proof checks, including files
 with the same numeric stamp `10012026121398`. On macOS and other platforms,
@@ -79,8 +79,8 @@ _build/stage1/bin/ghc --version
 ## Companion libraries and plugins
 
 Three companion repositories work with this compiler. The published hi98
-revisions are [libraries `8b5829a5c3`](https://github.com/TharkunAB/dependent-libraries/tree/8b5829a5c3c3f5608191fbf8b1140fdeb8b2ec5b)
-and [plugins `f7f1798acf`](https://github.com/TharkunAB/dependent-plugins/tree/f7f1798acffb1b195ec7a4a18815e2607cb04d71).
+revisions are [libraries `2c67560a05`](https://github.com/TharkunAB/dependent-libraries/tree/2c67560a056df025a44e66ed94394a954a9111fc)
+and [plugins `bc4725b2c6`](https://github.com/TharkunAB/dependent-plugins/tree/bc4725b2c6d1a7e3dfe6f451adadb5e68918184b).
 
 - [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries):
   eight-package standard library monorepo (`dependent-base`, `dependent-linear`,
