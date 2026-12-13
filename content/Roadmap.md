@@ -18,9 +18,9 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, revision `1552664bbf`, docs synced 2026-12-08) against
+(branch `dependent-haskell`, snapshot `622d44f992`) against
 the **56 cards** tracked in
-[`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/ROADMAP.md)
+[`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/622d44f99244ddd4566ab6b44ae7e3c9202d5660/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).
 It stays synced with
 [`PROPOSAL-378.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md)
@@ -34,6 +34,9 @@ Capabilities added in `TharkunAB/dependent-ghc` **beyond Proposal #378 and the
 `-ferase-total-proofs`, verified user `RULES`, experimental `-XLogicalTypes`,
 and experimental `-XSizedTypes` / `{-# COINDUCTIVE #-}`) are documented separately in
 [Fork extensions beyond Proposal #378](/ambiguities/#extensions).
+The hi98 release also includes `GAcoDTs`. Its codata declarations and
+copattern equations are outside these roadmap counts.
+[GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/622d44f99244ddd4566ab6b44ae7e3c9202d5660/docs/users_guide/exts/gacodts.rst)
 
 <div class="roadmap-stats">
   <div class="roadmap-stat roadmap-stat--closed">
@@ -377,7 +380,7 @@ mechanization work) and 3 aggregate cards that depend on them.
 
 ## 4. Open cards (0 of 56) {#open-cards}
 
-In `docs/dependent-haskell/ROADMAP.md` at `45be2245ad`, **zero cards remain
+In `docs/dependent-haskell/ROADMAP.md` at `622d44f992`, **zero cards remain
 unimplemented**: all 56 cards from Serokell's roadmap are either closed (`51`,
 comprising 25 upstream completed and 26 implemented in the fork) or partial
 (`5`, comprising 2 leaf cards and 3 aggregates). `Promote syntactic sugar`

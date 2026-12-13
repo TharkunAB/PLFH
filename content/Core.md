@@ -6,12 +6,10 @@ next: /ambiguities/
 src: content/Core.md
 ---
 
-This page specifies GHC's typed **Dependent Core** intermediate language as
-implemented in
-[`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(synced with
-[`docs/dependent-haskell/CORE.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/CORE.md)
-at revision `1552664bbf`). It defines the Core syntax, context and relevance
+This page describes GHC's typed **Dependent Core** intermediate language.
+For the compiler's specification, see
+[`docs/dependent-haskell/CORE.md` at `622d44f992`](https://github.com/TharkunAB/dependent-ghc/blob/622d44f99244ddd4566ab6b44ae7e3c9202d5660/docs/dependent-haskell/CORE.md).
+This page covers Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,
 source-equation certification, interface serialization, and erasure to STG.
@@ -1092,6 +1090,14 @@ function in `compiler/GHC/Core/Lint.hs`:
   field binders, `dcTeleBndrs`, and published `SourceTable` axioms so
   downstream consumers recompile automatically when equations or signatures
   change.
+- Interfaces distinguish checked logical results under a definition's
+  declared premises from results certified for finite inputs. A client
+  must satisfy the contract that the provider recorded.
+- A source proof records the full interface fingerprints of installed
+  dependencies whose tables or bodies it uses. This includes dependencies
+  reached through helpers and re-exports. GHC checks those fingerprints
+  during recompilation and before loading an installed proof.
+  [Release notes](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-622d44f992)
 - With `-fwrite-ide-info`, `.hie` files record retained binder visibilities and
   runtime index occurrences.
 

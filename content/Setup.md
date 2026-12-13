@@ -8,7 +8,7 @@ src: content/Setup.md
 
 PLFH compiles against the Dependent Haskell fork of GHC
 ([`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell),
-branch `dependent-haskell`, tag `dependent-haskell-alpha`, GHC `10.1`). You can
+branch `dependent-haskell`, GHC `10.1.20261213`, interface suffix 98). You can
 run every chapter and example directly in your browser on this site, install a
 prebuilt Linux `x86_64` bindist with `ghcup`, or build the compiler from source
 to work from the command line and GHCi. If you discover a compiler bug or
@@ -17,14 +17,13 @@ unexpected behavior, please
 
 ## Installing with `ghcup` (Linux `x86_64`) {#ghcup}
 
-On Linux `x86_64` (Ubuntu 24.04 and compatible glibc systems), the fastest way
-to get started is the prebuilt Stage 2 `-O1` binary distribution (92 MB,
-includes `ghc` and `haddock` 2.30.0) published on
-[`TharkunAB/dependent-ghc` Releases](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-02-a8b0343c50):
+The Linux `x86_64` binary distribution for Ubuntu 24.04 includes `ghc` and
+`haddock`. Use the
+[`622d44f992` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-622d44f992).
 
 ```bash
-ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-02-a8b0343c50/ghc-10.1.20261115.1-x86_64-ubuntu24.04-linux-dependent-a8b0343c50.tar.xz 10.1-dependent-20261202
-ghcup set ghc 10.1-dependent-20261202
+ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-13-622d44f992/ghc-10.1.20261213-x86_64-ubuntu24.04-linux-dependent-622d44f992.tar.xz 10.1.20261213-dependent-622d44f992
+ghcup set ghc 10.1.20261213-dependent-622d44f992
 ```
 
 Verify the installed compiler:
@@ -33,7 +32,11 @@ Verify the installed compiler:
 ghc --version
 ```
 
-The release page attaches a `SHA256SUMS` file (`5d5a42d97376cb9fd93fddd28c6800fc2f8208f95c928f65a5048df8b9448e12` for `snapshot-2026-12-02-a8b0343c50`). On macOS or other platforms, build from source below.
+The archive SHA-256 is `8bf268bc781f2126094c9291fff74f55439460b7a9b5172c5ac2f098f86eb8f0`.
+Rebuild packages and GHC API clients with this compiler. It rejects
+interfaces written before the installed-proof checks, including files
+with the same numeric stamp `10012026121398`. On macOS and other platforms,
+build from source below.
 
 ## Prerequisites (building from source)
 
@@ -75,7 +78,9 @@ _build/stage1/bin/ghc --version
 
 ## Companion libraries and plugins
 
-Three companion repositories work with this compiler:
+Three companion repositories work with this compiler. The published hi98
+revisions are [libraries `8b5829a5c3`](https://github.com/TharkunAB/dependent-libraries/tree/8b5829a5c3c3f5608191fbf8b1140fdeb8b2ec5b)
+and [plugins `f7f1798acf`](https://github.com/TharkunAB/dependent-plugins/tree/f7f1798acffb1b195ec7a4a18815e2607cb04d71).
 
 - [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries):
   eight-package standard library monorepo (`dependent-base`, `dependent-linear`,

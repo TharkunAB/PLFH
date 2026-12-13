@@ -11,8 +11,8 @@ This page maps each chapter of *Programming Language Foundations in Agda*
 
 All 25 chapters compile under
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(GHC 10.1, branch `dependent-haskell`) with
-[`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries),
+(GHC 10.1.20261213, snapshot `622d44f992`) with
+[`dependent-libraries` at `8b5829a5c3`](https://github.com/TharkunAB/dependent-libraries/tree/8b5829a5c3c3f5608191fbf8b1140fdeb8b2ec5b),
 pass GHC's Core Lint and STG Lint (`-dcore-lint -dstg-lint` in
 [`scripts/check_plfh.sh`](https://github.com/TharkunAB/PLFH/blob/main/scripts/check_plfh.sh)),
 and pass the interface soundness audit and runtime smoke suite. Every proof

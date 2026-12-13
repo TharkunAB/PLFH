@@ -1,6 +1,6 @@
 ---
 title: "Sized Types & Coinduction"
-description: "Live WebAssembly guide to -XSizedTypes and {-# COINDUCTIVE T #-} in TharkunAB/dependent-ghc (1552664bbf, hiVersion 89): GHC.Size, ExtSize/Infty, call-by-need Delayed streams, mergeSort, rose trees, fibs, and coinductive bisimulation."
+description: "Live WebAssembly guide to -XGAcoDTs and -XSizedTypes in TharkunAB/dependent-ghc (622d44f992, hiVersion 98): GHC.Size, ExtSize/Infty, call-by-need Delayed streams, mergeSort, rose trees, fibs, and coinductive bisimulation."
 prev: /core/
 next: /system-de/
 src: content/SizedTypes.md
@@ -8,7 +8,7 @@ playground: true
 ---
 
 <div class="roadmap-credit">
-  <strong>Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>1552664bbf</code>, <code>hiVersion 89</code>):</strong>
+  <strong>Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>622d44f992</code>, <code>hiVersion 98</code>):</strong>
   <code>-XSizedTypes</code> (and <code>{-# COINDUCTIVE T #-}</code>, which
   requires <code>-XSizedTypes</code>) with <code>GHC.Size</code> in
   <code>ghc-experimental</code> are live in the browser WebAssembly GHCi
@@ -164,11 +164,10 @@ With [`GAcoDTs`](https://github.com/TharkunAB/dependent-ghc/blob/622d44f99244ddd
 we can use those same questions to **define** the stream. Each equation
 has an observation on the left. We call this a *copattern*.
 
-**Native GHC.** Save this block as `Alternating.hs` and load it with
-`ghci Alternating.hs` from the [hi98 release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-622d44f992).
-The browser compiler on this page predates `GAcoDTs`.
+Click **Check in GHCi (Wasm)**. In the GHCi window, try
+`hd (tl (alternate 'a' 'b'))`.
 
-```{.haskell .ignore}
+```haskell
 {-# LANGUAGE GAcoDTs #-}
 module Alternating where
 
@@ -182,19 +181,19 @@ hd (alternate x _) = x
 tl (alternate x y) = alternate y x
 ```
 
-Try `hd (tl (alternate 'a' 'b'))`. The tail equation swaps the letters,
-so the expression becomes `hd (alternate 'b' 'a')`. The head equation
-returns `'b'`. What happens if you apply `tl` twice?
+The tail equation swaps the letters, so the expression becomes
+`hd (alternate 'b' 'a')`. The head equation returns `'b'`.
+Try `hd (tl (tl (alternate 'a' 'b')))` to read the third letter.
 
 ### Give the tail a smaller size
 
 The first example runs, but GHC reports `unknown` for `alternate`.
 Swapping two arguments gives the checker no evidence of progress.
-In this second native module, `delay` lets us ask for the next letter
+In the next module, `delay` lets us ask for the next letter
 at a size `j` smaller than `i`. The tail equation makes its recursive
 call at `j`.
 
-```{.haskell .ignore}
+```haskell
 {-# LANGUAGE DependentTypes, GAcoDTs, SizedTypes #-}
 module SizedAlternating where
 
@@ -209,18 +208,30 @@ data Stream (s :: ExtSize) a where
 alternateAt :: forall (i :: Size) a. a -> a -> Stream (Fin i) a
 hd (alternateAt x _) = x
 tl (alternateAt x y) = delay @(Fin i) (\ @j -> alternateAt @j y x)
+
+-- | Make the stream available at every finite depth.
+letters :: Stream Infty Char
+letters = closeCo @(\s -> Stream s Char) (\ @i -> alternateAt @i 'a' 'b')
+
+-- | Observe one tail at each requested depth.
+tailInf :: forall a. Stream Infty a -> Stream Infty a
+tailInf s = closeCo @(\t -> Stream t a) (\ @i -> force @Infty @i (tl s))
 ```
+
+Try `hd letters` and `hd (tailInf letters)`. You get `'a'` and `'b'`.
+The observer `tl` gives us a delayed tail. The function `tailInf`
+uses `force` to read it at the requested depth.
 
 The `TOTAL` pragma asks GHC to check the definition. It reports
 `productive` for `alternateAt`. Try replacing the right-hand side of
 the tail equation with `tl (alternateAt @i y x)`. This call stays at
 the same size, and GHC rejects it.
 
-### Try it in the browser
+### Compare the constructor definition
 
-The browser version uses the constructor `SCons` to pair the first
-letter with the same delayed tail. Look for `alternateAt` and `letters`
-near the top of the module.
+We can also pair the first letter with the delayed tail in a constructor,
+`SCons`. Compare the single equation for `alternateAt` below with the two
+observation equations above.
 
 `{-# COINDUCTIVE Stream #-}` marks a greatest fixed point, and `Delayed s f`
 represents an updatable call-by-need thunk indexed by `s :: ExtSize`.

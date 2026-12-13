@@ -13,6 +13,11 @@ Ordinary Haskell datatypes and functions compute inside types directly, while
 keeping type erasure by default, separate compilation, and full compatibility
 with existing Haskell code.
 
+[Try `GAcoDTs` in your browser](/sized-types/#gacodts). Define a stream by
+writing one equation for its head and another for its tail. The
+`Data.Stream.Dependent` library uses the same observers, `hd` and `tl`.
+[Compiler and library changes](/changelog/)
+
 <div class="hero-actions">
   <a class="hero-btn hero-btn--primary" href="/playground/">Open Playground</a>
   <a class="hero-btn" href="/">Read the Book (25 Chapters)</a>

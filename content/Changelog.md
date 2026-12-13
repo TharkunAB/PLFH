@@ -7,11 +7,40 @@ src: content/Changelog.md
 ---
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
-improvements shipped since launch. The live browser playground and book
-currently run `TharkunAB/dependent-ghc` commit
-[`1552664bbf`](https://github.com/TharkunAB/dependent-ghc/commit/1552664bbf). Report
-compiler bugs or regressions on the
+improvements since launch. The current browser and native compiler revision is
+[`622d44f992`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-622d44f992).
+Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `622d44f992` (2026-12-13, `hiVersion 98`)
+
+- `GAcoDTs` adds codata declarations and equations written by observation.
+  An observer evaluates the receiver to weak head normal form. Its projection
+  leaves the other observation fields lazy, including under `StrictData`.
+  Codata syntax alone gives no productivity guarantee. The compiler can
+  check sized corecursion with `SizedTypes`.
+  [Run both stream definitions in the browser](/sized-types/#gacodts).
+  [GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/622d44f99244ddd4566ab6b44ae7e3c9202d5660/docs/users_guide/exts/gacodts.rst)
+- `Logical` defaults written value arrows and eligible leading retained
+  binders to `%L`. The checker still verifies the premises, result type, and
+  body. Interfaces distinguish results checked under their declared
+  premises from results certified for finite inputs.
+- GHC records the full interface fingerprints of installed dependencies used
+  in source proofs. When a provider's stored Core changes, GHC can require
+  downstream proofs to be rebuilt even if the package ID and ordinary ABI
+  stay the same. Rebuild packages and GHC API clients for interface stamp
+  `10012026121398`, including builds made with earlier snapshots that print
+  the same stamp. Keep installed packages fixed during a compiler session.
+- [`dependent-libraries` at `8b5829a5c3`](https://github.com/TharkunAB/dependent-libraries/tree/8b5829a5c3c3f5608191fbf8b1140fdeb8b2ec5b)
+  includes `dependent-containers-0.5.1.0`. It adds the Stream observers
+  `hd` and `tl` and retains `headS` and `tailS` as aliases. The overlay
+  also adds Cabal-syntax 3.18.2.2, which recognizes `LogicalData`, `Logical`,
+  and `GAcoDTs`, and Fourmolu 0.21.0.1, which formats copatterns and declaration
+  modes.
+- The native release passed 43 PLFH checks, all eight library law suites,
+  and all twelve plugin suites. The published plugin pin is
+  [`dependent-plugins` at `f7f1798acf`](https://github.com/TharkunAB/dependent-plugins/tree/f7f1798acffb1b195ec7a4a18815e2607cb04d71).
+  [Native release notes](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-622d44f992)
 
 ## `1552664bbf` (2026-12-08, `hiVersion 89`): Unified `Totality.SizeSummary`, certified total `%L` returns, partial-app/DAG totality fixes, and Tier-A `LIMITATIONS.md` fixes (`L21` Implemented, `L17` Partial)
 
