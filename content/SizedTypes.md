@@ -49,7 +49,7 @@ of total and productive programs:
    coinductive hypotheses (`bisimTrans`) fails syntactic guardedness, but checks
    cleanly when `bisimTrans` preserves size `i`.
 
-Every block below runs live in WebAssembly GHCi (`-package ghc-experimental` is
+The interactive blocks run in WebAssembly GHCi (`-package ghc-experimental` is
 preloaded). Click **Check in GHCi (Wasm)** or **Verify Failure (Wasm)**, or
 click **Edit** to experiment.
 
@@ -155,6 +155,73 @@ demoRose =
 
 ## 3. Call-by-need coinductive streams, `ExtSize`/`Infty`, and `closeCo`
 
+### Define a stream by its observations {#gacodts}
+
+What is the second letter of the stream `a, b, a, b, …`? Ask for its tail
+with `tl`, then ask for the head of that tail with `hd`.
+
+With [`GAcoDTs`](https://github.com/TharkunAB/dependent-ghc/blob/622d44f99244ddd4566ab6b44ae7e3c9202d5660/docs/users_guide/exts/gacodts.rst),
+we can use those same questions to **define** the stream. Each equation
+has an observation on the left. We call this a *copattern*.
+
+**Native GHC.** Save this block as `Alternating.hs` and load it with
+`ghci Alternating.hs` from the [hi98 release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-622d44f992).
+The browser compiler on this page predates `GAcoDTs`.
+
+```{.haskell .ignore}
+{-# LANGUAGE GAcoDTs #-}
+module Alternating where
+
+data Stream a where
+  hd :: Stream a -> a
+  tl :: Stream a -> Stream a
+
+-- | Alternate two values, starting with the first.
+alternate :: a -> a -> Stream a
+hd (alternate x _) = x
+tl (alternate x y) = alternate y x
+```
+
+Try `hd (tl (alternate 'a' 'b'))`. The tail equation swaps the letters,
+so the expression becomes `hd (alternate 'b' 'a')`. The head equation
+returns `'b'`. What happens if you apply `tl` twice?
+
+### Give the tail a smaller size
+
+The first example runs, but GHC reports `unknown` for `alternate`.
+Swapping two arguments gives the checker no evidence of progress.
+In this second native module, `delay` lets us ask for the next letter
+at a size `j` smaller than `i`. The tail equation makes its recursive
+call at `j`.
+
+```{.haskell .ignore}
+{-# LANGUAGE DependentTypes, GAcoDTs, SizedTypes #-}
+module SizedAlternating where
+
+import GHC.Size
+
+data Stream (s :: ExtSize) a where
+  hd :: Stream s a -> a
+  tl :: Stream s a -> Delayed s (\j -> Stream (Fin j) a)
+
+-- | Alternate two values at any finite observation depth.
+{-# TOTAL alternateAt #-}
+alternateAt :: forall (i :: Size) a. a -> a -> Stream (Fin i) a
+hd (alternateAt x _) = x
+tl (alternateAt x y) = delay @(Fin i) (\ @j -> alternateAt @j y x)
+```
+
+The `TOTAL` pragma asks GHC to check the definition. It reports
+`productive` for `alternateAt`. Try replacing the right-hand side of
+the tail equation with `tl (alternateAt @i y x)`. This call stays at
+the same size, and GHC rejects it.
+
+### Try it in the browser
+
+The browser version uses the constructor `SCons` to pair the first
+letter with the same delayed tail. Look for `alternateAt` and `letters`
+near the top of the module.
+
 `{-# COINDUCTIVE Stream #-}` marks a greatest fixed point, and `Delayed s f`
 represents an updatable call-by-need thunk indexed by `s :: ExtSize`.
 `closeCo` closes a uniformly sized family `forall (i :: Size). Stream (Fin i) a`
@@ -162,8 +229,9 @@ to its first-class limit `Stream Infty a` (lowered to the identity in
 `CoreToStg`), while implicit contravariant subtyping narrows `Stream Infty a`
 back to `Stream (Fin i) a` with zero wrapper allocations.
 
-Click **Check in GHCi (Wasm)** and evaluate `demoFibs` at `ghci>` to watch
-`O(n)` call-by-need sharing compute `fib 300` instantaneously:
+Click **Check in GHCi (Wasm)** and try `takeInf 6 letters`. You should
+get `"ababab"`. Then try `demoFibs` to see the first twelve Fibonacci
+numbers and the value at index 300.
 
 ```haskell
 {-# LANGUAGE DependentTypes, SizedTypes, ScopedTypeVariables, TypeApplications, GADTs, MagicHash #-}
@@ -177,6 +245,15 @@ data Stream (s :: ExtSize) a = SCons
   { shead :: a
   , stail :: Delayed s (\j -> Stream (Fin j) a)
   }
+
+-- | Each delayed tail swaps the two letters.
+{-# TOTAL alternateAt #-}
+alternateAt :: forall (i :: Size) a. a -> a -> Stream (Fin i) a
+alternateAt x y = SCons x (delay @(Fin i) (\ @j -> alternateAt @j y x))
+
+-- | Close the sized stream so we can take any finite prefix.
+letters :: Stream Infty Char
+letters = closeCo @(\s -> Stream s Char) (\ @i -> alternateAt @i 'a' 'b')
 
 {-# TOTAL addInt #-}
 addInt :: Int -> Int -> Int
