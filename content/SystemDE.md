@@ -1,6 +1,6 @@
 ---
 title: "System DE & Logical Types [WIP]"
-description: "Experimental -XLogicalTypes (System DE termination modes %L/%P and checked reflectEq) merged into TharkunAB/dependent-ghc (dependent-haskell @ 1552664bbf, hiVersion 89) alongside -XSizedTypes."
+description: "Experimental -XLogicalTypes (System DE termination modes %L/%P and checked reflectEq) merged into TharkunAB/dependent-ghc (dependent-haskell @ 622d44f992, hiVersion 98) alongside -XSizedTypes."
 prev: /sized-types/
 next: /ambiguities/
 src: content/SystemDE.md
@@ -14,7 +14,7 @@ playground: true
 </div>
 
 <div class="roadmap-credit">
-  <strong>[WIP] Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>1552664bbf</code>, <code>hiVersion 89</code>):</strong>
+  <strong>[WIP] Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>622d44f992</code>, <code>hiVersion 98</code>):</strong>
   This page documents
   <a href="https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/specs/logical-equality.rst"><code>-XLogicalTypes</code></a>
   (termination modes <code>%L</code> / <code>%P</code> and checked
@@ -22,9 +22,10 @@ playground: true
   <a href="https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell"><code>TharkunAB/dependent-ghc</code> (<code>dependent-haskell</code>)</a>
   alongside experimental
   <a href="/sized-types/"><code>-XSizedTypes</code></a>
-  and runnable live in the WebAssembly GHCi widgets below. Full System DE
-  coverage, recursive logical-result certification, and module defaults
-  (<code>-XLogical</code> / <code>-XLogicalData</code>) remain work in progress.
+  and runnable in the WebAssembly GHCi widgets below. The compiler also
+  supports module defaults (<code>-XLogical</code> and
+  <code>-XLogicalData</code>) and scoped pointwise equality. The implementation
+  covers a fragment of System DE.
 </div>
 
 <div class="hero-actions">
@@ -95,21 +96,25 @@ conflate:
 
 Multiplicity (`%1` / `Many`), termination mode (`%L` / `%P`), and matchability
 (`%M` / `%U`) are orthogonal modifiers. Omitting a mode or writing `%P` selects
-the default programmatic mode, so ordinary Haskell code stays unchanged. A
-logical term can always be used programmatically; a programmatic term cannot
-satisfy a `%L` binder.
+the programmatic mode in a module that enables `LogicalTypes` alone. A
+logical value can also be used programmatically. A logical argument normally
+requires static evidence. [Runtime Boolean observations](#runtime-bool)
+describes when a caller can check it at runtime.
 
 ## 3. Source language (`-XLogicalTypes`) — live in WebAssembly GHCi
 
 Under `{-# LANGUAGE LogicalTypes #-}` (which implies `Modifiers`, and is
 independent of `DependentTypes` and `LinearTypes`), libraries can annotate
 ordinary arrows, retained `foreach` binders, and erased `forall` binders with
-`%L`. Click **Check in GHCi (Wasm)** to typecheck and run `demoLogical`:
+`%L`. Click **Check in GHCi (Wasm)** to check the example. In the GHCi
+window, evaluate `demoLogical` or `runtimeObservation`. The latter returns
+`Just False` and leaves the stored list element unevaluated.
 
 ```haskell
 {-# LANGUAGE DependentTypes, LogicalTypes, ScopedTypeVariables, TypeApplications, TypeOperators #-}
 module LogicalTypesDemo where
 
+import qualified Data.Map.Strict as Map
 import Data.Nat.Dependent (Nat (..), plus (..))
 import Data.Proxy (Proxy (..))
 import Data.Type.Equality ((:~:) (Refl))
@@ -151,23 +156,29 @@ demoLogical =
   , selectedOptional False
   , erasedOptional @('Just 'True)
   )
+
+report :: Bool %L -> Maybe Bool
+report b = Just b
+
+runtimeObservation :: Maybe Bool
+runtimeObservation =
+  report (Map.null (Map.singleton False [error "unused element" :: Bool]))
 ```
 
-A caller can pass `True`, `False`, or a variable bound by another logical
-binder. If an ordinary function `badCall :: Bool -> Bool` attempts to pass a
-programmatic variable `x` (or `undefined`) into `truth`, GHC rejects it with
-`GHC-89317`. Click **Verify Failure (Wasm)**:
+The same kind of observation needs static evidence inside a checked
+`Logical` declaration. The arrow in `report` defaults to `%L`. The explicit `%P` in
+`badCall` permits an arbitrary `Bool`.
+Click **Verify Failure (Wasm)** to see `GHC-89317`.
 
-```{.haskell .fail data-expect="GHC-89317"}
-{-# LANGUAGE LogicalTypes #-}
+```{.haskell .fail data-expect="GHC-89317" data-no-proof-search="1"}
+{-# LANGUAGE Logical #-}
 module LogicalProgRejectDemo where
 
-truth :: Bool %L -> Bool
-truth x = if x then True else False
+report :: Bool -> Maybe Bool
+report b = Just b
 
--- Rejected [GHC-89317]: programmatic `x` carries no logical evidence.
-badCall :: Bool -> Bool
-badCall x = truth x
+badCall :: Bool %P -> Maybe Bool
+badCall x = report x
 ```
 
 Similarly, a non-strictly-positive datatype such as Curry's paradox
@@ -204,6 +215,10 @@ accepts:
 - **Fully applied variable lambdas** whose operands and body check in the
   logical fragment, as well as **higher-rank logical callbacks**.
 
+In a strict alternative such as `b@True`, the alias `b` is a logical value if
+all constructors of the closed enumeration have no fields. The enclosing
+case still evaluates its scrutinee when a branch uses the alias only in a type.
+
 A function taking a `%L` argument still has an ordinary programmatic body by
 default: checking the argument constrains the caller, not the result. For
 nonrecursive closed structural constructor functions (such as
@@ -211,24 +226,38 @@ nonrecursive closed structural constructor functions (such as
 values (`fb9dc35a41`) and serializes the verdict in `.hi` interfaces for
 separately compiled callers.
 
-### Future module-local defaults (`-XLogical` and `-XLogicalData`)
+### Module-local defaults (`-XLogical` and `-XLogicalData`)
 
-Once the core logical-mode syntax stabilizes, the proposal sketches a pair of
-module-local default extensions mirroring `-XStrict` and `-XStrictData`:
+`LogicalData` implies `LogicalTypes` and checks local `data` and `newtype`
+declarations against the logical datatype rules. `Logical` also defaults
+unannotated source binders to `%L` and checks eligible value definitions under
+their declared premises. The current checked value fragment requires complete
+signatures and limits quantification in ordinary logical declarations.
 
-- **`-XLogicalData`** defaults every `data` and `newtype` declaration in the
-  module to the logical fragment (strict positivity, guarded recursion, logical
-  constructor arrows, and universe checking once stratified), with an explicit
-  programmatic opt-out (`data %P` or a pragma) for negative or coinductive
-  types.
-- **`-XLogical`** implies `-XLogicalData` and defaults every `->`, `foreach`,
-  and `forall` binder written in the module to `%L`, with explicit `%P` as the
-  escape hatch (mirroring `~` under `-XStrict`).
+A binder marked `%P` permits a programmatic argument. A checked body may
+ignore that argument, as in `ignore :: %L Bool %P -> Bool` with
+`ignore _ = True`. A `%P` immediately after `::` selects programmatic checking
+for the definition. Each binder keeps its own mode. Imports keep the contract
+recorded by the provider.
 
-These defaults stay strictly module-local so imported programmatic modules keep
-`%P` signatures, require explicit rules for inferred bindings, `deriving`, and
-Template Haskell, and keep termination mode orthogonal to evaluation order
-(`-XLogical` remains distinct from `-XStrict`).
+### Runtime Boolean observations {#runtime-bool}
+
+A module with `LogicalTypes` can pass a runtime `Bool` to a saturated unary
+call if the function is named, monomorphic, and has no class constraints,
+and its result has a known boxed datatype constructor. For example,
+`report (Map.null m)` can call `report :: Bool %L -> Maybe Bool` without
+forcing any values in `m`. Demanding the call evaluates the Boolean even
+when `report` ignores it. Discarding the entire call leaves it lazy.
+Checked `Logical` declarations and partial calls still require static evidence.
+
+### Scoped pointwise equality
+
+A checked logical declaration can give `funext` two checked logical functions
+and a proof that their results agree at every logical argument. Inside the
+continuation, `funextAt` specializes the proof to a checked argument. An
+importing module can match the resulting equality on `Refl` to transport an
+index at that argument. The extensional evidence itself stays inside the
+continuation. [Rules and a worked Nat example](https://github.com/TharkunAB/dependent-ghc/blob/622d44f992/docs/dependent-haskell/specs/logical-equality.rst#small-functional-extensionality)
 
 ### Checked equality reflection (`reflectEq`) across module boundaries (native backend)
 
@@ -359,8 +388,7 @@ logical fragment requires four conditions together (specified in
    second incompleteness theorem (consistency up to level `n` requires a
    metatheory of at least level `n`).
 
-Before `system-de` is considered for adoption into `dependent-haskell`, the
-branch handoff identifies five open implementation milestones:
+The `system-de` branch handoff identifies work beyond the current fragment:
 
 1. **General recursive logical results &amp; separate compilation:** extend the
    certified nonrecursive logical-return interface check (`fb9dc35a41`) to
@@ -381,7 +409,8 @@ branch handoff identifies five open implementation milestones:
    motive soundness, call-by-need erasure (accounting for observable
    exceptions, `seq`, and sharing), and `%L` normalization in an external
    Dependent Haskell formalization (replacing the removed standalone Lean
-   sketch, `7d5ec55b04`), and specify `-XLogical` / `-XLogicalData`.
+   sketch, `7d5ec55b04`), and extend `Logical` and `LogicalData` to more
+   declaration forms.
 
 ## References &amp; primary sources
 

@@ -4435,6 +4435,8 @@ export function enhancePlfhPage({
     const requiresLiquid =
       pre.dataset.requiresLiquid === "1" || container.dataset.requiresLiquid === "1";
     const expectedCode = container.dataset.expect || pre.dataset.expect || null;
+    const disableProofSearch =
+      container.dataset.noProofSearch === "1" || pre.dataset.noProofSearch === "1";
     const verifySpec = container.dataset.verify || pre.dataset.verify || null;
     const verifyEval = container.dataset.verifyEval || pre.dataset.verifyEval || null;
     const verifyFlags = container.dataset.verifyFlags || pre.dataset.verifyFlags || null;
@@ -4639,7 +4641,9 @@ export function enhancePlfhPage({
         chapterPragmas: chapterCtx.chapterPragmas,
         chapterImports: chapterCtx.chapterImports,
         chapterExports: chapterCtx.chapterExports,
-        extraGhcArgs: refinementExtraGhcArgs(uiState),
+        extraGhcArgs: refinementExtraGhcArgs(
+          disableProofSearch ? { ...uiState, proofSearch: false } : uiState
+        ),
       });
       statusSpan.dataset.active = "0";
       checkBtn.disabled = false;
