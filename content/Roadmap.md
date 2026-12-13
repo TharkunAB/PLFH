@@ -36,6 +36,12 @@ and experimental `-XSizedTypes` / `{-# COINDUCTIVE #-}`) are documented separate
 [Fork extensions beyond Proposal #378](/ambiguities/#extensions).
 The hi98 release also includes `GAcoDTs`. Its codata declarations and
 copattern equations are outside these roadmap counts.
+
+The open term evaluator can also use local functions that capture several
+logical indices. It can reduce a callback applied to an unknown argument
+when no step needs to inspect that argument.
+[Try the two examples](/ambiguities/#local-equations).
+
 [GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/622d44f99244ddd4566ab6b44ae7e3c9202d5660/docs/users_guide/exts/gacodts.rst)
 
 <div class="roadmap-stats">

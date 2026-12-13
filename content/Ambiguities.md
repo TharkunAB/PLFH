@@ -1568,7 +1568,7 @@ reproducer, compiler location, and workaround:
 | <span id="l11">[**L11**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l11-domains-of-retained-binders)</span> | Domains of retained binders | Newtype and unboxed domains (`GHC-83605`), `Type` domains outside complete value signatures, strict/unpacked annotations on scoping retained fields. |
 | <span id="l12">[**L12**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l12-positions-that-do-not-accept-foreach)</span> | Positions that do not accept `foreach` | Resolved (`7610bef4fe`): complete expression `foreach` signatures, local `SPECIALISE` on `foreach` functions, higher-rank `forall` constructor fields under `foreach`, lifted data-kinded dependent record parameters, and type `case` in expression/class-method/lambda-pattern signatures. Remaining limits: kinds (`GHC-43582`), unannotated inferred bindings, higher-rank `forall` under `foreach` in quantified constraints, type-family constraints on `foreach` indices, and unlifted/arrow/poly-kinded dependent record parameters. |
 | <span id="l13">[**L13**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l13-pattern-matching-on-retained-values)</span> | Pattern matching on retained values | Plain, post-field nominal-equality, and homogeneous `EqSpec` retained constructors refine ([C10](#c10)); Landings 4–5 and `7610bef4fe` also added multi-equation indexed-GADT matches, interior-constraint splits, leading required `forall` before `foreach`, `DecSortedCase`, Givens/type-family domain refinement, nested retained constructor patterns in type `case`, nested retained constructor args, and `-O1`/`-O2` list literals (`GadtListLitO1Cert`); literal/constructor patterns on opaque retained `Int` and nested retained patterns with later linear args remain open. |
-| <span id="l14">[**L14**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l14-calls-in-types-that-do-not-reduce)</span> | Calls in types that do not reduce | Computed-index field matches without explicit equality telescopes, recursive local `where` helpers in open calls, open calls to constrained functions or source-table-less `Data.Char` functions, non-structural local functions under `-XStrict`/`-fhpc`/`SPECIALISE` (soundness gate). |
+| <span id="l14">[**L14**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l14-calls-in-types-that-do-not-reduce)</span> | Calls in types that do not reduce | [Local equations and scoped callbacks](#local-equations) can now reduce in more cases. Remaining limits include computed-index field matches without explicit equality telescopes, recursive local `where` helpers in open calls, open calls to constrained functions or source-table-less `Data.Char` functions, non-structural local functions under `-XStrict`/`-fhpc`/`SPECIALISE` (soundness gate). |
 | <span id="l15">[**L15**](https://github.com/TharkunAB/dependent-ghc/blob/622d44f99244ddd4566ab6b44ae7e3c9202d5660/docs/dependent-haskell/LIMITATIONS.md#l15-closed-evaluation-and-imported-tables)</span> | Closed evaluation and imported tables | Closed calls inside typed quotations or under `ExplicitLevelImports` (`GHC-70565`), JS external interpreter same-module closed calls, importer orphan rules vs provider closed calls. In hi98, GHC rejects stale installed proofs after a provider change. An incremental build can report `GHC-61689` at the import. |
 | <span id="l16">[**L16**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l16-retained-arguments)</span> | Retained arguments | Plain, indexed, and computed-result retained constructors, nested GADT-cast retained operands, partial source function inference, and intermediate `let`-bound indexed calls carrying `NativeLetAlias` equalities into dependent `case` refinement (`7610bef4fe`) work ([C10](#c10)); prior GHCi command bindings, immediate lambdas under `-XStrict`, and complex unindexed beta steps remain open. |
 | <span id="l17">[**L17**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l17-compiler-options-and-backends)</span> | Compiler options and backends | **Partial (`c5b11eab9d`–`7610bef4fe`):** `-flate-specialise`, `-fworker-wrapper-cbv`, `-fspec-eval-dictfun`, `-fwrite-if-simplified-core`, profiling (`-prof`, `-fprof-auto*`, `-fprof-callers`, `-fprof-late*`, `{-# SCC #-}`), `-g` source notes, `latePlugin`, and opaque call refinement under `-fhpc`/`-prof`/source notes are now supported on native dependent Core; only the JS backend and Core simplification without code generation remain rejected (`GHC-47213`). |
@@ -1580,6 +1580,52 @@ reproducer, compiler location, and workaround:
 | <span id="l23">[**L23**](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md#l23-interactions-with-other-ghc-extensions)</span> | Interactions with other GHC extensions | Cataloged and refined (`4c170be901`–`45be2245ad`): `-XDependentTypes` implies its 13 companion extensions via `impliedXFlags` (`GHC2024` baseline); unannotated dependent `foreach` fields stay lazy under `-XStrictData`, dependent records work with `-XNoFieldSelectors`/`-XDuplicateRecordFields`/`-XStrictData`/inline `deriving anyclass`, higher-rank ground retained calls work under `-XImpredicativeTypes`, and redundant bang patterns on strict constructors certify; documents remaining boundaries with stock `deriving` (`GHC-16437`), `-XOverloadedLists`, `-XRebindableSyntax`, partial type signatures, `Typeable`/`StaticPointers`, unboxed sums, and `TypeData`. |
 
 ---
+
+### Local equations and open callbacks {#local-equations}
+
+The two arguments of `choose` have the same type. How does GHC know
+which one `pick` returns? It checks the local equations with both
+indices in scope. The first call selects `x` and the second selects `y`.
+Try changing `pick False = y` to `pick False = x`. The two indices can
+differ, so `Refl` can no longer prove the stated order.
+
+```{.haskell data-no-proof-search="1"}
+{-# LANGUAGE DataKinds, DependentTypes, GADTs, LogicalTypes, ScopedTypeVariables #-}
+module LocalEquations where
+
+import Data.Proxy (Proxy (..))
+import Data.Type.Equality ((:~:) (Refl))
+
+data Nat = Z | S Nat
+
+-- | Keep the two indices in their original order.
+choose :: foreach (x %L :: Nat) (y %L :: Nat) -> Proxy '(x, y)
+choose x y =
+  let pick :: Bool -> Nat
+      pick True = x
+      pick False = y
+
+      order :: '(pick True, pick False) :~: '(x, y)
+      order = Refl
+   in case order of Refl -> Proxy
+
+-- | Apply a callback to one argument.
+app :: (Nat -> Nat) -> Nat -> Nat
+app f n = f n
+
+-- | Return the first argument without inspecting the second.
+kon :: Nat -> Nat -> Nat
+kon x _ = x
+
+-- | The result is independent of the argument supplied to the callback.
+keep :: forall (x :: Nat) (n :: Nat). Proxy x -> Proxy n -> app (kon x) n :~: x
+keep _ _ = Refl
+```
+
+In `keep`, GHC can reduce `app (kon x) n` to `kon x n` and then to
+`x`. No step needs to know whether `x` is `Z` or `S n`. A callback
+that must inspect `x` can still block reduction. An imported callback
+also needs the relevant equations in its interface.
 
 ## X. Extensions beyond Proposal #378 {#extensions}
 
