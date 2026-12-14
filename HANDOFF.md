@@ -1,155 +1,67 @@
-# PLFH Deployment & Restart Handoff
+# PLFH deployment and restart
 
-Updated 2026-12-08 11:32 CET (`Europe/Stockholm`). Clean resting state after shipping **`SizeSummary` + certified total `%L` returns + Tier-A fixes (`1552664bbf`, `hiVersion 89`) + `dependent-libraries@5b2231f`** to [plfh.tharkun.se](https://plfh.tharkun.se).
+## Release of 14 December 2026
 
-## 1. Current live state
+[The book](https://plfh.tharkun.se/) and [the Linux distribution](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-a0281a0b89) use GHC 10.1.20261213, revision `a0281a0b895f7d5a75e0e6bc17ccee693c6a3dca`. The interface stamp is `10012026121398`. Check the full revision with `ghc --print-project-git-commit-id`. Two native releases share the version and stamp. Rebuild packages when you change compilers.
 
-- **Site repo (`TharkunAB/PLFH`):** `main` deployed via `.github/workflows/pages.yml` using the `.plfh-bin/plfh-site` binary cache.
-- **Live GHC commit:** `1552664bbfb5da5876396890b81d05a0cd679b83` (**`SizeSummary` + totality fixes + Tier-A**, `hiVersion 89`, pushed to `origin/dependent-haskell`).
-- **Live GitHub repository variables (`TharkunAB/PLFH`):**
+The [Pages workflow](.github/workflows/pages.yml) reads these repository variables at build time.
 
-  | GitHub variable | Live value |
-  | --- | --- |
-  | `PLFH_WASM_GHC_REV` | `1552664bbfb5da5876396890b81d05a0cd679b83` |
-  | `PLFH_WASM_ROOTFS_URL` | [rootfs-5aaaf55b51ef.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-5aaaf55b51ef.tar.gz) (74 MB unified, `sha256: 5aaaf55b51ef`) |
+| Variable | Value |
+| --- | --- |
+| `PLFH_WASM_GHC_REV` | `a0281a0b895f7d5a75e0e6bc17ccee693c6a3dca` |
+| `PLFH_WASM_ROOTFS_URL` | [rootfs-91f6d6725b96.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-91f6d6725b96.tar.gz) |
+| `PLFH_WASM_LIQUID_ROOTFS_URL` | [Separate legacy overlay](https://cdn.tharkun.se/wasm-ghc/liquid-rootfs-22dc5b8e0c84.tar.gz), unchanged |
 
-- **What is inside the unified 74 MB Wasm bundle (zero lazy overlay, zero `liquidhaskell-boot`, zero `OTT`/`XTT`):**
-  - `libHSghc` at `1552664bbf` (`hiVersion 89`), `ghc-internal`, `base` (with `GHC.TerminationMode`), and `ghc-experimental` (with `GHC.Size`) compiled with `-fwrite-totality`
-  - All 8/8 `dependent-libraries` at `5b2231f` (`dependent-base` `0.1.4.0`, `dependent-linear` `0.1.1.1`, `dependent-math` `0.4.0.1`, `dependent-containers` `0.5.0.1`, `dependent-array` `0.2.0.1`, `dependent-transformers` `0.3.0.1`, `dependent-mtl` `0.3.0.1`, `dependent-stm` `0.2.1.2`) + `linear-base-0.8.1` closure (15 packages), all exposed in `defaultFlags` in [wasm/plfh-ghci-worker.mjs](wasm/plfh-ghci-worker.mjs) (with `-fno-break-points`) and compiled with `-fwrite-totality`
-  - All 5 bundled plugins statically linked into `libplfh_ghci.so`:
-    1. `Dependent.Plugin.ProofSearch`
-    2. `Dependent.Plugin.ObsEq`
-    3. `Dependent.Plugin.EqSat` (+ `cfta-egraph`)
-    4. `Dependent.Plugin.Refined` (`0.2.1.0`, + `liquid-fixpoint` + Z3 5.3.0 `z3-smt2.wasm`)
-    5. `Dependent.Plugin.Productivity` (guarded lazy stream productivity)
-  - All 31 `plfh-book` modules compiled with `-fwrite-totality`
-- **Live site pages & features:**
-  - `/overview/`: **27 runnable modules** + 1 Agda-mode hole (including Cards 3.4 `PromotedSugar`, 3.5 `PromotedClasses`, 3.6 `UnboxedAndFamilies`, 5.5 `RefinedDemo` with `{-# TOTAL countdown #-}`), clickable `#` heading permalinks and numeric aliases (`/overview/#5.5`, `/overview/#3.5`), deep-link tab activation.
-  - `/plugins/`: dedicated interactive showcase for all 5 bundled plugins (`OTT` and `XTT` excluded per Matti's explicit requirement), with cross-link from `Productivity` to built-in `-XSizedTypes`.
-  - `/sized-types/`: dedicated live Wasm guide to `-XSizedTypes` and `{-# COINDUCTIVE T #-}` (`mergeSort`, `Rose`, `ExtSize`/`Infty`/`closeCo` `fibs`, `Bisim` coinduction up-to, plus 3 negative controls `GHC-05617`/`GHC-83865`/`GHC-93017`).
-  - `/system-de/`: `[WIP]` live Wasm page for experimental `-XLogicalTypes` (`%L`/`%P`, `reflectEq`, Variant A `L0`/`L1`, pre-erasure Core Lint) with a prominent top disclaimer that our implementation may not be correct, plus live positive & negative (`GHC-89317`/`GHC-93017`) widgets.
-  - `/playground/`: preloaded with all 8/8 `dependent-libraries`, `ghc-experimental` (`GHC.Size`), and all 5 plugins, including new `sized-mergesort`, `sized-streams`, and `logical-types` presets.
-  - `/roadmap/`: **51 / 56 closed** (25 upstream + 26 fork), **5 / 56 partial** (2 leaf + 3 aggregates), **0 / 56 open**.
-  - `/dependent-libraries/`, `/core/`, `/ambiguities/` (including `E5`, `T3`, `X7`, `X8` live demos), `/changelog/`, `/setup/`, `/source/`, plus all 25 book chapters (with coinductive bisimulation pointer on `/bisimulation/`) and legacy `/dependent-base/` redirect.
+The main archive has 77,814,679 bytes. Its SHA-256 is `91f6d6725b964637af9ad51529a8e6eb78e6cae3e696a8614bc7c7ec8198130b`. The archive contains the full revision in `tmp/ghc-rev.txt`.
 
-- **Local checkout commits at release (`hiVersion 89`):**
-  - `/home/tritlo/Code/ghc`: `origin/dependent-haskell` = `1552664bbf` (`_build/current` aligned)
-  - `/home/tritlo/Code/dependent-libraries`: `5b2231f` (`main`, compat symlink at `/home/tritlo/Code/dependent-base`)
-  - `/home/tritlo/Code/dependent-plugins`: `d99f35b` (`main`)
-  - `/home/tritlo/Code/dependent-hackage`: `c63edb435` (`main`)
-  - `/home/tritlo/Code/cfta`: `101784172` (`main`)
+The Wasm build includes all eight packages from [dependent-libraries](https://github.com/TharkunAB/dependent-libraries/tree/2c67560a056df025a44e66ed94394a954a9111fc), `plfh-book`, and ProofSearch, ObsEq, EqSat, Refined and Productivity from [dependent-plugins](https://github.com/TharkunAB/dependent-plugins/tree/bc4725b2c6d1a7e3dfe6f451adadb5e68918184b). The EqSat build uses `cfta` at `101784172a52c48040fa55645ef9354a6ab5a5c7`. Refined uses the bundled `liquid-fixpoint` and Z3. The 32-bit array implementation now narrows explicitly typed 64-bit FNV constants.
 
-- **Last full verification (all passed on `1552664bbf` + `dependent-libraries@5b2231f` via `pueued`):**
-  - Native `./scripts/check_plfh.sh`: **43/43 passed**
-  - Node `test-ghci.mjs` (Pueue `15318`): PASS (all 8 `dependent-libraries`, all 5 plugins, `plfh-book`)
-  - Headless Chromium (`run-all-browser-tests.sh`, Pueue `15319`, concurrency 4): `showcase` **27/27 Overview modules** + `/plugins/` + `/system-de/`, `refined` Card 5.5 + Playground preset, `exercises` **37/37 across 24 chapters** (0 failures, 0 browser errors, 306 s)
-  - Headless Chromium (`test_sized_and_logical.mjs`, Pueue `15320`): `/sized-types/` **7/7 widgets**, `/system-de/` disclaimer + **3/3 widgets**, and **3/3 new Playground presets** + REPL evaluation (0 failures, 0 browser errors, 80 s)
+**Legacy Liquid remains separate.** The old overlay requests `libHSdeepseq-1.5.2.0-inplace-ghc10.1.20261127.so`. It cannot load on this revision. The check covers the diagnostic and recovery with a working REPL and the built-in Refined example. A full rebuild of that overlay needs its own release. Do not mix dynamic libraries from different compiler builds.
 
-## 2. Infrastructure & constraints
+## Check the book
 
-- **Pueue (`pueued`) is MANDATORY for all build, staging, and verification jobs** on this WSL2 host:
-  - Always unset `XDG_RUNTIME_DIR` when calling `pueue` or `heavy` from agent shells (`env -u XDG_RUNTIME_DIR pueue ...`).
-  - Under shared host load, use `/home/tritlo/Code/heavy-management/bin/ghc-build-job` (group `ghc`, `ghcbuild.slice` has `CPUQuotaPerSecUSec=6s` = 6 cores shared across all jobs in slice; `build-wasm-ghci.sh`, `run-pueue-deps-hi85.sh`, and `stage-plfh-bundle.sh` automatically default to `-j6` when `CAPPED_LABEL` is set).
-  - When the host is quiet and more cores are appropriate, use `/home/tritlo/Code/heavy-management/bin/heavy --mem 16G --time 120m` (Pueue group `build`, memory-capped without `ghcbuild.slice`'s 6-core quota; pass `WASM_JOBS=12` for Hadrian/Cabal and `WASM_JOBS=8` for staging).
-  - Run `./scripts/check_plfh.sh` directly **without** `PLFH_NO_PUEUE=1` so it submits via `ghc-build-job`.
-  - Queue Headless Chromium (`run-all-browser-tests.sh`) via `heavy --mem 12G --time 20m` with `PLFH_TEST_CONCURRENCY=4`.
-- **Never bundle or document `OTT` or `XTT`:** excluded because they do not deliver their claimed guarantees.
-- **Keep `AGENTS.md`, `GEMINI.md`, and `CLAUDE.md` untracked** (`.git/info/exclude`; `GEMINI.md` and `CLAUDE.md` symlink to `AGENTS.md`).
-- **Never include AI/model/session trailers** in commits or PRs, and never push unless Matti asks.
-- **R2 buckets (`tharkun.se`):**
-  - `tharkun-cdn` (`https://cdn.tharkun.se/wasm-ghc/`): unified Wasm bundles managed by `./release.sh` (CORS for `https://plfh.tharkun.se`, auto-pruning to latest 2 versions).
-  - `dh-hackage` (`https://dh-hackage.tharkun.se/`): TUF-signed `dependent-hackage` overlay + Haddock docs for `dependent-libraries`.
-- **Node binary:** `/nix/store/33911477n31np6m43lgp8ckpbn7nc85g-nodejs-26.7.0/bin/node`.
+* In [Sized Types](content/SizedTypes.md#gacodts), evaluate `hd (tl (alternate 'a' 'b'))` and expect `'b'`. The ordinary definition runs without a productivity certificate. The sized definition decreases the size in its delayed tail. Verify that making the recursive call at the original size fails.
+* In [Ambiguities](content/Ambiguities.md#local-equations), check `LocalEquations`. It tests two logical captures and an open callback with a free argument. A wrong capture must fail.
+* In [System DE](content/SystemDE.md), keep the deliberate negative examples. Check that the selected compiler rejects each example for the intended reason. Keep proof search disabled on these widgets.
+* In [the playground](https://plfh.tharkun.se/playground/), choose Native Liquid Types + Z3. Evaluate `demoRefined` and expect `(6,42,18)`.
 
-## 3. Restart checklist (when resuming after usage reset)
+All 43 native checks passed. The Node smoke tests, all nine Sized Types widgets, all 28 Ambiguities widgets, the logical examples, playground presets, Agda mode, overview and Refined checks passed. Chromium verified all 37 exercises across 24 chapters both serially and with two parallel exercise pages. All five deliberately wrong answers failed the answer check.
 
-### Step 1: Check for new GHC flips, library/plugin updates, and Pueue load
+**Concurrent startup remains a limitation.** Starting six exercise tabs at once caused WebAssembly compilation to abort with a network error, including after local HTTP 200 responses. The same 13-exercise comparison reproduced the failure on the earlier hi98 browser build. The cause remains open. Use two exercise tabs for a full replay and keep six simultaneous starts as a separate stress test. See the local `browser-replay.md` for the comparison.
+
+## Reproduce the checks
+
+On the shared WSL host, submit every build, stage and browser check to Pueue. Check all populated scopes against the 54 GiB aggregate. The native script queues itself on that host. Use `PLFH_NO_PUEUE=1` only inside a capped job. For a release, use the ordinary compiler with a fresh output directory.
 
 ```bash
-set -euo pipefail
-cd /home/tritlo/Code/PLFH
-GHC_REPO=/home/tritlo/Code/ghc
-PREV_REV=1552664bbfb5da5876396890b81d05a0cd679b83
-REV=$(cat "$GHC_REPO/_build/current/compiler.source")
-echo "Live PLFH: $PREV_REV | Current GHC: $REV"
-
-if [[ "$REV" != "$PREV_REV" ]]; then
-  git -C "$GHC_REPO" log --oneline "$PREV_REV..$REV"
-  git -C "$GHC_REPO" diff --name-only "$PREV_REV..$REV" \
-    | grep -E '^(hadrian/|libraries/|compiler/GHC/Iface/|compiler/GHC/Settings/Constants\.hs|compiler/ghc\.cabal\.in|docs/dependent-haskell/)' || true
-fi
-tail -n 60 "$GHC_REPO/PLFH-NOTES.md"
-for r in dependent-libraries dependent-plugins dependent-hackage cfta; do
-  printf '%-22s %s\n' "$r" "$(git -C "/home/tritlo/Code/$r" log -n 1 --oneline)"
-done
-env -u XDG_RUNTIME_DIR pueue status 'columns=id,status,label,start status!=success status!=failed status!=stashed' || true
+PLFH_GHC="$compiler" PLFH_NO_WORKER=1 bash scripts/check_plfh.sh
+gh variable list --repo TharkunAB/PLFH
+gh run list --repo TharkunAB/PLFH --workflow pages.yml --limit 3
 ```
 
-*(Optionally re-arm the zero-polling `inotify` watcher on `/home/tritlo/Code/ghc/_build/current/compiler.source` and `PLFH-NOTES.md` if waiting for an upcoming wave.)*
+The cross build and Chromium checks live in the local compiler workspace. The release directory for this build is `$HOME/Code/ghc/_build/on-demand/plfh-release-a0281a0b89`. Its `pins`, `jobs.tsv`, `peaks`, `bundle.manifest` and `rootfs.sha256` record the exact inputs and results. Its build scripts contain revision-specific paths. Start a fresh directory for a new compiler. Do not run its old promotion or upload steps.
 
-### Step 2: Build & stage the Wasm bundle (via Pueue)
-
-Reuse `/home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124/source` in place (`/` disk space is tight; also consider pruning old `plfh-browser-bundle-*` directories older than the latest 2).
-
-Choose the matching build path from Step 1's diff:
-
-- **Fast path (same `hiVersion`, compiler-only changes, ~4 min via `heavy`):**
-  - Fetch & detach `$REV`, run `build-wasm-ghci.sh --fast`, then run `stage-fast-relink.sh` (or full `stage-plfh-bundle.sh` if `dependent-libraries` / `dependent-plugins` / `hs/PLFH/` changed).
-- **Cross path (same `hiVersion`, `libraries/` changed, ~20–30 min via `heavy`):**
-  - Run `build-wasm-ghci.sh --cross` followed by `stage-plfh-bundle.sh`.
-- **Full path (`hiVersion` bump, Stage 0, `ghc.cabal.in`, or boot-library ABI change, ~70–90 min via `heavy`):**
-  - If `hadrian/` changed, rebuild `$AREA/hadrian` first.
-  - Run `build-wasm-ghci.sh --full`, then `$WORK/run-pueue-deps-hi85.sh` (rebuilds **only** `lib:liquid-fixpoint` and `linear-base` — never `liquidhaskell-boot`), then `stage-plfh-bundle.sh`.
-
-Example via `heavy` (when host is quiet; swap for `ghc-build-job` with `CAPPED_MEM=24G` under shared load):
+For a replay on that host, use this order in a copy of the verification area with its paths adjusted to keep the original logs with `ghc-build-job`. Wait for each command to pass before starting the next one.
 
 ```bash
-AREA=/home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124
-REV=$(cat /home/tritlo/Code/ghc/_build/current/compiler.source)
-# Write a short wrapper script for --fast or --full, then:
-env -u XDG_RUNTIME_DIR /home/tritlo/Code/heavy-management/bin/heavy \
-  --mem 16G --time 120m "$AREA/run-heavy-next.sh"
+area="$HOME/Code/ghc/_build/on-demand/plfh-release-a0281a0b89"
+queue="$HOME/Code/heavy-management/bin/ghc-build-job"
+CAPPED_MEM=5G "$queue" plfh-native env PLFH_NO_PUEUE=1 PLFH_NO_WORKER=1 \
+  PLFH_GHC="$HOME/Code/ghc/_build/current/source/_build/stage1/bin/ghc" \
+  PLFH_DEPENDENT_BASE="$area/sources/libraries/dependent-base/src" \
+  bash "$HOME/Code/PLFH/scripts/check_plfh.sh"
+CAPPED_MEM=4G "$queue" plfh-site bash "$area/site.sh"
+CAPPED_MEM=22G "$queue" plfh-browser bash "$area/browser.sh"
 ```
 
-### Step 3: Update site docs, rebuild `_site`, and verify (via Pueue)
+The separate formatter checks in the historical `native.sh` used an earlier build directory. Rebuild the patched Fourmolu with the current compiler before you repeat those checks. For a clean bundle, build Hadrian against the selected compiler tree, cross-compile both the compiler and its libraries, then rebuild the package store from pinned sources. Keep the WASI SDK, Node, Binaryen and JSFFI tools consistent. Use the previous archive only for explicitly selected runtime assets. Refresh that input and its digest from the published archive if the old directory has been retired.
 
-1. Sync pins & docs: `WAVE18_REV` in [scripts/check_plfh.sh](scripts/check_plfh.sh), [content/Changelog.md](content/Changelog.md), [content/Ambiguities.md](content/Ambiguities.md), [content/Roadmap.md](content/Roadmap.md), [content/Core.md](content/Core.md), and this `HANDOFF.md`.
-2. Fast local site rebuild (~3 s; `-hide-all-packages` matches CI):
-   ```bash
-   TEXT_ID=$(ghc-pkg-9.14.1 --package-db=/home/tritlo/.cabal/store/ghc-9.14.1-c6c3/package.db field pandoc-types depends --simple-output | tr ' ' '\n' | grep '^text-' | head -n 1)
-   ghc-9.14.1 -O1 -package-env=- -hide-all-packages \
-     -package-db /home/tritlo/.cabal/store/ghc-9.14.1-c6c3/package.db \
-     -package base -package filepath -package hakyll -package pandoc -package-id "$TEXT_ID" \
-     -Wall -Werror -outputdir /tmp/plfh-site-build site.hs \
-     -o /tmp/plfh-site-build/plfh-site \
-     && /tmp/plfh-site-build/plfh-site build
-   ```
-3. Run native verification and Headless Chromium verification through Pueue:
-   ```bash
-   ./scripts/check_plfh.sh
+Keep the local import of `./browser_wasi_shim.mjs` in `wasm/dyld.mjs`. Compare the four browser shims with the staged bundle. Run `node --check` on each module. Rebuild the static book with the same Hakyll inputs as the workflow. Preserve the `/dependent-base/` redirect to `/dependent-libraries/`.
 
-   BUNDLE="/home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124/plfh-browser-bundle-$(git -C /home/tritlo/Code/ghc rev-parse --short=10 "$REV")"
-   env -u XDG_RUNTIME_DIR /home/tritlo/Code/heavy-management/bin/heavy \
-     --mem 12G --time 20m \
-     env PLFH_TEST_CONCURRENCY=4 \
-     /home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124/browser-tests/run-all-browser-tests.sh \
-     "$BUNDLE" /home/tritlo/Code/PLFH/_site
-   ```
+## Next release
 
-### Step 4: Release (after Matti approves)
-
-```bash
-./release.sh "$BUNDLE"
-grep -q './browser_wasi_shim.mjs' wasm/dyld.mjs && ! grep -q 'esm\.sh' wasm/dyld.mjs
-# Commit tracked files cleanly (no AI/model trailers; never stage AGENTS.md/GEMINI.md/CLAUDE.md)
-# git push origin main
-# gh run watch -R TharkunAB/PLFH <RUN_ID> --exit-status
-```
-
-Verify live HTTP 200 + `data-plfh-ghc-rev` / `data-plfh-rootfs` across `/overview/`, `/plugins/`, `/system-de/`, `/dependent-libraries/`, `/roadmap/`, `/core/`, `/ambiguities/`, `/changelog/`, `/playground/`, and `/wasm/dyld.mjs`.
-
-## 4. Open follow-ups & housekeeping
-
-- **Disk cleanup (optional):** `/home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124/` currently retains 6 old `plfh-browser-bundle-*` directories (~430 MB total); keeping only `d70a2b528a` and `e396308254` frees ~285 MB.
-- **32-bit Wasm literal warning in `dependent-array`:** `Data.ByteSlice.Dependent.Internal` emits two `-Woverflowed-literals` warnings for 64-bit FNV-1a constants on `wasm32`; worth gating on `WORD_SIZE_IN_BITS` in `TharkunAB/dependent-libraries`.
-- **`system-de` tracking:** Update [content/SystemDE.md](content/SystemDE.md) as the experimental `system-de` branch evolves toward adoption.
+1. Confirm the full native and Wasm revisions, release URLs and archive checksums. Update the native script and the chapter pins, including Setup, Changelog, Roadmap, Core, Ambiguities, Status, Plugins and Dependent Libraries.
+2. Run the native book, Node, Chromium and deliberate rejection checks. Verify that the loaded browser reports the expected revision. A rendered page alone cannot establish this.
+3. After explicit publication approval, run `./release.sh "$bundle" --no-prune` from the book root. The bundle directory must contain `rootfs.tar.gz`, `ghc-rev.txt` and the matching shims. Verify the CDN digest, the CORS header for the book origin and the GitHub variables.
+4. Push the verified book changes to `main` by fast-forward. Check the Pages run for that commit and test the public pages in a fresh browser. Record the deployment URL and revision. Keep old CDN objects until a separate cleanup decision.
+5. For rollback, restore the previous matching revision, archive URL, shims and book content together. Rebuild Pages and verify the loaded revision. Changing repository variables alone does not update a deployed page.
