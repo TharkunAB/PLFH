@@ -81,7 +81,7 @@ inference rules:
 </div>
 
 And here is the definition in Dependent Haskell (imported from
-[`Data.Nat.Dependent`](/dependent-libraries/#datanatdependent) in `dependent-base`, see its source in [`Data/Nat/Dependent/Internal.hs`](/source/dependent-base/data/nat/dependent/internal/), so every chapter in Parts 1–3, `Data.List.Dependent.size`, and decimal-numeral
+[`Data.Nat.Dependent`](/dependent-libraries/#datanatdependent) in `dependent-base`, see its source in [`Data/Nat/Dependent.hs`](/source/dependent-base/data/nat/dependent/), so every chapter in Parts 1–3, `Data.List.Dependent.size`, and decimal-numeral
 literals share one nominal `Nat` type, just as PLFA binds `BUILTIN NATURAL`
 and switches to Agda's `Data.Nat`):
 
