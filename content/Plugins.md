@@ -1,7 +1,7 @@
 ---
 title: "Dependent Haskell Plugins"
 description: "Compiler plugins for Dependent Haskell in GHC 10.1: ProofSearch, ObsEq, EqSat, Refined (Z3 + Core Horn + totality), and Productivity — all preloaded and runnable live in WebAssembly."
-prev: /overview/
+prev: /tour/
 next: /dependent-libraries/
 src: content/Plugins.md
 playground: true
@@ -22,7 +22,7 @@ uses the tested package sources.
 | Plugin | GHC Hook | What it checks or synthesizes | Trust &amp; erasure boundary | Demo |
 | :--- | :--- | :--- | :--- | :--- |
 | [`Dependent.Plugin.ProofSearch`](#proof-search) | `HoleFitPlugin` (`ExprHoleFit`) | Case splits, `cong`/`sym`/`trans` subgoal refinements, and bounded proof synthesis for `_` holes | Produces ordinary Haskell terms checked by GHC; zero extra trust | [Card 1](#proof-search) |
-| [`Dependent.Plugin.ObsEq`](#obs-eq) | `TcPlugin` (`U:<name>`) | Observational equivalence for non-structural / finite-domain functions with shrunk counterexamples | Bounded testing witness (`castEq` / `obsEq`); not a kernel proof | [Card 2](#obs-eq) |
+| [`Dependent.Plugin.ObsEq`](#obs-eq) | `TcPlugin` (`U:<name>`) | Observational equivalence for non-structural / finite-domain functions with shrunk counterexamples | Bounded testing witness (`castEq` / `obsEq`); not a kernel proof | [Card 2](#obs-eq) &middot; [Four-Color](#four-color) |
 | [`Dependent.Plugin.EqSat`](#eqsat) | `TcPlugin` + `HoleFitPlugin` | E-graph equality saturation (`cfta:egraph`), zero-`UnivCo` Core proofs (`strict-fc`), and standalone proof splicing | Emits genuine Core equality proofs or splices standalone terms | [Card 3](#eqsat) |
 | [`Dependent.Plugin.Refined`](#refined) | `typeEvalPlugin`, `TcPlugin`, Core pass, `totalityCheckPlugin` | Native Liquid Types (`a :\| p`), pure predicate algebra, 64-bit `BitVec` Z3 SMT, Core Horn loop invariants, and Z3 `TOTAL` ranking proofs | SMT/CHC discharges `Valid` and `PluginTotalityProv`; no `liquidhaskell-boot` | [Card 4](#refined) |
 | [`Dependent.Plugin.Productivity`](#productivity) | Core pass (`installCoreToDos`) | Guarded productivity (`spine:name`, `whole:name`) of closed local lazy stream producers | Local observation check only; publishes no totality or erasure authority | [Card 5](#productivity) |
@@ -116,6 +116,105 @@ fromAccVec m n v = castEq (checkObsEq totalCfg) v
 demoObsEq :: [Int]
 demoObsEq =
   toListVec (fromAccVec 2 1 (VCons 10 (VCons 20 (VCons 30 VNil))))
+```
+
+### 2.1 NP-style witness checking: the Four-Color Theorem (`ObsEq`) {#four-color}
+
+<div class="showcase-credits">
+  <strong>Plugin:</strong>
+  <a href="https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-obs-eq"><code>dependent-obs-eq</code></a>
+  (<code>-fplugin=Dependent.Plugin.ObsEq</code>) &middot;
+  <strong>Pattern:</strong> Hard general theorem, fast polynomial witness check
+</div>
+
+A complementary pattern for `ObsEq` is NP-style witness certification, where a
+general proof is massive (Georges Gonthier's formal proof of the Four-Color
+Theorem took ~60,000 lines of Coq) yet checking a candidate coloring takes one
+pass over the edges. Here `buildPlanar` builds guaranteed-planar triangulations
+(stacked Apollonian networks) from a list of face subdivisions: `[]` is a
+triangle (<i>K</i><sub>3</sub>), `[0]` places a vertex inside that triangle to
+form a tetrahedron (<i>K</i><sub>4</sub>), and longer lists subdivide further
+faces while preserving planarity. `colorGraph` searches for a coloring,
+`validColoring` verifies every edge, and `ObsEq` certifies
+`validColoring steps :~: True` during compilation.
+
+Click **Edit**, delete `Yellow` from `palette` (attempting 3-coloring instead
+of 4-coloring), and press **`Ctrl/Cmd+Enter`** to watch GHC refuse to compile
+and shrink the planar counterexample straight to **`steps = [0]`**
+(<i>K</i><sub>4</sub>, the smallest planar graph that requires four colors).
+Evaluate `fourColorDemo` at the `ghci>` prompt.
+
+```haskell
+{-# LANGUAGE DependentTypes, ListTuplePuns #-}
+{-# OPTIONS_GHC -fplugin=Dependent.Plugin.ObsEq -fplugin-opt=Dependent.Plugin.ObsEq:tests=25 #-}
+module FourColor where
+
+import Data.Maybe (fromMaybe)
+import Data.Type.Equality ((:~:))
+import Dependent.ObsEq (ObsConfig, checkObsEq, setMaxSize, totalObsConfig)
+
+graphCfg :: ObsConfig
+graphCfg = setMaxSize 5 totalObsConfig
+
+data Color = Red | Green | Blue | Yellow deriving (Eq, Show)
+
+-- Palette of 4 colors. Delete `Yellow` (3-coloring) to watch GHC shrink to `steps = [0]` (K4)!
+palette :: [Color]
+palette = [Red, Green, Blue, Yellow]
+
+-- Build a planar triangulation by repeatedly subdividing triangular faces:
+-- [] = K3 (triangle), [0] = K4 (tetrahedron), longer lists = stacked planar triangulations.
+buildPlanar :: [Int] -> (Int, [(Int, Int)])
+buildPlanar steps = go 3 [(0, 1, 2)] [(0, 1), (1, 2), (2, 0)] steps
+  where
+    go n _     edges []       = (n, edges)
+    go n faces edges (k : ks) =
+      let idx              = abs k `mod` length faces
+          (before, rest)   = splitAt idx faces
+          ((a, b, c), aft) = case rest of (f : fs) -> (f, fs); [] -> ((0, 1, 2), [])
+          faces'           = before ++ [(a, b, n), (b, c, n), (c, a, n)] ++ aft
+          edges'           = (a, n) : (b, n) : (c, n) : edges
+      in go (n + 1) faces' edges' ks
+
+-- Backtracking k-coloring solver for vertices 0..n-1:
+colorGraph :: Int -> [(Int, Int)] -> Maybe [(Int, Color)]
+colorGraph n edges = go 0 []
+  where
+    go v assigned
+      | v == n    = Just (reverse assigned)
+      | otherwise = firstJust [go (v + 1) ((v, c) : assigned) | c <- palette, ok v c assigned]
+    ok v c assigned =
+      all (\(u, col) -> not (adj u v) || col /= c) assigned
+    adj u v = any (\(x, y) -> (x == u && y == v) || (x == v && y == u)) edges
+    firstJust []             = Nothing
+    firstJust (Just r  : _)  = Just r
+    firstJust (Nothing : rs) = firstJust rs
+
+-- Fast polynomial verifier: checks every vertex is colored and no edge clashes.
+validColoring :: [Int] -> Bool
+validColoring steps =
+  let (n, edges) = buildPlanar steps
+  in case colorGraph n edges of
+    Nothing  -> False
+    Just col ->
+      length col == n &&
+      all (\(u, v) -> lookup u col /= lookup v col) edges
+
+data FourColorCert (steps :: [Int]) where
+  MkFourColor :: [(Int, Color)] -> (validColoring steps :~: True) -> FourColorCert steps
+
+fourColor :: foreach (steps :: [Int]) -> FourColorCert steps
+fourColor steps =
+  let (n, edges) = buildPlanar steps
+      col        = fromMaybe [] (colorGraph n edges)
+  in MkFourColor col (checkObsEq graphCfg)
+
+colorPlanar :: [Int] -> [(Int, Color)]
+colorPlanar steps = case fourColor steps of MkFourColor col _ -> col
+
+-- Color K4 ([0]) and a 7-vertex stacked planar triangulation ([0, 1, 2, 0]):
+fourColorDemo :: ([(Int, Color)], [(Int, Color)])
+fourColorDemo = (colorPlanar [0], colorPlanar [0, 1, 2, 0])
 ```
 
 ## 3. `Dependent.Plugin.EqSat` — E-graph equality saturation &amp; zero-`UnivCo` proof splicing {#eqsat}
