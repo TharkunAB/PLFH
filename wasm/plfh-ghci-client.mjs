@@ -4150,6 +4150,15 @@ function mountShowcaseBar(mountEl, client, uiState, cardEntries) {
   mountEl.innerHTML = "";
   mountEl.classList.add("plfh-chapter-bar--ready");
 
+  const isSidebar = mountEl.classList.contains("plfh-tour-sidebar-bar");
+  const disclosure = mountEl.closest(".tour-sidebar-disclosure");
+  const isNarrowTour = () =>
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 1039px)").matches;
+  if (disclosure && isNarrowTour()) {
+    disclosure.open = false;
+  }
+
   const acts = [...document.querySelectorAll(".plfh-showcase-act")];
   const completeEntries = cardEntries.filter((e) => !e.isHole);
   const holeEntries = cardEntries.filter((e) => e.isHole);
@@ -4163,7 +4172,8 @@ function mountShowcaseBar(mountEl, client, uiState, cardEntries) {
     holeEntries.length > 0
       ? ` + ${holeEntries.length} Agda-mode hole${holeEntries.length === 1 ? "" : "s"}`
       : "";
-  label.innerHTML = `<strong>Live Walkthrough (Wasm):</strong> ${completeEntries.length} runnable modules${holeSuffix}`;
+  const barTitle = isSidebar ? "Feature Tour (Wasm):" : "Live Walkthrough (Wasm):";
+  label.innerHTML = `<strong>${barTitle}</strong> ${completeEntries.length} runnable modules${holeSuffix}`;
 
   const actions = document.createElement("div");
   actions.className = "plfh-chapter-bar-actions";
@@ -4208,6 +4218,7 @@ function mountShowcaseBar(mountEl, client, uiState, cardEntries) {
   const actCheckBtns = [];
   const actJumpBtns = new Map();
   const actCountSpans = new Map();
+  const cardOutlineLinks = new Map();
 
   const updateActProgress = () => {
     for (const actEl of acts) {
@@ -4222,6 +4233,11 @@ function mountShowcaseBar(mountEl, client, uiState, cardEntries) {
       const passed = entries.filter((e) => e.passed).length;
       badge.textContent = passed === entries.length ? `✓ ${passed}/${entries.length}` : `${passed}/${entries.length}`;
       badge.classList.toggle("plfh-act-count--done", passed === entries.length);
+    }
+    for (const [cardId, link] of cardOutlineLinks.entries()) {
+      const cardGroup = completeEntries.filter((e) => e.cardId === cardId);
+      const allPassed = cardGroup.length > 0 && cardGroup.every((e) => e.passed);
+      link.dataset.passed = allPassed ? "1" : "0";
     }
   };
 
@@ -4295,12 +4311,56 @@ function mountShowcaseBar(mountEl, client, uiState, cardEntries) {
 
       jumpBtn.append(numSpan, titleSpan, countSpan);
       jumpBtn.addEventListener("click", () => {
+        if (disclosure && isNarrowTour()) disclosure.open = false;
         actEl.scrollIntoView({ behavior: "smooth", block: "start" });
       });
 
       actJumpBtns.set(actId, jumpBtn);
       actCountSpans.set(actId, countSpan);
-      jumpBar.append(jumpBtn);
+
+      if (isSidebar) {
+        const partGroup = document.createElement("div");
+        partGroup.className = "plfh-tour-part-group";
+        partGroup.append(jumpBtn);
+
+        const cardHeadings = [...actEl.querySelectorAll("h3[id]")];
+        if (cardHeadings.length > 0) {
+          const cardList = document.createElement("ul");
+          cardList.className = "plfh-tour-card-list";
+          for (const h3 of cardHeadings) {
+            const li = document.createElement("li");
+            const link = document.createElement("a");
+            link.className = "plfh-tour-card-link";
+            link.href = `#${h3.id}`;
+
+            let shortText = h3.dataset.shortTitle || "";
+            if (!shortText) {
+              const clone = h3.cloneNode(true);
+              clone.querySelectorAll(".plfh-heading-anchor, .plfh-anchor-alias").forEach((n) => n.remove());
+              shortText = clone.textContent.trim();
+            }
+
+            const textSpan = document.createElement("span");
+            textSpan.textContent = shortText;
+            const checkSpan = document.createElement("span");
+            checkSpan.className = "plfh-tour-card-check";
+            checkSpan.setAttribute("aria-hidden", "true");
+            checkSpan.textContent = "✓";
+
+            link.append(textSpan, checkSpan);
+            link.addEventListener("click", () => {
+              if (disclosure && isNarrowTour()) disclosure.open = false;
+            });
+            cardOutlineLinks.set(h3.id, link);
+            li.append(link);
+            cardList.append(li);
+          }
+          partGroup.append(cardList);
+        }
+        jumpBar.append(partGroup);
+      } else {
+        jumpBar.append(jumpBtn);
+      }
 
       // Inject per-section Check button right below the section heading when it has complete modules.
       const heading = actEl.querySelector("h2, h3");
@@ -4844,9 +4904,22 @@ export function enhancePlfhPage({
     if (!isFail && !isExercise) {
       const actEl = container.closest(".plfh-showcase-act");
       const tabEl = container.closest(".plfh-domain-tab");
+      let cardId = null;
+      if (actEl) {
+        let cur = container;
+        while (cur && cur.parentElement !== actEl) cur = cur.parentElement;
+        while (cur) {
+          if (cur.tagName === "H3" && cur.id) {
+            cardId = cur.id;
+            break;
+          }
+          cur = cur.previousElementSibling;
+        }
+      }
       const entry = {
         actId: actEl?.id || "all",
         tabId: tabEl?.id || null,
+        cardId,
         isHole: isShowcaseHole,
         passed: false,
         onPassChange: null,
@@ -4887,7 +4960,7 @@ export function enhancePlfhPage({
     });
   });
 
-function mountDomainTabs(cardEntries) {
+function mountDomainTabs(cardEntries, client) {
   const groups = [...document.querySelectorAll(".plfh-domain-tabs")];
   for (const group of groups) {
     const panels = [...group.querySelectorAll(":scope > .plfh-domain-tab")];
@@ -4971,6 +5044,66 @@ function mountDomainTabs(cardEntries) {
 
     group.prepend(tabBar);
 
+    if (group.dataset.batchCheck === "1") {
+      const groupEntries = cardEntries.filter(
+        (e) => !e.isHole && e.tabId && btnByPanelId.has(e.tabId)
+      );
+      if (groupEntries.length > 0) {
+        const hdr = document.createElement("div");
+        hdr.className = "plfh-domain-header";
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "plfh-domain-header-title";
+        titleEl.textContent = `Real-world Haskell, by domain · ${groupEntries.length} live Wasm demos`;
+
+        const actionsEl = document.createElement("div");
+        actionsEl.className = "plfh-domain-header-actions";
+
+        const batchBtn = document.createElement("button");
+        batchBtn.type = "button";
+        batchBtn.className = "plfh-wasm-btn plfh-wasm-edit plfh-domain-check-all";
+        batchBtn.textContent = `Check all ${groupEntries.length} tabs`;
+
+        const statusEl = document.createElement("span");
+        statusEl.className = "plfh-wasm-status";
+
+        if (client) {
+          client.onProgress((p) => {
+            if (statusEl.dataset.active !== "1") return;
+            const msg = formatProgress(p);
+            if (msg) statusEl.textContent = msg;
+          });
+        }
+
+        batchBtn.addEventListener("click", async () => {
+          batchBtn.disabled = true;
+          statusEl.dataset.active = "1";
+          const t0 = performance.now();
+          let passed = 0;
+          let failed = 0;
+          for (let i = 0; i < groupEntries.length; i++) {
+            statusEl.textContent = client?.booted
+              ? `Checking tab ${i + 1}/${groupEntries.length}...`
+              : "Starting GHCi Wasm...";
+            const ok = await groupEntries[i].run();
+            if (ok) passed++;
+            else failed++;
+          }
+          const elapsedMs = Math.round(performance.now() - t0);
+          statusEl.dataset.active = "0";
+          batchBtn.disabled = false;
+          statusEl.textContent =
+            failed === 0
+              ? `All ${passed}/${groupEntries.length} verified ✓ (${elapsedMs} ms)`
+              : `${passed}/${groupEntries.length} verified, ${failed} failed (${elapsedMs} ms)`;
+        });
+
+        actionsEl.append(batchBtn, statusEl);
+        hdr.append(titleEl, actionsEl);
+        group.prepend(hdr);
+      }
+    }
+
     const syncTabChecks = () => {
       for (const panel of panels) {
         const btn = btnByPanelId.get(panel.id);
@@ -5030,7 +5163,7 @@ function mountDomainTabs(cardEntries) {
   if (showcaseMount && showcaseCardRunners.length > 0) {
     mountShowcaseBar(showcaseMount, client, uiState, showcaseCardRunners);
   }
-  mountDomainTabs(showcaseCardRunners);
+  mountDomainTabs(showcaseCardRunners, client);
 
   return client;
 }
