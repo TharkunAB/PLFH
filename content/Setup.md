@@ -230,8 +230,9 @@ ghci> :t plusComm
 
 ## Using the in-browser GHCi (WebAssembly)
 
-Every chapter page, the [Overview](/overview/), and the
-[Playground](/playground/) include an in-browser `wasm32-wasi` GHCi session. It
+Every chapter page, the [Overview](/overview/), the [Feature Tour](/tour/),
+[Plugins](/plugins/), and the [Playground](/playground/) include an in-browser
+`wasm32-wasi` GHCi session. It
 loads lazily on your first click, caches the compiler bundle in your browser,
 and ships with all eight `dependent-libraries` packages, all five bundled
 plugins (`Dependent.Plugin.ProofSearch`, `Dependent.Plugin.ObsEq`,

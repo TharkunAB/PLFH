@@ -431,19 +431,19 @@ Report compiler bugs or regressions on the
     and added curried/polymorphic scoped class calls, GADT-refined scoped
     arguments, and superclass dictionary observation ([L5](/ambiguities/#l5)).
 - **Plugins, Site & WebAssembly:**
-  - Added **[Overview Card 3.4 (`PromotedSugar`)](/overview/#3.4)** (type-level
+  - Added **[Tour Card 2.4 (`PromotedSugar`)](/tour/#card-promoted-sugar)** (type-level
     list comprehensions, ranges, `if`, `\case`, operator sections, and
     signed/float literals with zero `TypeFamilies`),
-    **[Card 3.5 (`PromotedClasses`)](/overview/#3.5)** (stock
+    **[Card 2.5 (`PromotedClasses`)](/tour/#card-promoted-classes)** (stock
     `deriving (Eq, Ord)` `compare`/`min`/`max` in types, polymorphic/constrained
     instances, boxed `Int` results, GADT-refined scoped class arguments,
     polymorphic `Functor` `fmap`, and `-XClassMethodHeaders`), and
-    **[Card 3.6 (`UnboxedAndFamilies`)](/overview/#3.6)** (unlifted kind
+    **[Card 2.6 (`UnboxedAndFamilies`)](/tour/#card-unboxed-families)** (unlifted kind
     inference, promoted unboxed sum arms `(# | 7# | #)`, open primitive
     readback across `Int#`/`Word#`/`Char#`/`Float#`/`Double#`, and promoted
     retained `data family` constructors), and added a live Z3-verified
     `{-# TOTAL countdown #-}` proof (`totalityCheckPlugin`) to
-    **[Card 5.5 (`RefinedDemo`)](/overview/#5.5)** and the Playground preset.
+    **[Plugins: Refined](/plugins/#refined)** and the Playground preset.
   - Preloaded all eight [`dependent-libraries`](/dependent-libraries/) packages
     (`dependent-base`, `dependent-linear`, `dependent-math`,
     `dependent-containers`, `dependent-array`, `dependent-transformers`,
@@ -526,12 +526,12 @@ Report compiler bugs or regressions on the
   - Folded **`dependent-refined`** (`Dependent.Refined`,
     `Dependent.Plugin.Refined`), `liquid-fixpoint`, and **Z3 5.3.0** directly
     into the base WebAssembly GHCi bundle (dropping the 22 MB lazy
-    `liquidhaskell-boot` overlay on [Card 5.5](/overview/#card-refined) and in
+    `liquidhaskell-boot` overlay on [Plugins: Refined](/plugins/#refined) and in
     [Playground](/playground/)): native `a :| p` refinement types, path-sensitive
     `decide`, `typeEvalPlugin` predicate algebra, honest 64-bit `BitVec` overflow
     counterexamples, and Core Horn `refineChc` loop-invariant inference now run
     out of the box with zero extra download.
-  - Rewrote **[Overview Card 4.4 (`MonadIsMonoid`)](/overview/#card-monad-endofunctors)**
+  - Rewrote **[Feature Tour (`MonadIsMonoid`)](/tour/#card-monad-endofunctors)**
     and the matching Playground preset in pure Dependent Haskell with **zero
     `TypeFamilies`** and **zero `DataKinds`**, using `data MonoidObj`,
     relational big-step `EvalObj`/`EvalMap`/`EvalEndo`/`EvalH` with promoted
@@ -583,7 +583,7 @@ Report compiler bugs or regressions on the
     and reconciled `ROADMAP.md` (56 cards: **43 closed**, **12 partial**, only
     **1 open**: `Promote syntactic sugar`).
 - **Site & WebAssembly:**
-  - Rewrote **[Overview Card 4.4 (`MonadIsMonoid`)](/overview/#card-monad-endofunctors)**
+  - Rewrote **[Feature Tour (`MonadIsMonoid`)](/tour/#card-monad-endofunctors)**
     and the matching Playground preset from first principles: defines a general
     `class MonoidObject` over any monoidal category (with open, injective,
     strictly-positive `data family EqMor`), builds `[C, C]` (`EndoMor base`)
@@ -640,8 +640,8 @@ Report compiler bugs or regressions on the
   - Added the new top-level **[Dependent Core](/core/)** specification page and
     header tab presenting all 10 sections and 61 formal inference rules from
     `docs/dependent-haskell/CORE.md`.
-  - Added **Card 5.4 (`Dependent.Plugin.EqSat`)** on
-    [Overview](/overview/#card-eqsat) and an **EqSat Proof Search & Insertion**
+  - Added **Card 5.4 (`Dependent.Plugin.EqSat`)** (now on
+    [Plugins](/plugins/#eqsat)) and an **EqSat Proof Search & Insertion**
     preset in the [Playground](/playground/), bundling `cfta:egraph` and
     `dependent-eqsat` in the base WebAssembly GHCi image for zero-`UnivCo` Core
     proofs (`eqSat` / `castEqSat`) and one-click `ProofTree` surface proof
@@ -649,7 +649,7 @@ Report compiler bugs or regressions on the
     with a `TcTvBndr` fallback until Wave 12).
   - Preloaded **`dependent-math`** into the base WebAssembly GHCi image, added
     **Card 4.4 ("A monad is just a monoid in the category of endofunctors")**
-    on [Overview](/overview/#card-monad-endofunctors) plus a matching
+    (now on [Feature Tour](/tour/#card-monad-endofunctors)) plus a matching
     Playground preset, and synced `reference/dependent-base` and
     [Dependent Libraries](/dependent-libraries/) with
     `TharkunAB/dependent-libraries` `ac8fee8` (`-4,797` LOC `dependent-base`
@@ -1166,7 +1166,7 @@ dependent composition.
 - **Browser WebAssembly and plugins:**
   - Added the optional `~22 MB` Liquid Haskell + Z3 5.3.0 WebAssembly overlay
     (loaded on demand with no `SharedArrayBuffer` and cached separately in the
-    browser), powering [Card 5.4](/overview/#card-liquid) and the
+    browser), powering [Plugins: Refined](/plugins/#refined) and the
     `Liquid Haskell + Z3` preset in the [Playground](/playground/)
     ([`0352c8e`](https://github.com/TharkunAB/PLFH/commit/0352c8e)).
   - Fixed `wasm/dyld.mjs` to load the vendored local `./browser_wasi_shim.mjs`

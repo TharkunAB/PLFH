@@ -11,7 +11,7 @@ Jeremy G. Siek's [*Programming Language Foundations in Agda*](https://plfa.inf.e
 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Every chapter
 compiles and runs directly in your browser through WebAssembly.
 
-- **New to Dependent Haskell?** Start with the [live feature walkthrough](/overview/).
+- **New to Dependent Haskell?** Start with the [Overview](/overview/) or take the [15-module Feature Tour](/tour/).
 - **Want to try code now?** Open the [Interactive Playground](/playground/).
 - **Ready to read the book?** Begin with the [Preface](/preface/) or [Naturals](/naturals/).
 
@@ -22,7 +22,8 @@ compiler bug or unexpected type-checker behavior, please
 
 ## Front matter
 
-- [Dependent Haskell in GHC](/overview/): Live feature walkthrough (routes as values, runtime monad stacks, quantifiers, type-level expressions, plugins), GHC proposals, and papers
+- [Dependent Haskell in GHC](/overview/): Domain showcase (routes as values, typed SQL, effect stacks, linear protocols, neural nets, codecs, units, `printf`), four-pillar architecture, Agda-mode holes, GHC proposals, and papers
+- [Dependent Haskell Feature Tour](/tour/): 15-module interactive tour of retained `foreach`, dependent pairs and records, runtime `Type` matching, type-level expressions, matchability, promoted classes, erased existentials, and `MonadIsMonoid`
 - [Interactive Playground](/playground/): Write, check, fill typed holes, and evaluate Dependent Haskell in your browser
 - [Preface](/preface/): Propositions as Types, totality discipline, and differences from PLFA
 - [Setup](/setup/): Building `TharkunAB/dependent-ghc`, companion packages, flags, and GHCi

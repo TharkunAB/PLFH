@@ -77,8 +77,9 @@ The WebAssembly session preloads all eight [`dependent-libraries`](/dependent-li
 - **Interactive prompt:** Use `ghci>` below the editor for `:t`, `:k!`, `:i`,
   `:browse Prelude.Dependent`, or runtime evaluation.
 
-See the [Dependent Haskell Overview](/overview/) for the guided walkthrough, or
-browse [`dependent-base`](/dependent-libraries/) and the [Source Browser](/source/).
+See the [Dependent Haskell Overview](/overview/) for domain demos, the
+[15-module Feature Tour](/tour/) for language building blocks, or browse
+[`dependent-base`](/dependent-libraries/) and the [Source Browser](/source/).
 Found a compiler bug, panic, or unexpected type error? Please
 [file an issue on `TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/issues)
 with a minimal reproducer.
