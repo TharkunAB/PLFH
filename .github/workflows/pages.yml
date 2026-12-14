@@ -19,11 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Cache compiled plfh-site binary
         id: bin-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .plfh-bin
           key: ${{ runner.os }}-ghc-9.12.2-plfh-site-bin-v1-${{ hashFiles('site.hs', 'plfh-site.cabal', 'cabal.project') }}
@@ -39,7 +39,7 @@ jobs:
       - name: Cache Cabal store
         id: cabal-cache
         if: steps.bin-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cabal/store
@@ -89,7 +89,7 @@ jobs:
           fi
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -102,4 +102,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
