@@ -8,9 +8,44 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The current browser and native compiler revision is
-[`a0281a0b89`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-a0281a0b89).
+[`d894bd0c83`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-d894bd0c83).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `d894bd0c83` (2026-12-14, `hiVersion 98`)
+
+- Lifted newtype domains now work in `foreach` binders, retained constructor
+  fields, dependent records, and retained-result GADTs ([L11](/ambiguities/#l11)
+  now **Partial**). Unbanged newtype patterns stay lazy without refining the
+  index; matching an inner constructor or adding a strict bang introduces the
+  nominal branch proof. Representational `coerce` stays distinct from nominal
+  index equality.
+- Mutually recursive large eliminations that pass mutual size-change
+  termination certify in types, together with top-level worker-wrapper
+  functions that use a local recursive helper and monomorphic recursive local
+  closures capturing logical indices ([L14](/ambiguities/#l14)).
+- Nominal function-domain equality now works on `DepFunTy`
+  ([L12](/ambiguities/#l12)), multi-row nested retained patterns work before
+  linear `%1` arguments ([L13](/ambiguities/#l13)), and grounded calls to
+  uninterpreted term families reduce under Given equalities in the solver
+  ([L14](/ambiguities/#l14)) with zero allocation overhead on non-dependent
+  code.
+- The WebAssembly dynamic loader (`utils/jsffi/dyld.mjs`, `b6ad684a47`) avoids
+  Chromium's per-context 2 GiB `BlobStorage` limit when loading shared
+  libraries across concurrent browser tabs.
+- [`dependent-libraries` at `bcfae3b85b`](https://github.com/TharkunAB/dependent-libraries/tree/bcfae3b85b6b01d9c2deb127905bba6e5c9d88e4)
+  updates `dependent-math` to `0.4.1.0` with finite equality-constrained tree
+  automata (`ECTA`), untyped de Bruijn lambda calculus and Binary Lambda
+  Calculus (BLC), Turner/MicroHs combinators and Iota, Hilbert and
+  substructural logic, Edinburgh LF tree and DAG checkers, and Gödel System T
+  normalization and confluence. The published plugin revision is
+  [`dependent-plugins` at `12d07c025c`](https://github.com/TharkunAB/dependent-plugins/tree/12d07c025ceefc1e438897dda96e793c7299fd71).
+- The site separates the [Overview](/overview/) front door from the
+  15-module [Feature Tour](/tour/) and retires the legacy browser Liquid
+  overlay in favor of bundled `Dependent.Plugin.Refined` with Z3 5.3.0.
+- This release keeps interface stamp `10012026121398`. Use
+  `ghc --print-project-git-commit-id` to check the revision and rebuild
+  packages when switching snapshots. [Install the matching compiler](/setup/).
 
 ## `a0281a0b89` (2026-12-14, `hiVersion 98`)
 

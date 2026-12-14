@@ -18,9 +18,9 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, snapshot `a0281a0b89`) against
+(branch `dependent-haskell`, snapshot `d894bd0c83`) against
 the **56 cards** tracked in
-[`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/a0281a0b895f7d5a75e0e6bc17ccee693c6a3dca/docs/dependent-haskell/ROADMAP.md)
+[`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/d894bd0c838a4df232ecc5d1d653efa8dc479fa2/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).
 It stays synced with
 [`PROPOSAL-378.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md)
@@ -42,7 +42,7 @@ logical indices. It can reduce a callback applied to an unknown argument
 when no step needs to inspect that argument.
 [Try the two examples](/ambiguities/#local-equations).
 
-[GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/a0281a0b895f7d5a75e0e6bc17ccee693c6a3dca/docs/users_guide/exts/gacodts.rst)
+[GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/d894bd0c838a4df232ecc5d1d653efa8dc479fa2/docs/users_guide/exts/gacodts.rst)
 
 <div class="roadmap-stats">
   <div class="roadmap-stat roadmap-stat--closed">
@@ -374,7 +374,7 @@ mechanization work) and 3 aggregate cards that depend on them.
 
 ## 4. Open cards (0 of 56) {#open-cards}
 
-In `docs/dependent-haskell/ROADMAP.md` at `a0281a0b89`, **zero cards remain
+In `docs/dependent-haskell/ROADMAP.md` at `d894bd0c83`, **zero cards remain
 unimplemented**: all 56 cards from Serokell's roadmap are either closed (`51`,
 comprising 25 upstream completed and 26 implemented in the fork) or partial
 (`5`, comprising 2 leaf cards and 3 aggregates). `Promote syntactic sugar`
@@ -438,7 +438,7 @@ onlyTrue = Refl
 - **[L10–L23](/ambiguities/#open-limitations):** Open limits cataloged in
   [`LIMITATIONS.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/LIMITATIONS.md)
   covering retained constructor promotion ([L10](/ambiguities/#l10)), retained
-  binder domains ([L11](/ambiguities/#l11)), `foreach` positions
+  binder domains ([L11](/ambiguities/#l11), partial), `foreach` positions
   ([L12](/ambiguities/#l12)), pattern matching on retained values
   ([L13](/ambiguities/#l13)), unreduced calls in types
   ([L14](/ambiguities/#l14)), closed evaluation and imported tables

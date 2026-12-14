@@ -1,6 +1,6 @@
 ---
 title: "System DE & Logical Types [WIP]"
-description: "Experimental -XLogicalTypes (System DE termination modes %L/%P and checked reflectEq) merged into TharkunAB/dependent-ghc (dependent-haskell @ a0281a0b89, hiVersion 98) alongside -XSizedTypes."
+description: "Experimental -XLogicalTypes (System DE termination modes %L/%P and checked reflectEq) merged into TharkunAB/dependent-ghc (dependent-haskell @ d894bd0c83, hiVersion 98) alongside -XSizedTypes."
 prev: /sized-types/
 next: /ambiguities/
 src: content/SystemDE.md
@@ -14,7 +14,7 @@ playground: true
 </div>
 
 <div class="roadmap-credit">
-  <strong>[WIP] Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>a0281a0b89</code>, <code>hiVersion 98</code>):</strong>
+  <strong>[WIP] Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>d894bd0c83</code>, <code>hiVersion 98</code>):</strong>
   This page documents
   <a href="https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/specs/logical-equality.rst"><code>-XLogicalTypes</code></a>
   (termination modes <code>%L</code> / <code>%P</code> and checked
@@ -257,7 +257,7 @@ and a proof that their results agree at every logical argument. Inside the
 continuation, `funextAt` specializes the proof to a checked argument. An
 importing module can match the resulting equality on `Refl` to transport an
 index at that argument. The extensional evidence itself stays inside the
-continuation. [Rules and a worked Nat example](https://github.com/TharkunAB/dependent-ghc/blob/a0281a0b89/docs/dependent-haskell/specs/logical-equality.rst#small-functional-extensionality)
+continuation. [Rules and a worked Nat example](https://github.com/TharkunAB/dependent-ghc/blob/d894bd0c83/docs/dependent-haskell/specs/logical-equality.rst#small-functional-extensionality)
 
 ### Checked equality reflection (`reflectEq`) across module boundaries (native backend)
 
