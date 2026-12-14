@@ -11,6 +11,7 @@ import System.Environment (lookupEnv)
 import System.FilePath (dropExtension, splitDirectories, takeBaseName, takeFileName, (</>))
 import Text.Pandoc
   ( Block (..)
+  , Format (..)
   , Inline (..)
   , Pandoc (..)
   )
@@ -60,10 +61,9 @@ main = do
           >>= loadAndApplyTemplate "templates/default.html" sitePageCtx
           >>= applyBaseUrl baseUrl
 
-    let contentPages =
+    let standardContentPages =
           fromList
-            [ "content/Overview.md"
-            , "content/Playground.md"
+            [ "content/Playground.md"
             , "content/Plugins.md"
             , "content/Preface.md"
             , "content/Setup.md"
@@ -81,7 +81,32 @@ main = do
             .||. "content/part2/*.md"
             .||. "content/part3/*.md"
 
-    match contentPages $ do
+        allContentPages =
+          fromList
+            [ "content/Overview.md"
+            , "content/Tour.md"
+            ]
+            .||. standardContentPages
+
+    match "content/Overview.md" $ do
+      route prettyPageRoute
+      compile $
+        let overviewCtx = constField "bodyClass" "layout-overview" <> sitePageCtx
+        in plfhPandocCompiler
+             >>= loadAndApplyTemplate "templates/overview.html" overviewCtx
+             >>= loadAndApplyTemplate "templates/default.html" overviewCtx
+             >>= applyBaseUrl baseUrl
+
+    match "content/Tour.md" $ do
+      route prettyPageRoute
+      compile $
+        let tourCtx = constField "bodyClass" "layout-tour" <> sitePageCtx
+        in plfhPandocCompiler
+             >>= loadAndApplyTemplate "templates/tour.html" tourCtx
+             >>= loadAndApplyTemplate "templates/default.html" tourCtx
+             >>= applyBaseUrl baseUrl
+
+    match standardContentPages $ do
       route prettyPageRoute
       compile $
         plfhPandocCompiler
@@ -140,7 +165,7 @@ main = do
     -- redirect stubs at legacy capitalized and unhyphenated paths so shared links never 404.
     if emitCaseRedirects
       then do
-        match contentPages $ version "legacy-redirect" $ do
+        match allContentPages $ version "legacy-redirect" $ do
           route legacyPageRoute
           compile $ do
             ident <- getUnderlying
@@ -245,7 +270,7 @@ notFoundPageHtml baseUrl =
     , "})();"
     , "</script>"
     , "<p>That page does not exist. All URLs on this site use lowercase paths.</p>"
-    , "<p><a href=\"" ++ baseUrl ++ "/overview/\">Dependent Haskell Overview</a> &middot; <a href=\"" ++ baseUrl ++ "/\">Table of Contents</a> &middot; <a href=\"" ++ baseUrl ++ "/playground/\">Playground</a></p>"
+    , "<p><a href=\"" ++ baseUrl ++ "/overview/\">Dependent Haskell Overview</a> &middot; <a href=\"" ++ baseUrl ++ "/tour/\">Feature Tour</a> &middot; <a href=\"" ++ baseUrl ++ "/\">Table of Contents</a> &middot; <a href=\"" ++ baseUrl ++ "/playground/\">Playground</a></p>"
     ]
 
 -- | Map source file paths to clean lowercase URLs under @source/@:
@@ -276,7 +301,40 @@ plfhReaderOpts = defaultHakyllReaderOptions
 -- adding direct-link permalink anchors and numeric section aliases to headings.
 plfhPandocCompiler :: Compiler (Item String)
 plfhPandocCompiler =
-  pandocCompilerWithTransform plfhReaderOpts defaultHakyllWriterOptions addHeadingAnchors
+  pandocCompilerWithTransform plfhReaderOpts defaultHakyllWriterOptions (expandDetailsDivs . addHeadingAnchors)
+
+-- | Render fenced divs with a @data-summary@ attribute as HTML @<details>@
+-- disclosures while keeping full Pandoc Markdown and syntax highlighting inside.
+expandDetailsDivs :: Pandoc -> Pandoc
+expandDetailsDivs (Pandoc meta blocks) = Pandoc meta (concatMap go blocks)
+  where
+    go :: Block -> [Block]
+    go (Div (ident, classes, kvs) inner)
+      | Just summary <- lookup "data-summary" kvs =
+          let idAttr = if T.null ident then "" else " id=\"" <> escapeAttrText ident <> "\""
+              clsAttr =
+                if null classes
+                  then ""
+                  else " class=\"" <> escapeAttrText (T.unwords classes) <> "\""
+              openTag =
+                "<details" <> idAttr <> clsAttr <> "><summary>"
+                  <> escapeAttrText summary
+                  <> "</summary>"
+          in RawBlock (Format "html") openTag
+               : concatMap go inner
+               ++ [RawBlock (Format "html") "</details>"]
+      | otherwise = [Div (ident, classes, kvs) (concatMap go inner)]
+    go (BlockQuote bs) = [BlockQuote (concatMap go bs)]
+    go (BulletList bss) = [BulletList (map (concatMap go) bss)]
+    go (OrderedList attr bss) = [OrderedList attr (map (concatMap go) bss)]
+    go b = [b]
+
+    escapeAttrText :: T.Text -> T.Text
+    escapeAttrText =
+      T.replace "\"" "&quot;"
+        . T.replace ">" "&gt;"
+        . T.replace "<" "&lt;"
+        . T.replace "&" "&amp;"
 
 -- | Add clickable permalink anchors to every h2-h4 heading with an id, plus
 -- short numeric aliases (for example @#5.5@ or @#1.4@) when a heading starts
@@ -401,10 +459,12 @@ pageCtx baseUrl wasmRootfsUrl wasmGhcRev =
     <> field "showChapterNav" mkShowChapterNav
     <> field "navOverview" (mkNavActive "overview/index.html")
     <> field "navBook" mkNavActiveBook
+    <> field "navTour" (mkNavActive "tour/index.html")
     <> field "navPlayground" (mkNavActive "playground/index.html")
     <> field "navPlugins" (mkNavActive "plugins/index.html")
     <> field "navDepBase" (mkNavActive "dependent-libraries/index.html")
     <> field "navSetup" (mkNavActive "setup/index.html")
+    <> field "navReference" mkNavActiveReference
     <> field "navRoadmap" (mkNavActive "roadmap/index.html")
     <> field "navCore" (mkNavActive "core/index.html")
     <> field "navSizedTypes" (mkNavActive "sized-types/index.html")
@@ -536,7 +596,8 @@ mkOgDescription item = do
           pure (t ++ ": Programming Language Foundations in Haskell (PLFH), checked with GHC -XDependentTypes.")
         _ -> pure defaultDescription
 
--- | Show chapter navigation on every page except the book table of contents.
+-- | Show chapter navigation on book and reference pages, but omit it on
+-- non-linear landing pages.
 mkShowChapterNav :: Item a -> Compiler String
 mkShowChapterNav item = do
   mPrev <- getMetadataField (itemIdentifier item) "prev"
@@ -544,6 +605,8 @@ mkShowChapterNav item = do
   mMod <- getMetadataField (itemIdentifier item) "module"
   mRoute <- getRoute (itemIdentifier item)
   case (mPrev, mNext, mMod, mRoute) of
+    (_, _, _, Just "overview/index.html") -> noResult "Hide nav on overview"
+    (_, _, _, Just "tour/index.html") -> noResult "Hide nav on tour"
     (Nothing, Nothing, Nothing, Just "index.html") -> noResult "Hide nav on index"
     (Nothing, Nothing, Nothing, Just "404.html")   -> noResult "Hide nav on 404"
     _ -> pure "true"
@@ -554,16 +617,35 @@ mkNavActive target item = do
   mRoute <- getRoute (itemIdentifier item)
   if mRoute == Just target then pure "true" else noResult "Not active nav item"
 
+-- | Mark the "Reference" dropdown as active on specification and changelog pages.
+mkNavActiveReference :: Item a -> Compiler String
+mkNavActiveReference item = do
+  mRoute <- getRoute (itemIdentifier item)
+  let referenceRoutes =
+        [ Just "roadmap/index.html"
+        , Just "core/index.html"
+        , Just "sized-types/index.html"
+        , Just "system-de/index.html"
+        , Just "ambiguities/index.html"
+        , Just "changelog/index.html"
+        ]
+  if mRoute `elem` referenceRoutes then pure "true" else noResult "Not reference section"
+
 -- | Mark "The Book" navigation link as active on book chapters and index pages.
 mkNavActiveBook :: Item a -> Compiler String
 mkNavActiveBook item = do
   mRoute <- getRoute (itemIdentifier item)
   let nonBook =
         [ Just "overview/index.html"
+        , Just "tour/index.html"
         , Just "playground/index.html"
+        , Just "plugins/index.html"
         , Just "dependent-libraries/index.html"
         , Just "setup/index.html"
         , Just "roadmap/index.html"
+        , Just "core/index.html"
+        , Just "sized-types/index.html"
+        , Just "system-de/index.html"
         , Just "ambiguities/index.html"
         , Just "changelog/index.html"
         , Just "404.html"
