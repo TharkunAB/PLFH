@@ -299,8 +299,8 @@ optimized Core for closed stream producers whose constructor exposes a lazy
 The plugin preserves Core, publishes no cross-module totality verdict, and
 grants no authority to erase proofs. For compositional, type-checked stream
 productivity across combinators such as `zipWith` and `fibs` (and coinductive
-proofs up-to), GHC `bc432e45a7` also provides built-in `{-# COINDUCTIVE #-}`
-and `-XSizedTypes` — see [Sized Types &amp; Coinduction](/sized-types/). Click
+proofs up-to), GHC also provides built-in `{-# COINDUCTIVE #-}`
+and `-XSizedTypes` (since `bc432e45a7`) — see [Sized Types &amp; Coinduction](/sized-types/). Click
 **Check in GHCi (Wasm)** to verify `whole:ones` and `whole:alternating` and run
 `takeS 6 alternating`, then try changing `whole:ones` to `whole:badHead` or
 `spine:aliasCycle` to see the checker reject unguarded or partial producers.

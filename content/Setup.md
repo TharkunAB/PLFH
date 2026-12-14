@@ -78,7 +78,7 @@ _build/stage1/bin/ghc --version
 
 ## Companion libraries and plugins
 
-Three companion repositories work with this compiler. The published hi98
+Two companion monorepos work with this compiler. The published hi98
 revisions are [libraries `2c67560a05`](https://github.com/TharkunAB/dependent-libraries/tree/2c67560a056df025a44e66ed94394a954a9111fc)
 and [plugins `bc4725b2c6`](https://github.com/TharkunAB/dependent-plugins/tree/bc4725b2c6d1a7e3dfe6f451adadb5e68918184b).
 
@@ -87,21 +87,21 @@ and [plugins `bc4725b2c6`](https://github.com/TharkunAB/dependent-plugins/tree/b
   `dependent-math`, `dependent-containers`, `dependent-array`,
   `dependent-transformers`, `dependent-mtl`, and `dependent-stm`); see
   [Dependent Libraries](/dependent-libraries/).
-- [`TharkunAB/dependent-proof-search`](https://github.com/TharkunAB/dependent-proof-search):
-  hole-fit plugin (`-fplugin=Dependent.Plugin.ProofSearch`) for congruence and
-  transitivity subgoal refinements and bounded proof search.
 - [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins):
-  consolidated plugin monorepo housing `dependent-refined`
-  (`-fplugin=Dependent.Plugin.Refined`, native Liquid Types with `a :| p`,
-  `decide`, `typeEvalPlugin` predicate algebra, 64-bit `BitVec` Z3 SMT,
-  zero-`reflect` PLE, and Core Horn `liquid-fixpoint` loop verification with
-  zero `liquidhaskell-boot` dependency), `dependent-obs-eq`
+  consolidated plugin monorepo housing `dependent-proof-search`
+  (`-fplugin=Dependent.Plugin.ProofSearch`, congruence/transitivity subgoal
+  refinements and bounded proof search), `dependent-obs-eq`
   (`-fplugin=Dependent.Plugin.ObsEq`, QuickCheck observational-equality testing
   and counterexample shrinking, idea by Jules `@analytichegel`),
   `dependent-eqsat` (`-fplugin=Dependent.Plugin.EqSat`, equality saturation,
   zero-`UnivCo` Core proof synthesis, and hole-fit proof-term insertion via
-  `cfta:egraph`), and `dependent-proof-search`
-  (`-fplugin=Dependent.Plugin.ProofSearch`).
+  `cfta:egraph`), `dependent-refined`
+  (`-fplugin=Dependent.Plugin.Refined`, native Liquid Types with `a :| p`,
+  `decide`, `typeEvalPlugin` predicate algebra, 64-bit `BitVec` Z3 SMT,
+  zero-`reflect` PLE, and Core Horn `liquid-fixpoint` loop verification with
+  zero `liquidhaskell-boot` dependency), and `dependent-productivity`
+  (`-fplugin=Dependent.Plugin.Productivity`, guarded lazy stream productivity
+  checking); see [Plugins](/plugins/).
 
 ## Installing packages with `dependent.head.hackage` {#dependent-hackage}
 
@@ -109,10 +109,12 @@ The [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hacka
 repository publishes a TUF-signed static Hackage overlay and generated Haddock
 documentation at
 [`https://dh-hackage.tharkun.se/`](https://dh-hackage.tharkun.se/). It layers
-all eight `dependent-libraries` packages, `dependent-proof-search`,
-`dependent-obs-eq`, `dependent-liquid-haskell-plugin`, `liquidhaskell` /
-`liquid-fixpoint`, Day-0 `haskell-language-server`, GHC `10.1` compatibility
-patches, and patched ecosystem tools (`fourmolu`, `cabal-gild`,
+all eight `dependent-libraries` packages, all companion plugins
+(`dependent-proof-search`, `dependent-obs-eq`, `dependent-eqsat`,
+`dependent-refined`, `dependent-productivity`, and
+`dependent-liquid-haskell-plugin`), `liquidhaskell` / `liquid-fixpoint`, Day-0
+`haskell-language-server`, GHC `10.1` compatibility patches, and patched
+ecosystem tools (`Cabal-syntax 3.18.2.2`, `fourmolu 0.21.0.1`, `cabal-gild`,
 `ghc-exactprint`) on top of Hackage and `head.hackage`.
 
 Add both overlays to your `cabal.project`:
@@ -204,6 +206,8 @@ Useful optional flags:
   `decide`, `typeEvalPlugin` predicate algebra, 64-bit `BitVec` Z3 SMT, and
   Core Horn `refineChc` loop verification via `liquid-fixpoint`, with zero
   `liquidhaskell-boot`).
+- `-fplugin=Dependent.Plugin.Productivity`: guarded lazy stream productivity
+  checking (`spine:<name>`, `whole:<name>`) on closed local producers.
 
 ## Running Dependent Haskell in GHCi
 
@@ -229,9 +233,11 @@ ghci> :t plusComm
 Every chapter page, the [Overview](/overview/), and the
 [Playground](/playground/) include an in-browser `wasm32-wasi` GHCi session. It
 loads lazily on your first click, caches the compiler bundle in your browser,
-and ships with `dependent-base`, `dependent-obs-eq`, `Dependent.Plugin.ObsEq`,
-`Dependent.Plugin.ProofSearch`, `transformers`, `mtl`, and all 25 PLFH chapters
-precompiled.
+and ships with all eight `dependent-libraries` packages, all five bundled
+plugins (`Dependent.Plugin.ProofSearch`, `Dependent.Plugin.ObsEq`,
+`Dependent.Plugin.EqSat`, `Dependent.Plugin.Refined` with bundled
+`liquid-fixpoint` and Z3 5.3.0, and `Dependent.Plugin.Productivity`),
+`transformers`, `mtl`, and all 25 PLFH chapters precompiled.
 
 In any editable code block, write a typed hole (`_` or `_qed`) and press
 `Ctrl/Cmd+Enter`. GHC highlights verified code using `RenamedSource` semantic

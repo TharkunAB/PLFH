@@ -61,7 +61,7 @@ when no step needs to inspect that argument.
     <div class="roadmap-stat-sub">All 56 Serokell roadmap cards implemented or partial</div>
   </div>
   <div class="roadmap-stat roadmap-stat--decisions">
-    <div class="roadmap-stat-num">13</div>
+    <div class="roadmap-stat-num">12</div>
     <div class="roadmap-stat-label">Ambiguities Decided</div>
     <div class="roadmap-stat-sub">Spec conflicts and language boundaries resolved with live Wasm demos</div>
   </div>
@@ -96,8 +96,6 @@ all 12 ambiguities and explicit language boundaries we resolved, the options we
 weighed, the decision shipped in `TharkunAB/dependent-ghc`, the upstream GHC
 proposals and GitLab issues, and links to the live WebAssembly GHCi checks on
 [Notes & Errata](/ambiguities/).
-
-### 1.1 Decisions on closed cards
 
 <div class="roadmap-decisions">
 
@@ -268,16 +266,6 @@ proposals and GitLab issues, and links to the live WebAssembly GHCi checks on
   <p><strong>Decision:</strong> Option C. Unproved functions remain valid at runtime and opaque in types (<code>T1</code>). Users can assert termination with <code>{-# TERMINATING f #-}</code> (<code>T2</code>), which publishes checked equations bounded by <code>-freduction-depth</code>, reports <code>total assuming TERMINATING</code>, and warns under <code>-Wterminating-pragmas</code> (<code>GHC-92843</code>; <code>{-# TOTAL f #-}</code> requires pragma-free totality, and <code>{-# PARTIAL f #-}</code> suppresses <code>-Wnon-total-bindings</code>).</p>
   <p class="roadmap-decision-links"><strong>Links:</strong> <a href="/ambiguities/#t1">Ambiguities T1-T2 (live Wasm demos)</a> &middot; <a href="https://github.com/ghc-proposals/ghc-proposals/blob/master/proposals/0378-dependent-type-design.rst">Proposal #378</a></p>
 </div>
-
-</div>
-
-### 1.2 Decisions already closed on partial cards
-
-This decision covers a partial card that still has documented open gaps (listed
-in [Section 3](#partial-cards)), while its specification ambiguity has already
-been decided and shipped:
-
-<div class="roadmap-decisions">
 
 <div class="roadmap-decision-card" id="dec-a1">
   <div class="roadmap-decision-head">
@@ -455,10 +443,10 @@ onlyTrue = Refl
   ([L13](/ambiguities/#l13)), unreduced calls in types
   ([L14](/ambiguities/#l14)), closed evaluation and imported tables
   ([L15](/ambiguities/#l15)), retained arguments ([L16](/ambiguities/#l16)),
-  compiler options and backends ([L17](/ambiguities/#l17)), Template Haskell
+  compiler options and backends ([L17](/ambiguities/#l17), partial), Template Haskell
   ([L18](/ambiguities/#l18), implemented in `140f77c46f`), existential types ([L19](/ambiguities/#l19)),
   visible `forall` in pattern synonyms ([L20](/ambiguities/#l20), implemented in `c7d5574bd0`), boot and
-  signature files ([L21](/ambiguities/#l21)), the totality and positivity
+  signature files ([L21](/ambiguities/#l21), implemented in `7610bef4fe`), the totality and positivity
   checks ([L22](/ambiguities/#l22)), and interactions with other GHC extensions
   ([L23](/ambiguities/#l23)).
 

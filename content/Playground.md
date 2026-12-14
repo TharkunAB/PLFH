@@ -53,12 +53,12 @@ The WebAssembly session preloads all eight [`dependent-libraries`](/dependent-li
   Search & Insertion (EqSat)** to run `Dependent.Plugin.EqSat` (`cfta:egraph`)
   for zero-`UnivCo` Core proofs (`eqSat` / `castEqSat`) or click the synthesized
   `ProofTree` hole-fit chip to insert a standalone proof term over `_`.
-- **Refined Types + Z3 (`dependent-refined`):** Select **Refined Types + Z3
-  (dependent-refined)** to check `Refined`/`:|` subset types, `typeEvalPlugin`
-  boolean normalization, 64-bit `Int` `BitVec` overflow checks, Core Horn
-  inductive loop invariants (`refineChc`), and Z3-verified `{-# TOTAL #-}`
-  arithmetic termination (`totalityCheckPlugin`) with bundled Z3 5.3.0 (no
-  extra download).
+- **Native Liquid Types + Z3 (`dependent-refined`):** Select **Native Liquid
+  Types + Z3 (dependent-refined)** to check `Refined`/`:|` subset types,
+  `typeEvalPlugin` boolean normalization, 64-bit `Int` `BitVec` overflow
+  checks, Core Horn inductive loop invariants (`refineChc`), and Z3-verified
+  `{-# TOTAL #-}` arithmetic termination (`totalityCheckPlugin`) with bundled
+  `liquid-fixpoint` and Z3 5.3.0 (no extra download).
 - **Guarded Stream Productivity (`dependent-productivity`):** Select
   **Guarded Stream Productivity (Productivity)** to run
   `Dependent.Plugin.Productivity` (`spine:<name>`, `whole:<name>`) on closed
