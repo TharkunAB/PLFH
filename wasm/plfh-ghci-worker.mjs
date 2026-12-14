@@ -5,23 +5,16 @@ import { Directory, File, PreopenDirectory } from "./browser_wasi_shim.mjs";
 import { DyLDBrowserHost, main as dyldMain } from "./dyld.mjs";
 
 const CACHE_NAME = "plfh-wasm-rootfs-v1";
-const LIQUID_CACHE_NAME = "plfh-wasm-liquid-v1";
 
 let runCmd = null;
-let liveRootMap = null;
-let liveDyld = null;
 let bundledZ3WasmBytes = null;
 let bundledZ3InitPromise = null;
-let liquidLoaded = false;
-let liquidLoadPromise = null;
 let hsSearchDir = null;
 let bundleGhcRev = null;
 let currentChapter = null;
 let interactiveMode = false;
 const defaultFlags =
   "-package-env - -package ghc-experimental -package ghc-bignum -package dependent-base -package dependent-math -package dependent-linear -package dependent-containers -package dependent-array -package dependent-transformers -package dependent-mtl -package dependent-stm -package dependent-obs-eq -package dependent-refined -package plfh-book -package transformers -package mtl -fno-ignore-interface-pragmas -fno-break-points -Wnon-positive-datatypes -i/tmp/work -outputdir /tmp/out";
-const liquidPkgFlags =
-  "-package-db /tmp/liquid/pkgdb -package liquidhaskell -package liquid-prelude -package dependent-liquid-haskell-plugin";
 const replFlags = `-XDependentTypes ${defaultFlags}`;
 
 const stdoutLines = [];
@@ -285,7 +278,6 @@ async function fetchAndExtractTarGz(rootfsUrl, onProgress) {
   );
   insertEntry(rootDir.contents, "tmp/work", true, null);
   insertEntry(rootDir.contents, "tmp/out", true, null);
-  liveRootMap = rootDir.contents;
   return { rootfs: new PreopenDirectory("/", rootDir.contents), fromCache };
 }
 
@@ -336,74 +328,6 @@ async function installInWorkerZ3Bridge(z3WasmBytes) {
   };
 }
 
-async function loadLiquidBundle(liquidRootfsUrl) {
-  if (liquidLoaded) {
-    return { fromCache: true, loadMs: 0 };
-  }
-  if (!liquidRootfsUrl) {
-    throw new Error("No Liquid Haskell + Z3 WebAssembly bundle URL is configured.");
-  }
-  if (liquidLoadPromise) {
-    return await liquidLoadPromise;
-  }
-
-  liquidLoadPromise = (async () => {
-    const t0 = performance.now();
-    self.postMessage({
-      type: "liquid-progress",
-      phase: "download",
-      loadedBytes: 0,
-      totalBytes: 0,
-    });
-    let z3WasmBytes = null;
-    const { fromCache } = await extractTarGzIntoMap(
-      liquidRootfsUrl,
-      liveRootMap,
-      LIQUID_CACHE_NAME,
-      (p) => self.postMessage({ type: "liquid-progress", ...p }),
-      (fullPath, payload) => {
-        if (fullPath.replace(/^\.?\//, "") === "tmp/liquid/z3-smt2.wasm") {
-          z3WasmBytes = payload;
-          return true;
-        }
-        return false;
-      }
-    );
-    if (!z3WasmBytes) {
-      throw new Error("Liquid bundle is missing tmp/liquid/z3-smt2.wasm");
-    }
-
-    self.postMessage({ type: "liquid-progress", phase: "link" });
-    await installInWorkerZ3Bridge(z3WasmBytes);
-    z3WasmBytes = null;
-
-    await liveDyld.addLibrarySearchPath("/tmp/liquid/sos");
-    await liveDyld.loadDLLs("/tmp/liquid/sos/libplfh_liquid_ext.so");
-    const ptr = await liveDyld.exportFuncs.getLiquidPluginPtr();
-    const regStatus = await runCmd(
-      "register-plugin",
-      "Dependent.Plugin.Liquid",
-      String(ptr)
-    );
-    drainOutput();
-    if (regStatus !== "OK") {
-      throw new Error(`Failed to register Dependent.Plugin.Liquid: ${regStatus}`);
-    }
-
-    liquidLoaded = true;
-    const loadMs = Math.round(performance.now() - t0);
-    self.postMessage({ type: "liquid-ready", loadMs, fromCache });
-    return { fromCache, loadMs };
-  })();
-
-  try {
-    return await liquidLoadPromise;
-  } catch (err) {
-    liquidLoadPromise = null;
-    throw err;
-  }
-}
-
 async function bootSession({ rootfsUrl, chapterModule }) {
   if (!runCmd) {
     const t0 = performance.now();
@@ -437,7 +361,6 @@ async function bootSession({ rootfsUrl, chapterModule }) {
     });
 
     self.postMessage({ type: "progress", phase: "boot" });
-    liveDyld = dyld;
     const runner = await dyld.exportFuncs.bootPlfhGhci("/tmp/hslib/lib");
     await runner("setflags", defaultFlags, "");
     drainOutput();
@@ -727,13 +650,16 @@ async function handleRepl(line) {
 }
 
 const STATIC_PLUGIN_ARG_RE =
-  /^-fplugin(?:-opt)?=Dependent\.Plugin\.(?:ObsEq|ProofSearch|EqSat|Refined|Productivity|Liquid)(?::\S+)?$/;
+  /^-fplugin(?:-opt)?=Dependent\.Plugin\.(?:ObsEq|ProofSearch|EqSat|Refined|Productivity)(?::\S+)?$/;
+const LEGACY_LIQUID_ARG_RE =
+  /^-fplugin(?:-opt)?=Dependent\.Plugin\.Liquid(?::\S+)?$/;
 
-// Promote in-file `{-# OPTIONS_GHC -fplugin=Dependent.Plugin.{ObsEq,ProofSearch,EqSat,Refined,Productivity,Liquid} ... #-}`
+// Promote in-file `{-# OPTIONS_GHC -fplugin=Dependent.Plugin.{ObsEq,ProofSearch,EqSat,Refined,Productivity} ... #-}`
 // flags into session `setflags` arguments so GHC uses the statically linked Wasm plugins
 // without shifting line numbers for diagnostics or RenamedSource semantic tokens.
 function extractStaticPluginPragmas(source) {
   const pluginArgs = [];
+  let usesLegacyLiquid = false;
   const cleanedSource = source.replace(
     /\{-#\s*OPTIONS_GHC\b([\s\S]*?)#-\}/g,
     (fullMatch, body) => {
@@ -741,7 +667,10 @@ function extractStaticPluginPragmas(source) {
       const kept = [];
       let extracted = false;
       for (const tok of tokens) {
-        if (STATIC_PLUGIN_ARG_RE.test(tok)) {
+        if (LEGACY_LIQUID_ARG_RE.test(tok)) {
+          usesLegacyLiquid = true;
+          kept.push(tok);
+        } else if (STATIC_PLUGIN_ARG_RE.test(tok)) {
           pluginArgs.push(tok);
           extracted = true;
         } else {
@@ -757,7 +686,7 @@ function extractStaticPluginPragmas(source) {
       return `{-# OPTIONS_GHC ${kept.join(" ")} #-}${padNewlines}`;
     }
   );
-  return { cleanedSource, pluginArgs };
+  return { cleanedSource, pluginArgs, usesLegacyLiquid };
 }
 
 function parseSemanticTokens(raw, lineOffset = null) {
@@ -801,23 +730,6 @@ self.addEventListener("message", (ev) => {
 
         await bootSession(msg);
 
-        if (msg.type === "loadLiquid") {
-          const { fromCache, loadMs } = await loadLiquidBundle(
-            msg.liquidRootfsUrl
-          );
-          self.postMessage({
-            id: msg.id,
-            ok: true,
-            status: "OK",
-            fromCache,
-            loadMs,
-            stdout: "",
-            stderr: "",
-            elapsedMs: Math.round(performance.now() - t0),
-          });
-          return;
-        }
-
         if (msg.type === "checkBlock") {
           const activeChapter =
             msg.chapterModule ||
@@ -831,23 +743,28 @@ self.addEventListener("message", (ev) => {
             msg.chapterImports || [],
             msg.chapterExports ?? null
           );
-          const { cleanedSource, pluginArgs } =
+          const { cleanedSource, pluginArgs, usesLegacyLiquid } =
             extractStaticPluginPragmas(fullSource);
+          const extraArgTokens = msg.extraGhcArgs
+            ? msg.extraGhcArgs.trim().split(/\s+/).filter(Boolean)
+            : [];
+          if (
+            usesLegacyLiquid ||
+            extraArgTokens.some((tok) => LEGACY_LIQUID_ARG_RE.test(tok))
+          ) {
+            throw new Error(
+              "Dependent.Plugin.Liquid is not available in browser WebAssembly (the legacy liquidhaskell-boot overlay has been retired).\n" +
+                "Use -fplugin=Dependent.Plugin.Refined for native Liquid Types with bundled liquid-fixpoint and Z3 5.3.0, or install liquidhaskell locally via dependent.head.hackage."
+            );
+          }
           const usesRefined = pluginArgs.some((tok) =>
             tok.startsWith("-fplugin=Dependent.Plugin.Refined")
           );
           if (usesRefined) {
             await ensureBundledZ3Bridge();
           }
-          const usesLiquid = pluginArgs.some((tok) =>
-            tok.startsWith("-fplugin=Dependent.Plugin.Liquid")
-          );
-          if (usesLiquid) {
-            await loadLiquidBundle(msg.liquidRootfsUrl);
-          }
           const extraTokens = [
-            ...(usesLiquid ? liquidPkgFlags.split(/\s+/) : []),
-            ...(msg.extraGhcArgs ? msg.extraGhcArgs.trim().split(/\s+/) : []),
+            ...extraArgTokens,
             ...pluginArgs,
           ].filter(Boolean);
           const dedupedExtra = [...new Set(extraTokens)];
@@ -883,10 +800,7 @@ self.addEventListener("message", (ev) => {
 
         if (msg.type === "repl") {
           if (!interactiveMode) {
-            const activeReplFlags = liquidLoaded
-              ? `${replFlags} ${liquidPkgFlags}`
-              : replFlags;
-            await runCmd("setflags", activeReplFlags, "");
+            await runCmd("setflags", replFlags, "");
             interactiveMode = true;
             drainOutput();
           }

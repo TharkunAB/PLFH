@@ -6,34 +6,25 @@ export class PlfhGhciClient {
   #worker = null;
   #workerUrl;
   #rootfsUrl;
-  #liquidRootfsUrl;
   #nextId = 1;
   #pending = new Map();
   #progressListeners = new Set();
   booted = false;
   fromCache = false;
-  liquidLoaded = false;
-  liquidFromCache = false;
   ghcRev = null;
 
   constructor({
     workerUrl = new URL("./plfh-ghci-worker.mjs", import.meta.url).href,
     rootfsUrl = new URL("./rootfs.tar.gz", import.meta.url).href,
-    liquidRootfsUrl = null,
     ghcRev = null,
   } = {}) {
     this.#workerUrl = workerUrl;
     this.#rootfsUrl = rootfsUrl;
-    this.#liquidRootfsUrl = liquidRootfsUrl;
     this.ghcRev = ghcRev || null;
   }
 
   get rootfsUrl() {
     return this.#rootfsUrl;
-  }
-
-  get liquidRootfsUrl() {
-    return this.#liquidRootfsUrl;
   }
 
   onProgress(fn) {
@@ -46,19 +37,11 @@ export class PlfhGhciClient {
     this.#worker = new Worker(this.#workerUrl, { type: "module" });
     this.#worker.addEventListener("message", (ev) => {
       const msg = ev.data;
-      if (
-        msg.type === "progress" ||
-        msg.type === "ready" ||
-        msg.type === "liquid-progress" ||
-        msg.type === "liquid-ready"
-      ) {
+      if (msg.type === "progress" || msg.type === "ready") {
         if (msg.type === "ready") {
           this.booted = true;
           this.fromCache = Boolean(msg.fromCache);
           if (msg.ghcRev) this.ghcRev = msg.ghcRev;
-        } else if (msg.type === "liquid-ready") {
-          this.liquidLoaded = true;
-          this.liquidFromCache = Boolean(msg.fromCache);
         }
         for (const fn of this.#progressListeners) fn(msg);
         return;
@@ -86,7 +69,6 @@ export class PlfhGhciClient {
       this.#worker.postMessage({
         id,
         rootfsUrl: this.#rootfsUrl,
-        liquidRootfsUrl: this.#liquidRootfsUrl,
         ...payload,
       });
     });
@@ -94,10 +76,6 @@ export class PlfhGhciClient {
 
   boot(chapterModule = null) {
     return this.#call({ type: "boot", chapterModule });
-  }
-
-  loadLiquid() {
-    return this.#call({ type: "loadLiquid" });
   }
 
   checkBlock({
@@ -130,8 +108,6 @@ export class PlfhGhciClient {
     }
     this.booted = false;
     this.fromCache = false;
-    this.liquidLoaded = false;
-    this.liquidFromCache = false;
     for (const [id, waiter] of this.#pending) {
       this.#pending.delete(id);
       waiter({
@@ -190,26 +166,6 @@ export class PlfhGhciClient {
 }
 
 function formatProgress(p) {
-  if (p.type === "liquid-progress") {
-    if (p.phase === "cache") {
-      return "Loading cached Z3 + Liquid Haskell Wasm...";
-    }
-    if (p.phase === "download") {
-      const mb = (p.loadedBytes / (1024 * 1024)).toFixed(1);
-      const tot = p.totalBytes
-        ? ` / ${(p.totalBytes / (1024 * 1024)).toFixed(1)} MB`
-        : " MB";
-      return `Downloading Z3 + Liquid Haskell Wasm (${mb}${tot})...`;
-    }
-    if (p.phase === "link") {
-      return "Linking Liquid Haskell & Z3 5.3.0 Wasm...";
-    }
-    return "";
-  }
-  if (p.type === "liquid-ready") {
-    const src = p.fromCache ? "cached" : "loaded";
-    return `Z3 5.3.0 + Liquid Haskell ready (${src}, ${p.loadMs} ms); verifying...`;
-  }
   if (p.phase === "cache") {
     return "Loading cached Dependent GHC Wasm...";
   }
@@ -4195,7 +4151,7 @@ function mountShowcaseBar(mountEl, client, uiState, cardEntries) {
   mountEl.classList.add("plfh-chapter-bar--ready");
 
   const acts = [...document.querySelectorAll(".plfh-showcase-act")];
-  const completeEntries = cardEntries.filter((e) => !e.isHole && !e.requiresLiquid);
+  const completeEntries = cardEntries.filter((e) => !e.isHole);
   const holeEntries = cardEntries.filter((e) => e.isHole);
 
   const header = document.createElement("div");
@@ -4392,12 +4348,11 @@ function mountShowcaseBar(mountEl, client, uiState, cardEntries) {
 export function enhancePlfhPage({
   workerUrl,
   rootfsUrl,
-  liquidRootfsUrl = null,
   ghcRev = document.body?.dataset?.plfhGhcRev || null,
   chapterModule = document.body?.dataset?.plfhModule || null,
   selector = "div.sourceCode pre.sourceCode.haskell, pre.plfh-interactive",
 } = {}) {
-  const client = new PlfhGhciClient({ workerUrl, rootfsUrl, liquidRootfsUrl, ghcRev });
+  const client = new PlfhGhciClient({ workerUrl, rootfsUrl, ghcRev });
   const blocks = [...document.querySelectorAll(selector)];
   const chapterCtx = scrapeChapterContext(blocks);
 
@@ -4432,8 +4387,6 @@ export function enhancePlfhPage({
     const isExercise = cls.contains("exercise");
     const isShowcaseHole =
       pre.dataset.showcaseHole === "1" || container.dataset.showcaseHole === "1";
-    const requiresLiquid =
-      pre.dataset.requiresLiquid === "1" || container.dataset.requiresLiquid === "1";
     const expectedCode = container.dataset.expect || pre.dataset.expect || null;
     const disableProofSearch =
       container.dataset.noProofSearch === "1" || pre.dataset.noProofSearch === "1";
@@ -4458,9 +4411,7 @@ export function enhancePlfhPage({
       ? "Verify Failure (Wasm)"
       : isExercise
         ? "Typecheck (Wasm)"
-        : requiresLiquid
-          ? "Load Z3 + Liquid Haskell (~22 MB)"
-          : "Check in GHCi (Wasm)";
+        : "Check in GHCi (Wasm)";
 
     const validateBtn =
       isExercise && verifySpec ? document.createElement("button") : null;
@@ -4507,8 +4458,6 @@ export function enhancePlfhPage({
     statusSpan.className = "plfh-wasm-status";
     if (isFail && expectedCode) {
       statusSpan.textContent = `Expected: ${expectedCode}`;
-    } else if (requiresLiquid) {
-      statusSpan.textContent = "Optional ~22 MB bundle (Z3 5.3.0 + Liquid Haskell)";
     }
 
     bar.append(
@@ -4600,9 +4549,6 @@ export function enhancePlfhPage({
     };
 
     client.onProgress((p) => {
-      if (requiresLiquid && p.type === "liquid-ready") {
-        checkBtn.textContent = "Check with Z3 + Liquid Haskell (Wasm)";
-      }
       if (statusSpan.dataset.active !== "1") return;
       const msg = formatProgress(p);
       if (msg) statusSpan.textContent = msg;
@@ -4902,7 +4848,6 @@ export function enhancePlfhPage({
         actId: actEl?.id || "all",
         tabId: tabEl?.id || null,
         isHole: isShowcaseHole,
-        requiresLiquid,
         passed: false,
         onPassChange: null,
         run: async () => {

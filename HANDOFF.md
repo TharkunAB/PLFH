@@ -10,13 +10,12 @@ The [Pages workflow](.github/workflows/pages.yml) reads these repository variabl
 | --- | --- |
 | `PLFH_WASM_GHC_REV` | `a0281a0b895f7d5a75e0e6bc17ccee693c6a3dca` |
 | `PLFH_WASM_ROOTFS_URL` | [rootfs-91f6d6725b96.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-91f6d6725b96.tar.gz) |
-| `PLFH_WASM_LIQUID_ROOTFS_URL` | [Separate legacy overlay](https://cdn.tharkun.se/wasm-ghc/liquid-rootfs-22dc5b8e0c84.tar.gz), unchanged |
 
 The main archive has 77,814,679 bytes. Its SHA-256 is `91f6d6725b964637af9ad51529a8e6eb78e6cae3e696a8614bc7c7ec8198130b`. The archive contains the full revision in `tmp/ghc-rev.txt`.
 
 The Wasm build includes all eight packages from [dependent-libraries](https://github.com/TharkunAB/dependent-libraries/tree/2c67560a056df025a44e66ed94394a954a9111fc), `plfh-book`, and ProofSearch, ObsEq, EqSat, Refined and Productivity from [dependent-plugins](https://github.com/TharkunAB/dependent-plugins/tree/bc4725b2c6d1a7e3dfe6f451adadb5e68918184b). The EqSat build uses `cfta` at `101784172a52c48040fa55645ef9354a6ab5a5c7`. Refined uses the bundled `liquid-fixpoint` and Z3. The 32-bit array implementation now narrows explicitly typed 64-bit FNV constants.
 
-**Legacy Liquid remains separate.** The old overlay requests `libHSdeepseq-1.5.2.0-inplace-ghc10.1.20261127.so`. It cannot load on this revision. The check covers the diagnostic and recovery with a working REPL and the built-in Refined example. A full rebuild of that overlay needs its own release. Do not mix dynamic libraries from different compiler builds.
+**Legacy Liquid overlay retired.** The browser runtime no longer fetches or loads the separate November `liquidhaskell-boot` archive (`PLFH_WASM_LIQUID_ROOTFS_URL`). Requesting `-fplugin=Dependent.Plugin.Liquid` in the browser returns a clear diagnostic pointing to `-fplugin=Dependent.Plugin.Refined` (which bundles `liquid-fixpoint` and Z3 5.3.0 in the main archive) or local desktop installation via `dependent.head.hackage`. After pushing this change, remove the unused `PLFH_WASM_LIQUID_ROOTFS_URL` repository variable and the stale `wasm-ghc/liquid-rootfs-22dc5b8e0c84.tar.gz` object from R2.
 
 ## Check the book
 

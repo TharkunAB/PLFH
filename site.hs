@@ -34,10 +34,9 @@ main :: IO ()
 main = do
   baseUrl <- normalizeBaseUrl . fromMaybe "" <$> lookupEnv "PLFH_BASEURL"
   wasmRootfsUrl <- fromMaybe "" <$> lookupEnv "PLFH_WASM_ROOTFS_URL"
-  wasmLiquidRootfsUrl <- fromMaybe "" <$> lookupEnv "PLFH_WASM_LIQUID_ROOTFS_URL"
   wasmGhcRev <- fromMaybe "" <$> lookupEnv "PLFH_WASM_GHC_REV"
   emitCaseRedirects <- (== Just "1") <$> lookupEnv "PLFH_EMIT_CASE_REDIRECTS"
-  let sitePageCtx = pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl wasmGhcRev
+  let sitePageCtx = pageCtx baseUrl wasmRootfsUrl wasmGhcRev
   hakyll $ do
     match "css/*" $ do
       route idRoute
@@ -385,11 +384,10 @@ plfhMarkdownExtensions =
     . enableExtension Ext_raw_html
     $ githubMarkdownExtensions
 
-pageCtx :: String -> String -> String -> String -> Context String
-pageCtx baseUrl wasmRootfsUrl wasmLiquidRootfsUrl wasmGhcRev =
+pageCtx :: String -> String -> String -> Context String
+pageCtx baseUrl wasmRootfsUrl wasmGhcRev =
   constField "baseurl" baseUrl
     <> (if null wasmRootfsUrl then mempty else constField "wasmRootfsUrl" wasmRootfsUrl)
-    <> (if null wasmLiquidRootfsUrl then mempty else constField "wasmLiquidRootfsUrl" wasmLiquidRootfsUrl)
     <> (if null wasmGhcRev then mempty else constField "wasmGhcRev" wasmGhcRev)
     <> constField "siteTitle" "Programming Language Foundations in Haskell"
     <> constField "repoUrl" "https://github.com/TharkunAB/PLFH"
