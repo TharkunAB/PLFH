@@ -71,48 +71,85 @@ function insertEntry(rootMap, rawPath, isDir, fileBytes) {
 
 async function fetchTarGzResponse(tarUrl, cacheName, onProgress) {
   let cache = null;
-  try {
-    if (typeof caches !== "undefined") {
+  if (typeof caches !== "undefined") {
+    try {
       cache = await caches.open(cacheName);
+    } catch {
+      // Cache API unavailable (e.g. opaque origin or restricted browsing mode).
+    }
+  }
+
+  const matchCached = async () => {
+    if (!cache) return null;
+    try {
       const cached = await cache.match(tarUrl);
       if (cached && cached.ok && cached.body) {
         onProgress?.({ phase: "cache", loadedBytes: 0, totalBytes: 0 });
         return { response: cached, fromCache: true };
       }
-    }
-  } catch {
-    // Cache API unavailable (e.g. opaque origin or restricted browsing mode).
-  }
-
-  const resp = await fetch(tarUrl);
-  if (!resp.ok) {
-    if (resp.status === 404) {
-      throw new Error(
-        `Could not load the WebAssembly bundle (${tarUrl}, HTTP 404).\n` +
-          "Check your network connection or see Setup for running Dependent GHC locally."
-      );
-    }
-    throw new Error(`Failed to fetch ${tarUrl}: HTTP ${resp.status}`);
-  }
-
-  if (cache) {
-    try {
-      // Prune superseded versions so browser storage stays bounded to one bundle per cache.
-      cache
-        .keys()
-        .then((keys) => {
-          for (const req of keys) {
-            if (req.url !== tarUrl) cache.delete(req).catch(() => {});
-          }
-        })
-        .catch(() => {});
-      // Cache asynchronously so streaming decompression starts immediately.
-      cache.put(tarUrl, resp.clone()).catch(() => {});
     } catch {
-      // Ignore quota or clone errors.
+      // Ignore cache read failures and fall back to network fetch.
     }
+    return null;
+  };
+
+  // Fast path: cache already populated.
+  const fastHit = await matchCached();
+  if (fastHit) return fastHit;
+
+  const fetchAndPopulate = async () => {
+    // Re-check inside the lock so concurrent cold tabs reuse the first download.
+    const lockedHit = await matchCached();
+    if (lockedHit) return { result: lockedHit, waitForPut: null };
+
+    const resp = await fetch(tarUrl);
+    if (!resp.ok) {
+      if (resp.status === 404) {
+        throw new Error(
+          `Could not load the WebAssembly bundle (${tarUrl}, HTTP 404).\n` +
+            "Check your network connection or see Setup for running Dependent GHC locally."
+        );
+      }
+      throw new Error(`Failed to fetch ${tarUrl}: HTTP ${resp.status}`);
+    }
+
+    let waitForPut = null;
+    if (cache) {
+      try {
+        // Prune superseded versions so browser storage stays bounded to one bundle per cache.
+        cache
+          .keys()
+          .then((keys) => {
+            for (const req of keys) {
+              if (req.url !== tarUrl) cache.delete(req).catch(() => {});
+            }
+          })
+          .catch(() => {});
+        // Populate cache while streaming decompression runs concurrently.
+        waitForPut = cache.put(tarUrl, resp.clone()).catch(() => {});
+      } catch {
+        // Ignore quota or clone errors.
+      }
+    }
+    return { result: { response: resp, fromCache: false }, waitForPut };
+  };
+
+  // Serialize cold download + cache.put across concurrent tabs on the same origin
+  // so only one tab downloads and caches the archive while sibling tabs read from Cache API.
+  if (cache && typeof navigator !== "undefined" && navigator.locks?.request) {
+    return await new Promise((resolve, reject) => {
+      navigator.locks
+        .request(`plfh-cache:${cacheName}:${tarUrl}`, async () => {
+          const { result, waitForPut } = await fetchAndPopulate();
+          resolve(result);
+          if (waitForPut) await waitForPut;
+        })
+        .catch(reject);
+    });
   }
-  return { response: resp, fromCache: false };
+
+  const { result } = await fetchAndPopulate();
+  return result;
 }
 
 async function extractTarGzIntoMap(

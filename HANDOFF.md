@@ -26,7 +26,7 @@ The Wasm build includes all eight packages from [dependent-libraries](https://gi
 
 All 43 native checks passed. The Node smoke tests, all nine Sized Types widgets, all 28 Ambiguities widgets, the logical examples, playground presets, Agda mode, overview and Refined checks passed. Chromium verified all 37 exercises across 24 chapters both serially and with two parallel exercise pages. All five deliberately wrong answers failed the answer check.
 
-**Concurrent startup remains a limitation.** Starting six exercise tabs at once caused WebAssembly compilation to abort with a network error, including after local HTTP 200 responses. The same 13-exercise comparison reproduced the failure on the earlier hi98 browser build. The cause remains open. Use two exercise tabs for a full replay and keep six simultaneous starts as a separate stress test. See the local `browser-replay.md` for the comparison.
+**Concurrent startup root cause and fix.** Starting six cold exercise tabs in one Playwright `BrowserContext` previously breached Chromium's 2 GiB per-context in-memory `BlobStorageContext` limit: `wasm/dyld.mjs` wrapped every in-memory `.so` (`~360 MB` per tab, `libHSghc` alone `245 MB`) in `new Response(entry.data)` and `resp.clone()` without cancelling `resp2`'s reader, so `BlobBytesConsumer` rejected reads with `TypeError: network error` and aborted `WebAssembly.compileStreaming`. `wasm/dyld.mjs` now parses `dylink.0` directly from the VFS `Uint8Array` and compiles via `WebAssembly.compile(bytes)` (cancelling `resp2`'s reader on the streaming fallback path), and `wasm/plfh-ghci-worker.mjs` coordinates cold Cache API population across concurrent tabs with `navigator.locks`. Port the `dyld.mjs` change to GHC's `utils/jsffi/dyld.mjs` before overwriting shims from a new bundle.
 
 ## Reproduce the checks
 
@@ -55,7 +55,7 @@ CAPPED_MEM=22G "$queue" plfh-browser bash "$area/browser.sh"
 
 The separate formatter checks in the historical `native.sh` used an earlier build directory. Rebuild the patched Fourmolu with the current compiler before you repeat those checks. For a clean bundle, build Hadrian against the selected compiler tree, cross-compile both the compiler and its libraries, then rebuild the package store from pinned sources. Keep the WASI SDK, Node, Binaryen and JSFFI tools consistent. Use the previous archive only for explicitly selected runtime assets. Refresh that input and its digest from the published archive if the old directory has been retired.
 
-Keep the local import of `./browser_wasi_shim.mjs` in `wasm/dyld.mjs`. Compare the four browser shims with the staged bundle. Run `node --check` on each module. Rebuild the static book with the same Hakyll inputs as the workflow. Preserve the `/dependent-base/` redirect to `/dependent-libraries/`.
+Keep the local import of `./browser_wasi_shim.mjs` and the `fetchWasmBytes` / `WebAssembly.compile` fix in `wasm/dyld.mjs` (pass `--no-sync-shims` to `release.sh` until GHC's `utils/jsffi/dyld.mjs` includes the same change). Run `node --check` on each module. Rebuild the static book with the same Hakyll inputs as the workflow. Preserve the `/dependent-base/` redirect to `/dependent-libraries/`.
 
 ## Next release
 
