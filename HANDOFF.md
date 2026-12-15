@@ -32,7 +32,7 @@ All 43 native checks passed (`0` broken internal links). The Node smoke tests, `
 
 ## Reproduce the checks
 
-On the shared WSL host, submit every build, stage and browser check to Pueue. Check all populated scopes against the 54 GiB aggregate. The native script queues itself on that host. Use `PLFH_NO_PUEUE=1` only inside a capped job. For a release, use the ordinary compiler with a fresh output directory.
+Run the native verification suite with the target compiler and check the deployed GitHub Pages configuration:
 
 ```bash
 PLFH_GHC="$compiler" PLFH_NO_WORKER=1 bash scripts/check_plfh.sh
@@ -40,20 +40,9 @@ gh variable list --repo TharkunAB/PLFH
 gh run list --repo TharkunAB/PLFH --workflow pages.yml --limit 3
 ```
 
-The cross build and Chromium checks live in the local compiler workspace. The release directory for this build is `$HOME/Code/ghc/_build/on-demand/plfh-release-d894bd0c83`. Its `pins`, `bundle.manifest`, `rootfs.sha256`, `wasm-build.pass`, `bundle.pass`, `native.pass`, `browser.pass`, and logs record the exact inputs and results. Its build scripts contain revision-specific paths. Start a fresh directory for a new compiler. Do not run its old promotion or upload steps.
+For a clean browser bundle, build Hadrian against the target compiler revision, cross-compile the compiler and boot libraries for `wasm32-wasi`, and rebuild the bundled package store (`dependent-libraries`, `dependent-plugins`, `cfta`, and `plfh-book`) from pinned sources. Keep the WASI SDK, Node, Binaryen, and JSFFI tools consistent across builds.
 
-For a replay on that host, use this order in a copy of the verification area with its paths adjusted to keep the original logs with `ghc-build-job`. Wait for each command to pass before starting the next one.
-
-```bash
-area="$HOME/Code/ghc/_build/on-demand/plfh-release-d894bd0c83"
-queue="$HOME/Code/heavy-management/bin/ghc-build-job"
-CAPPED_MEM=5G "$queue" plfh-site-native bash "$area/site-and-native.sh"
-CAPPED_MEM=16G "$queue" plfh-browser bash "$area/browser-all.sh"
-```
-
-The separate formatter checks in the historical `native.sh` used an earlier build directory. Rebuild the patched Fourmolu with the current compiler before you repeat those checks. For a clean bundle, build Hadrian against the selected compiler tree, cross-compile both the compiler and its libraries, then rebuild the package store from pinned sources. Keep the WASI SDK, Node, Binaryen and JSFFI tools consistent. Use the previous archive only for explicitly selected runtime assets. Refresh that input and its digest from the published archive if the old directory has been retired.
-
-Keep the local import of `./browser_wasi_shim.mjs` in `wasm/dyld.mjs` (`release.sh` enforces this automatically). Run `node --check` on each module. Rebuild the static book with the same Hakyll inputs as the workflow. Preserve the `/dependent-base/` redirect to `/dependent-libraries/`.
+Keep the local import of `./browser_wasi_shim.mjs` in `wasm/dyld.mjs` (`release.sh` enforces this automatically). Run `node --check` on each JavaScript module under `wasm/`. Rebuild the static book with the same Hakyll inputs as `.github/workflows/pages.yml`, and preserve the `/dependent-base/` redirect to `/dependent-libraries/`.
 
 ## Next release
 

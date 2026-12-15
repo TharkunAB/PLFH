@@ -2,36 +2,35 @@
 # Verify extracted PLFH chapters, interface soundness, negative controls,
 # and runtime smoke tests using the Dependent Haskell GHC fork.
 #
-# On this host (when ghc-build-job is present and PLFH_NO_PUEUE != 1), submits the entire
-# verification suite as ONE job to the shared pueue queue so it completes in a single slot.
-#
 # Environment variables:
 #   PLFH_GHC            Path to stage1/bin/ghc or worker/ghc from TharkunAB/dependent-ghc
 #   PLFH_GHC_LIBDIR     Optional -B<libdir>
-#   PLFH_GHC_REPO       Path to TharkunAB/dependent-ghc checkout (for _build/current & ghc-build-job)
+#   PLFH_GHC_REPO       Path to TharkunAB/dependent-ghc checkout (defaults to sibling ../ghc)
 #   PLFH_DEPENDENT_BASE Path to TharkunAB/dependent-libraries src/ (defaults to sibling checkout or reference/dependent-base)
-#   PLFH_NO_PUEUE       Set to 1 to run ghc directly instead of via ghc-build-job / pueue
+#   PLFH_JOB_RUNNER     Optional external job-queue wrapper executable
+#   PLFH_NO_PUEUE       Set to 1 to run ghc directly without PLFH_JOB_RUNNER
 #   PLFH_NO_WORKER      Set to 1 to bypass _build/current/worker/ghc and use stage1/bin/ghc directly
 set -euo pipefail
 export LC_ALL=C
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 PLFH_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
-GHC_REPO=${PLFH_GHC_REPO:-/home/tritlo/Code/ghc}
+SIBLING_ROOT=$(cd -- "$PLFH_ROOT/.." && pwd)
+GHC_REPO=${PLFH_GHC_REPO:-$SIBLING_ROOT/ghc}
 
 # Prefer the consolidated verified Stage 1 build under _build/current/
-# when it includes the hi98 release.
+# when it includes the target release.
 CURRENT_PASS="$GHC_REPO/_build/current/verified.pass"
 CURRENT_GHC="$GHC_REPO/_build/current/source/_build/stage1/bin/ghc"
 CURRENT_WORKER="$GHC_REPO/_build/current/worker/ghc"
 CURRENT_LIB="$GHC_REPO/_build/current/source/_build/stage1/lib"
 CURRENT_SRC="$GHC_REPO/_build/current/compiler.source"
-WAVE18_REV="d894bd0c838a4df232ecc5d1d653efa8dc479fa2"
+GHC_REPO_REV="d894bd0c838a4df232ecc5d1d653efa8dc479fa2"
 
 DEFAULT_COMPILER=""
 DEFAULT_LIBDIR=""
 if [[ -f "$CURRENT_PASS" && -x "$CURRENT_GHC" && -f "$CURRENT_SRC" ]] \
-   && git -C "$GHC_REPO" merge-base --is-ancestor "$WAVE18_REV" "$(cat "$CURRENT_SRC" 2>/dev/null)" 2>/dev/null; then
+   && git -C "$GHC_REPO" merge-base --is-ancestor "$GHC_REPO_REV" "$(cat "$CURRENT_SRC" 2>/dev/null)" 2>/dev/null; then
   if [[ "${PLFH_NO_WORKER:-0}" != "1" && -x "$CURRENT_WORKER" ]]; then
     DEFAULT_COMPILER="$CURRENT_WORKER"
     DEFAULT_LIBDIR=""
@@ -60,18 +59,12 @@ if [[ "$COMPILER" == "$CURRENT_WORKER" || -f "${COMPILER}.daemon" ]]; then
   export GHC_WORKER_MAKE="${GHC_WORKER_MAKE:-${PLFH_JOBS:-8}}"
 fi
 
-GHC_BUILD_JOB=""
-if [[ -x "/home/tritlo/Code/heavy-management/bin/ghc-build-job" ]]; then
-  GHC_BUILD_JOB="/home/tritlo/Code/heavy-management/bin/ghc-build-job"
-elif [[ -x "$GHC_REPO/docs/dependent-haskell/tools/ghc-build-job" ]]; then
-  GHC_BUILD_JOB="$GHC_REPO/docs/dependent-haskell/tools/ghc-build-job"
-fi
-
-if [[ "${PLFH_NO_PUEUE:-0}" != "1" ]] && [[ -n "$GHC_BUILD_JOB" ]]; then
-  jid=$(cd "$GHC_REPO" && CAPPED_MEM=8G "$GHC_BUILD_JOB" plfh-suite \
+JOB_RUNNER=${PLFH_JOB_RUNNER:-}
+if [[ "${PLFH_NO_PUEUE:-0}" != "1" ]] && [[ -n "$JOB_RUNNER" ]] && [[ -x "$JOB_RUNNER" ]]; then
+  jid=$(cd "$GHC_REPO" && CAPPED_MEM=8G "$JOB_RUNNER" plfh-suite \
     /usr/bin/env "PLFH_NO_PUEUE=1" "PLFH_NO_WORKER=${PLFH_NO_WORKER:-0}" "GHC_WORKER_MAKE=${GHC_WORKER_MAKE:-}" "PLFH_JOBS=${PLFH_JOBS:-8}" "PLFH_GHC=$COMPILER" "PLFH_GHC_LIBDIR=$GHC_LIBDIR" "PLFH_GHC_REPO=$GHC_REPO" "PLFH_DEPENDENT_BASE=${PLFH_DEPENDENT_BASE:-}" \
     bash "$SCRIPT_DIR/check_plfh.sh" "$@")
-  echo "Submitted PLFH verification suite as pueue job $jid"
+  echo "Submitted PLFH verification suite as queued job $jid"
   env -u XDG_RUNTIME_DIR pueue wait -q "$jid"
   env -u XDG_RUNTIME_DIR pueue log --full --json "$jid" | jq -r --arg id "$jid" '.[$id].output'
   status=$(env -u XDG_RUNTIME_DIR pueue log --json "$jid" | jq -r --arg id "$jid" '.[$id].task.status.Done.result')
@@ -121,9 +114,9 @@ trap 'rm -rf -- "$WORK"' EXIT
 DEPENDENT_BASE_SRC=${PLFH_DEPENDENT_BASE:-}
 if [[ -z "$DEPENDENT_BASE_SRC" ]]; then
   for cand in \
-    "/home/tritlo/Code/dependent-libraries/dependent-base/src" \
-    "/home/tritlo/Code/dependent-base/dependent-base/src" \
-    "/home/tritlo/Code/dependent-base/src" \
+    "$SIBLING_ROOT/dependent-libraries/dependent-base/src" \
+    "$SIBLING_ROOT/dependent-base/dependent-base/src" \
+    "$SIBLING_ROOT/dependent-base/src" \
     "$PLFH_ROOT/reference/dependent-base"; do
     if [[ -d "$cand" ]]; then
       DEPENDENT_BASE_SRC="$cand"
