@@ -6,12 +6,14 @@
 #   bash scripts/stage_wasm_bundle.sh [BUNDLE_DIR] [--publish-release]
 #
 # Default BUNDLE_DIR:
-#   /home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124/plfh-browser-bundle
+#   $PLFH_WASM_BUNDLE or sibling ../ghc/_build/plfh-browser-bundle
 set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 PLFH_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
-DEFAULT_BUNDLE="/home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124/plfh-browser-bundle"
+SIBLING_ROOT=$(cd -- "$PLFH_ROOT/.." && pwd)
+GHC_REPO="${PLFH_GHC_REPO:-$SIBLING_ROOT/ghc}"
+DEFAULT_BUNDLE="${PLFH_WASM_BUNDLE:-$GHC_REPO/_build/plfh-browser-bundle}"
 
 BUNDLE_DIR="$DEFAULT_BUNDLE"
 PUBLISH_RELEASE=0

@@ -12,8 +12,10 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+SIBLING_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
+GHC_REPO="${PLFH_GHC_REPO:-$SIBLING_ROOT/ghc}"
 
-DEFAULT_SOURCE="${PLFH_WASM_BUNDLE:-/home/tritlo/Code/ghc/_build/on-demand/wasm-spike-20261124/plfh-browser-bundle}"
+DEFAULT_SOURCE="${PLFH_WASM_BUNDLE:-$GHC_REPO/_build/plfh-browser-bundle}"
 BUCKET="${PLFH_R2_BUCKET:-tharkun-cdn}"
 CDN_BASE="${PLFH_CDN_BASE:-https://cdn.tharkun.se}"
 KEY_PREFIX="${PLFH_R2_PREFIX:-wasm-ghc}"
@@ -160,7 +162,7 @@ if [[ "$SET_GH_VAR" -eq 1 ]]; then
       bundle_base=$(basename "$BUNDLE_DIR")
       if [[ "$bundle_base" =~ ^plfh-browser-bundle-([0-9a-f]{7,40})$ ]]; then
         rev_cand="${BASH_REMATCH[1]}"
-        GHC_REV=$(git -C /home/tritlo/Code/ghc rev-parse "$rev_cand" 2>/dev/null || printf '%s' "$rev_cand")
+        GHC_REV=$(git -C "$GHC_REPO" rev-parse "$rev_cand" 2>/dev/null || printf '%s' "$rev_cand")
       fi
     fi
     if [[ -n "$GHC_REV" ]]; then
