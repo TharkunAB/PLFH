@@ -365,6 +365,49 @@ async function installInWorkerZ3Bridge(z3WasmBytes) {
   };
 }
 
+// Preserve non-boot package shared libraries in the WASI VFS after linking so
+// GHC's installed proof-unit fingerprint check (ghc.installed-proof-units.v1)
+// hashes the real library bytes rather than a zeroed VFS entry, while still
+// pruning large boot/compiler/clib libraries (e.g. libHSghc-*.so) to save RAM.
+class PlfhBrowserHost extends DyLDBrowserHost {
+  #shouldPreserveInVfs(p) {
+    const base = p.split("/").pop() || "";
+    return (
+      base.startsWith("libHSdependent-") ||
+      base.startsWith("libHSplfh-book-") ||
+      base.startsWith("libHSlinear-base-")
+    );
+  }
+
+  #lookupFile(p) {
+    const { ret, entry } = this.rootfs.dir.get_entry_for_path({
+      parts: p.split("/").filter((tok) => tok !== ""),
+      is_dir: false,
+    });
+    return ret === 0 ? entry : null;
+  }
+
+  async fetchWasmBytes(p) {
+    if (this.#shouldPreserveInVfs(p)) {
+      const entry = this.#lookupFile(p);
+      if (entry) return entry.data;
+    }
+    return super.fetchWasmBytes(p);
+  }
+
+  async fetchWasm(p) {
+    if (this.#shouldPreserveInVfs(p)) {
+      const entry = this.#lookupFile(p);
+      if (entry) {
+        return new Response(entry.data, {
+          headers: { "Content-Type": "application/wasm" },
+        });
+      }
+    }
+    return super.fetchWasm(p);
+  }
+}
+
 async function bootSession({ rootfsUrl, chapterModule }) {
   if (!runCmd) {
     const t0 = performance.now();
@@ -386,7 +429,7 @@ async function bootSession({ rootfsUrl, chapterModule }) {
 
     self.postMessage({ type: "progress", phase: "link" });
     const dyld = await dyldMain({
-      rpc: new DyLDBrowserHost({
+      rpc: new PlfhBrowserHost({
         rootfs,
         stdout: (msg) => stdoutLines.push(msg),
         stderr: (msg) => stderrLines.push(msg),
