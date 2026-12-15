@@ -114,6 +114,15 @@ main = do
           >>= loadAndApplyTemplate "templates/default.html" sitePageCtx
           >>= applyBaseUrl baseUrl
 
+    -- Unlisted WebGPU Transformer Programs demo at /transformers/ (not linked anywhere).
+    match "content/Transformers.md" $ do
+      route $ constRoute "transformers/index.html"
+      compile $
+        plfhPandocCompiler
+          >>= loadAndApplyTemplate "templates/page.html" sitePageCtx
+          >>= loadAndApplyTemplate "templates/default.html" sitePageCtx
+          >>= applyBaseUrl baseUrl
+
     -- Render all extracted Haskell chapters and dependent-base reference sources under /source/.
     match sourcePatterns $ do
       route sourcePageRoute
@@ -607,6 +616,7 @@ mkShowChapterNav item = do
   case (mPrev, mNext, mMod, mRoute) of
     (_, _, _, Just "overview/index.html") -> noResult "Hide nav on overview"
     (_, _, _, Just "tour/index.html") -> noResult "Hide nav on tour"
+    (_, _, _, Just "transformers/index.html") -> noResult "Hide nav on transformers"
     (Nothing, Nothing, Nothing, Just "index.html") -> noResult "Hide nav on index"
     (Nothing, Nothing, Nothing, Just "404.html")   -> noResult "Hide nav on 404"
     _ -> pure "true"
@@ -648,6 +658,7 @@ mkNavActiveBook item = do
         , Just "system-de/index.html"
         , Just "ambiguities/index.html"
         , Just "changelog/index.html"
+        , Just "transformers/index.html"
         , Just "404.html"
         ]
   if mRoute `elem` nonBook then noResult "Not book section" else pure "true"
