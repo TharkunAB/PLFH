@@ -8,9 +8,40 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The current browser and native compiler revision is
-[`10292aac79`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-10292aac79).
+[`8e0473d673`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-8e0473d673).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `8e0473d673` (2026-12-15, `hiVersion 98`)
+
+- Installed proof validation now fingerprints every non-boot external unit
+  library linked by closed compile-time evaluation and propagates those
+  `(UnitId, Fingerprint)` pairs transitively in the optional extensible
+  interface field `ghc.installed-proof-units.v1` without bumping `hiVersion`.
+- Dependent Core optimization and soundness fixes include WorkWrap promotion of
+  dead `foreach` indices, dropping unreferenced promoted `foreach` type
+  variables after CPR or absence analysis, direct kept-argument substitution in
+  `rewriteSelfCalls`, memoized variable traversals over shared `CoVar` DAGs,
+  `SpecConstr` specialization and unrolling of static `foreach` constructor
+  indices, `Simplify` known-constructor and HNF alias folding via `Refl` while
+  preserving opaque call scrutinees, `CoreToStg` impossible-alternative
+  pruning, `LiberateCase` guards for native index cases, temporary Given
+  coercion inlining during type normalization, `CoVar` zonking in `ZonkTcM`,
+  `piResultTy` guards in `appSpineProblems`, and totality subterm preservation
+  under erased type applications.
+- Added four design specifications (`Status: Not implemented`) under
+  `docs/dependent-haskell/specs/`: `-XPropTypes`, `-XStratifiedTypes`,
+  `-XNonComputableTypes`, and `-XCubicalTypes`.
+- Updated browser companion libraries to
+  [`dependent-libraries` at `09a0628527`](https://github.com/TharkunAB/dependent-libraries/tree/09a0628527b379132c3e630168129353cff00afc),
+  bringing `dependent-math` `0.5.0.0` (Geometry of Interaction, Lafont
+  interaction combinators, Scott lambda, adjoint logic, and realizability
+  topoi) and `dependent-gpu` `0.1.0.0` (pure total GPU kernel IR with Core
+  WebGPU 1.0 WGSL and CUDA emitters) into browser WebAssembly GHCi alongside
+  [`dependent-plugins` at `74a4a0c071`](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe).
+- This release keeps interface stamp `10012026121398`. Use
+  `ghc --print-project-git-commit-id` to check the revision and rebuild
+  packages when switching snapshots. [Install the compiler](/setup/).
 
 ## `10292aac79` (2026-12-15, `hiVersion 98`)
 

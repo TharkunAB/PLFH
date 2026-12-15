@@ -9,7 +9,7 @@ playground: true
 
 ::::: {.overview-hero-copy}
 
-<p class="overview-eyebrow">GHC 10.1 &middot; hiVersion 98 &middot; <a href="https://github.com/TharkunAB/dependent-ghc/commit/10292aac79"><code>10292aac79</code></a> &middot; <a href="/changelog/">Changelog</a></p>
+<p class="overview-eyebrow">GHC 10.1 &middot; hiVersion 98 &middot; <a href="https://github.com/TharkunAB/dependent-ghc/commit/8e0473d673"><code>8e0473d673</code></a> &middot; <a href="/changelog/">Changelog</a></p>
 
 <h1 class="overview-title">Dependent Haskell in GHC</h1>
 

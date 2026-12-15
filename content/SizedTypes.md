@@ -1,6 +1,6 @@
 ---
 title: "Sized Types & Coinduction"
-description: "Live WebAssembly guide to -XGAcoDTs and -XSizedTypes in TharkunAB/dependent-ghc (10292aac79, hiVersion 98): GHC.Size, ExtSize/Infty, call-by-need Delayed streams, mergeSort, rose trees, fibs, and coinductive bisimulation."
+description: "Live WebAssembly guide to -XGAcoDTs and -XSizedTypes in TharkunAB/dependent-ghc (8e0473d673, hiVersion 98): GHC.Size, ExtSize/Infty, call-by-need Delayed streams, mergeSort, rose trees, fibs, and coinductive bisimulation."
 prev: /core/
 next: /system-de/
 src: content/SizedTypes.md
@@ -8,7 +8,7 @@ playground: true
 ---
 
 <div class="roadmap-credit">
-  <strong>Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>10292aac79</code>, <code>hiVersion 98</code>):</strong>
+  <strong>Experimental Opt-In Extension — Merged into <code>dependent-haskell</code> (<code>8e0473d673</code>, <code>hiVersion 98</code>):</strong>
   <code>-XSizedTypes</code> (and <code>{-# COINDUCTIVE T #-}</code>, which
   requires <code>-XSizedTypes</code>) with <code>GHC.Size</code> in
   <code>ghc-experimental</code> are live in the browser WebAssembly GHCi
@@ -160,7 +160,7 @@ demoRose =
 What is the second letter of the stream `a, b, a, b, …`? Ask for its tail
 with `tl`, then ask for the head of that tail with `hd`.
 
-With [`GAcoDTs`](https://github.com/TharkunAB/dependent-ghc/blob/10292aac79d790643d49f24704f8e380f4a5d3ef/docs/users_guide/exts/gacodts.rst),
+With [`GAcoDTs`](https://github.com/TharkunAB/dependent-ghc/blob/8e0473d673b34b6f7a16ec71edfdd106389c6c8d/docs/users_guide/exts/gacodts.rst),
 we can use those same questions to **define** the stream. Each equation
 has an observation on the left. We call this a *copattern*.
 
