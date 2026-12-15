@@ -235,7 +235,7 @@ if (demoRoot) {
         verifyOutput.className = "tp-verify-out tp-verify-out--ok";
         verifyOutput.textContent =
           `VERIFIED in WebAssembly Dependent GHCi (${Math.round(v.elapsedMs)} ms).\n` +
-          `All length-polymorphic proofs in LearnedCircuits.hs passed with zero warnings.`;
+          `All length-polymorphic proofs in LearnedCircuits.hs passed with zero warnings and strict totality.`;
       } else {
         const resp = v.circuitsResponse || v.weightsResponse || v.response || {};
         verifyOutput.className = "tp-verify-out tp-verify-out--err";

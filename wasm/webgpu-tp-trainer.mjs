@@ -825,18 +825,39 @@ learnedPrevShiftEqCanonical ::
     learnedPrevShiftTP Trained :~: tpPrevShift sk8 (learnedPrevShiftMlpTbl Trained)
 learnedPrevShiftEqCanonical = Refl
 
+prevSpecZeroFromEq ::
+    forall {m :: Nat} (p :: TProgram K8 (VCat : VCat : InitCtx) VCat).
+    foreach (sk :: SNat K8) ->
+    foreach (tbl :: Vec (Fin K8) K8) ->
+    p :~: tpPrevShift sk tbl ->
+    (foreach (x :: Fin K8) -> lookupTable1 tbl x :~: shiftMod8 x) ->
+    foreach (sm :: SNat m) ->
+    foreach (xs :: SSeq (Succ m) (Fin K8)) ->
+    sseqAt (evalTPCat (SS sm) p xs) FZ :~: shiftMod8 (sseqAt xs FZ)
+prevSpecZeroFromEq sk tbl Refl mlpEq sm xs =
+    trans (tpPrevShiftSpecZero sk tbl sm xs) (mlpEq (sseqAt xs FZ))
+
 -- | Position-0 BOS specification of learnedPrevShiftTP for ALL non-empty lengths.
 learnedPrevShiftSpecZero ::
     forall {m :: Nat}.
     foreach (sm :: SNat m) ->
     foreach (xs :: SSeq (Succ m) (Fin K8)) ->
     sseqAt (evalTPCat (SS sm) (learnedPrevShiftTP Trained) xs) FZ :~: shiftMod8 (sseqAt xs FZ)
-learnedPrevShiftSpecZero sm xs =
-    case learnedPrevShiftEqCanonical of
-        Refl ->
-            trans
-                (tpPrevShiftSpecZero sk8 (learnedPrevShiftMlpTbl Trained) sm xs)
-                (learnedMlpIsShiftMod8 (sseqAt xs FZ))
+learnedPrevShiftSpecZero =
+    prevSpecZeroFromEq sk8 (learnedPrevShiftMlpTbl Trained) learnedPrevShiftEqCanonical learnedMlpIsShiftMod8
+
+prevSpecSuccFromEq ::
+    forall {m :: Nat} (p :: TProgram K8 (VCat : VCat : InitCtx) VCat).
+    foreach (sk :: SNat K8) ->
+    foreach (tbl :: Vec (Fin K8) K8) ->
+    p :~: tpPrevShift sk tbl ->
+    (foreach (x :: Fin K8) -> lookupTable1 tbl x :~: shiftMod8 x) ->
+    foreach (sm :: SNat m) ->
+    foreach (xs :: SSeq (Succ m) (Fin K8)) ->
+    foreach (j :: Fin m) ->
+    sseqAt (evalTPCat (SS sm) p xs) (FS j) :~: shiftMod8 (sseqAt xs (weakenFin j))
+prevSpecSuccFromEq sk tbl Refl mlpEq sm xs j =
+    trans (tpPrevShiftSpecSucc sk tbl sm xs j) (mlpEq (sseqAt xs (weakenFin j)))
 
 -- | Position-(j+1) shift specification of learnedPrevShiftTP for ALL non-empty lengths.
 learnedPrevShiftSpecSucc ::
@@ -845,12 +866,18 @@ learnedPrevShiftSpecSucc ::
     foreach (xs :: SSeq (Succ m) (Fin K8)) ->
     foreach (j :: Fin m) ->
     sseqAt (evalTPCat (SS sm) (learnedPrevShiftTP Trained) xs) (FS j) :~: shiftMod8 (sseqAt xs (weakenFin j))
-learnedPrevShiftSpecSucc sm xs j =
-    case learnedPrevShiftEqCanonical of
-        Refl ->
-            trans
-                (tpPrevShiftSpecSucc sk8 (learnedPrevShiftMlpTbl Trained) sm xs j)
-                (learnedMlpIsShiftMod8 (sseqAt xs (weakenFin j)))
+learnedPrevShiftSpecSucc =
+    prevSpecSuccFromEq sk8 (learnedPrevShiftMlpTbl Trained) learnedPrevShiftEqCanonical learnedMlpIsShiftMod8
+
+prevExtEqFromEq ::
+    forall {m :: Nat} (p :: TProgram K8 (VCat : VCat : InitCtx) VCat).
+    foreach (sk :: SNat K8) ->
+    foreach (tbl :: Vec (Fin K8) K8) ->
+    p :~: tpPrevShift sk tbl ->
+    foreach (sm :: SNat m) ->
+    foreach (xs :: SSeq (Succ m) (Fin K8)) ->
+    evalTPCat (SS sm) p xs :~: evalTPCat (SS sm) (tpPrevShift sk tbl) xs
+prevExtEqFromEq _ _ Refl _ _ = Refl
 
 -- | Extensional equivalence for ALL lengths n = Succ m.
 learnedPrevShiftExtEqCanonical ::
@@ -858,9 +885,8 @@ learnedPrevShiftExtEqCanonical ::
     foreach (sm :: SNat m) ->
     foreach (xs :: SSeq (Succ m) (Fin K8)) ->
     evalTPCat (SS sm) (learnedPrevShiftTP Trained) xs :~: evalTPCat (SS sm) (tpPrevShift sk8 (learnedPrevShiftMlpTbl Trained)) xs
-learnedPrevShiftExtEqCanonical _ _ =
-    case learnedPrevShiftEqCanonical of
-        Refl -> Refl`
+learnedPrevShiftExtEqCanonical =
+    prevExtEqFromEq sk8 (learnedPrevShiftMlpTbl Trained) learnedPrevShiftEqCanonical`
     : `-- Prefix-true boolean row matching k < q.
 prefixTrueRow :: forall {n :: Nat}. SNat n -> Fin n -> SSeq n Bool
 prefixTrueRow SZ i = case i of {}
@@ -1096,6 +1122,7 @@ learnedPrevShiftExtEqCanonical sm xs =
 import Data.Nat.Dependent (LE (..), Nat (..))
 import Data.Transformer.RASP.Dependent
 import Data.Type.Equality.Dependent (trans, (:~:) (Refl))
+import Data.Vec.Dependent (Vec)
 import LearnedWeights`
     : `import Data.Fin.Dependent (Fin (..), weakenFin (..))
 import Data.Nat.Dependent (LE (..), Nat (..))
@@ -1132,13 +1159,40 @@ module LearnedCircuits (
 
 ${imports}
 
--- | Proof by Refl that trained histogram weights equal canonical tpHist.
-learnedHistEqCanonical :: learnedHistTP Trained :~: tpHist sk8
-learnedHistEqCanonical = Refl
+-- | Single matrix-equality check: snapped 8x8 predicate matrix equals eqPredTable sk8.
+learnedHistPredEq :: learnedHistPredTable Trained :~: eqPredTable sk8
+learnedHistPredEq = Refl
 
--- | Proof by Refl that lossless decompilation recovers symbolic RPEq (key == query).
+mkHistEq ::
+    forall (tbl :: PredTable K8).
+    foreach (sk :: SNat K8) ->
+    tbl :~: eqPredTable sk ->
+    MkTProgram (TLSnoc TLNil (TWidthAttnHead VHere VHere tbl BiDir)) VHere :~: tpHist sk
+mkHistEq (SS _) Refl = Refl
+
+-- | Proof that trained histogram weights equal canonical tpHist.
+learnedHistEqCanonical :: learnedHistTP Trained :~: tpHist sk8
+learnedHistEqCanonical = mkHistEq sk8 learnedHistPredEq
+
+decompFromEq ::
+    forall (tbl :: PredTable K8).
+    foreach (sk :: SNat K8) ->
+    tbl :~: eqPredTable sk ->
+    decompilePredTable sk tbl :~: RPEq
+decompFromEq sk Refl = decompilePredEqTable sk
+
+-- | Proof that lossless decompilation recovers symbolic RPEq (key == query).
 learnedHistDecompPredEq :: decompilePredTable sk8 (learnedHistPredTable Trained) :~: RPEq
-learnedHistDecompPredEq = Refl
+learnedHistDecompPredEq = decompFromEq sk8 learnedHistPredEq
+
+histSpecFromEq ::
+    forall {n :: Nat} (p :: TProgram K8 (VNum : InitCtx) VNum).
+    foreach (sk :: SNat K8) ->
+    p :~: tpHist sk ->
+    foreach (sn :: SNat n) ->
+    foreach (xs :: SSeq n (Fin K8)) ->
+    evalTPNum sn p xs :~: raspHistFin xs
+histSpecFromEq sk Refl sn xs = tpHistSpec sk sn xs
 
 -- | Length-polymorphic correctness of learnedHistTP for ALL n :: Nat.
 learnedHistSpec ::
@@ -1146,9 +1200,17 @@ learnedHistSpec ::
     foreach (sn :: SNat n) ->
     foreach (xs :: SSeq n (Fin K8)) ->
     evalTPNum sn (learnedHistTP Trained) xs :~: raspHistFin xs
-learnedHistSpec sn xs =
-    case learnedHistEqCanonical of
-        Refl -> tpHistSpec sk8 sn xs
+learnedHistSpec = histSpecFromEq sk8 learnedHistEqCanonical
+
+histGeOneFromEq ::
+    forall {n :: Nat} (p :: TProgram K8 (VNum : InitCtx) VNum).
+    foreach (sk :: SNat K8) ->
+    p :~: tpHist sk ->
+    foreach (sn :: SNat n) ->
+    foreach (xs :: SSeq n (Fin K8)) ->
+    foreach (i :: Fin n) ->
+    LE (Succ Zero) (sseqAt (evalTPNum sn p xs) i)
+histGeOneFromEq sk Refl sn xs i = tpHistGeOne sk sn xs i
 
 -- | Every output frequency of learnedHistTP is at least 1 for ALL n :: Nat.
 learnedHistGeOne ::
@@ -1157,9 +1219,17 @@ learnedHistGeOne ::
     foreach (xs :: SSeq n (Fin K8)) ->
     foreach (i :: Fin n) ->
     LE (Succ Zero) (sseqAt (evalTPNum sn (learnedHistTP Trained) xs) i)
-learnedHistGeOne sn xs i =
-    case learnedHistEqCanonical of
-        Refl -> tpHistGeOne sk8 sn xs i
+learnedHistGeOne = histGeOneFromEq sk8 learnedHistEqCanonical
+
+histConstFromEq ::
+    forall {n :: Nat} (p :: TProgram K8 (VNum : InitCtx) VNum).
+    foreach (sk :: SNat K8) ->
+    p :~: tpHist sk ->
+    foreach (sn :: SNat n) ->
+    foreach (c :: Fin K8) ->
+    foreach (i :: Fin n) ->
+    sseqAt (evalTPNum sn p (sreplicate sn c)) i :~: n
+histConstFromEq sk Refl sn c i = tpHistConst sk sn c i
 
 -- | On any constant sequence of arbitrary length n, learnedHistTP outputs n everywhere.
 learnedHistConst ::
@@ -1168,9 +1238,7 @@ learnedHistConst ::
     foreach (c :: Fin K8) ->
     foreach (i :: Fin n) ->
     sseqAt (evalTPNum sn (learnedHistTP Trained) (sreplicate sn c)) i :~: n
-learnedHistConst sn c i =
-    case learnedHistEqCanonical of
-        Refl -> tpHistConst sk8 sn c i
+learnedHistConst = histConstFromEq sk8 learnedHistEqCanonical
 
 -- | Proof by Refl that trained reversal weights equal canonical tpReverse.
 learnedReverseEqCanonical :: learnedReverseTP Trained :~: tpReverse sk8
@@ -1402,7 +1470,11 @@ export async function trainAllTasks({
 // Browser Wasm GHCi Bridge (matches PlfhGhciClient in plfh-ghci-client.mjs)
 // ----------------------------------------------------------------------------
 
-export async function verifyInWasmGhci(client, result, extraGhcArgs = "-Wall -Werror") {
+export async function verifyInWasmGhci(
+  client,
+  result,
+  extraGhcArgs = "-Wall -Werror -fwrite-totality -Wnon-total -Werror=non-total"
+) {
   if (!client || typeof client.raw !== "function" || typeof client.checkBlock !== "function") {
     throw new Error("A PlfhGhciClient instance with raw() and checkBlock() is required.");
   }
