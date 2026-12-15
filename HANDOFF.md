@@ -1,19 +1,19 @@
 # PLFH deployment and restart
 
-## Release of 14 December 2026
+## Release of 15 December 2026
 
-[The book](https://plfh.tharkun.se/) and [the Linux distribution](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-d894bd0c83) use GHC 10.1.20261213, revision `d894bd0c838a4df232ecc5d1d653efa8dc479fa2`. The interface stamp is `10012026121398`. Check the full revision with `ghc --print-project-git-commit-id`. Multiple native releases share the version and stamp. Rebuild packages when you change compilers.
+[The book](https://plfh.tharkun.se/) and [the Linux distribution](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-10292aac79) use GHC 10.1.20261213, revision `10292aac79d790643d49f24704f8e380f4a5d3ef`. The interface stamp is `10012026121398`. Check the full revision with `ghc --print-project-git-commit-id`. Multiple native releases share the version and stamp. Rebuild packages when you change compilers.
 
 The [Pages workflow](.github/workflows/pages.yml) reads these repository variables at build time.
 
 | Variable | Value |
 | --- | --- |
-| `PLFH_WASM_GHC_REV` | `d894bd0c838a4df232ecc5d1d653efa8dc479fa2` |
-| `PLFH_WASM_ROOTFS_URL` | [rootfs-2f5deb8e70ba.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-2f5deb8e70ba.tar.gz) |
+| `PLFH_WASM_GHC_REV` | `10292aac79d790643d49f24704f8e380f4a5d3ef` |
+| `PLFH_WASM_ROOTFS_URL` | [rootfs-b5cd5c2813c6.tar.gz](https://cdn.tharkun.se/wasm-ghc/rootfs-b5cd5c2813c6.tar.gz) |
 
-The main archive has 79,264,299 bytes. Its SHA-256 is `2f5deb8e70ba266d14c05cd6f0359ec16e29b94c319f5b0492ccebfdf8735699`. The archive contains the full revision in `tmp/ghc-rev.txt`.
+The main archive has 79,504,983 bytes. Its SHA-256 is `b5cd5c2813c698e8b0f51fa75eaef353eada8927905f01f05dddfa68c1efe56f`. The archive contains the full revision in `tmp/ghc-rev.txt`.
 
-The Wasm build includes all eight packages from [dependent-libraries](https://github.com/TharkunAB/dependent-libraries/tree/bcfae3b85b6b01d9c2deb127905bba6e5c9d88e4) (including `dependent-math` `0.4.1.0`), `plfh-book`, and ProofSearch, ObsEq, EqSat, Refined and Productivity from [dependent-plugins](https://github.com/TharkunAB/dependent-plugins/tree/12d07c025ceefc1e438897dda96e793c7299fd71). The EqSat build uses `cfta` at `101784172a52c48040fa55645ef9354a6ab5a5c7`. Refined uses the bundled `liquid-fixpoint` and Z3 5.3.0. `wasm/dyld.mjs` matches upstream `utils/jsffi/dyld.mjs` (`b6ad684a47`) with the local `./browser_wasi_shim.mjs` import.
+The Wasm build includes all eight packages from [dependent-libraries](https://github.com/TharkunAB/dependent-libraries/tree/31c1a715ad1dff38d373e4d8357b9b2e629603f4) (including `dependent-math` `0.4.1.0`), `plfh-book` (including precompiled `Data.Transformer.Number.Dependent` and `Data.Transformer.RASP.Dependent` built with `-fwrite-totality` from `wasm/rasp/`), and ProofSearch, ObsEq, EqSat, Refined and Productivity from [dependent-plugins](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe). The EqSat build uses `cfta` at `101784172a52c48040fa55645ef9354a6ab5a5c7`. Refined uses the bundled `liquid-fixpoint` and Z3 5.3.0. `wasm/dyld.mjs` matches upstream `utils/jsffi/dyld.mjs` (`b6ad684a47`) with the local `./browser_wasi_shim.mjs` import.
 
 **Legacy Liquid overlay retired.** The browser runtime no longer fetches or loads the separate November `liquidhaskell-boot` archive (`PLFH_WASM_LIQUID_ROOTFS_URL` removed from repository variables). Requesting `-fplugin=Dependent.Plugin.Liquid` in the browser returns a clear diagnostic pointing to `-fplugin=Dependent.Plugin.Refined` (which bundles `liquid-fixpoint` and Z3 5.3.0 in the main archive) or local desktop installation via `dependent.head.hackage`.
 
@@ -26,7 +26,7 @@ The Wasm build includes all eight packages from [dependent-libraries](https://gi
 * In [System DE](content/SystemDE.md), keep the deliberate negative examples. Check that the selected compiler rejects each example for the intended reason. Keep proof search disabled on these widgets.
 * In [the playground](https://plfh.tharkun.se/playground/), choose Native Liquid Types + Z3. Evaluate `demoRefined` and expect `(6,42,18)`.
 
-All 43 native checks passed (`0` broken internal links). The Node smoke tests, `/overview/` (8 domain tabs, Agda-mode hole, legacy hash redirects), `/tour/` (15 modules, sticky outline, collapsed `MonadIsMonoid`), `/plugins/` (all 6 widgets including Refined + Z3 + Core Horn and `FourColor`), all 9 Sized Types widgets, all 28 Ambiguities widgets, all 3 System DE widgets and demand/mobile checks, retired-Liquid control (`0` overlay fetches), and all Playground presets passed. Chromium verified all 37 exercises across 24 chapters with six concurrent cold exercise tabs (`37/37` exercises, `5/5` deliberate wrong answers rejected, `0` failures, `123.9 s`, `8,826 MiB` peak across the full 5-suite run in `635 s`).
+All 43 native checks passed (`0` broken internal links across 136 HTML files, `0` unlisted links). All 6 Headless Chromium suites passed (`0` failures): the unlisted `/transformers/` demo (`PosPrev` and `PosLt`, `9/9` held-out generalization, `LearnedWeights.hs` and `LearnedCircuits.hs` verified in Wasm GHCi with `-Wall -Werror -fwrite-totality -Wnon-total -Werror=non-total`), `/overview/` (8 domain tabs, Agda-mode hole, legacy hash redirects), `/tour/` (15 modules, sticky outline, collapsed `MonadIsMonoid`), `/plugins/` (all 6 widgets including Refined + Z3 + Core Horn and `FourColor`), all 9 Sized Types widgets, all 28 Ambiguities widgets, all 3 System DE widgets and demand/mobile checks, retired-Liquid control (`0` overlay fetches), all Playground presets, and all 37 exercises across 24 chapters (`37/37` exercises, `5/5` deliberate wrong answers rejected).
 
 **Concurrent startup fix upstreamed in GHC `b6ad684a47`.** Starting six cold exercise tabs in one Playwright `BrowserContext` previously breached Chromium's 2 GiB per-context in-memory `BlobStorageContext` limit when `dyld.mjs` wrapped every in-memory `.so` in `new Response(entry.data)` and `resp.clone()` without cancelling `resp2`'s reader. `utils/jsffi/dyld.mjs` in GHC (`b6ad684a47`) and `wasm/dyld.mjs` now parse `dylink.0` directly from the VFS `Uint8Array` and compile via `WebAssembly.compile(bytes)` (cancelling `resp2`'s reader on the streaming fallback path), and `wasm/plfh-ghci-worker.mjs` coordinates cold Cache API population across concurrent tabs with `navigator.locks`.
 

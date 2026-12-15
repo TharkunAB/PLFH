@@ -16,7 +16,7 @@ the default WebAssembly bundle — click **Check in GHCi (Wasm)** or **Edit** on
 any module below to run it directly in your browser.
 
 The native hi98 checks passed all twelve plugin suites. The published
-[`12d07c025c` plugin revision](https://github.com/TharkunAB/dependent-plugins/tree/12d07c025ceefc1e438897dda96e793c7299fd71)
+[`74a4a0c071` plugin revision](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe)
 uses the tested package sources.
 
 | Plugin | GHC Hook | What it checks or synthesizes | Trust &amp; erasure boundary | Demo |

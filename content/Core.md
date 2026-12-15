@@ -8,7 +8,7 @@ src: content/Core.md
 
 This page describes GHC's typed **Dependent Core** intermediate language.
 For the compiler's specification, see
-[`docs/dependent-haskell/CORE.md` at `d894bd0c83`](https://github.com/TharkunAB/dependent-ghc/blob/d894bd0c838a4df232ecc5d1d653efa8dc479fa2/docs/dependent-haskell/CORE.md).
+[`docs/dependent-haskell/CORE.md` at `10292aac79`](https://github.com/TharkunAB/dependent-ghc/blob/10292aac79d790643d49f24704f8e380f4a5d3ef/docs/dependent-haskell/CORE.md).
 This page covers Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,
@@ -1097,7 +1097,7 @@ function in `compiler/GHC/Core/Lint.hs`:
   dependencies whose tables or bodies it uses. This includes dependencies
   reached through helpers and re-exports. GHC checks those fingerprints
   during recompilation and before loading an installed proof.
-  [Release notes](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-d894bd0c83)
+  [Release notes](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-10292aac79)
 - With `-fwrite-ide-info`, `.hie` files record retained binder visibilities and
   runtime index occurrences.
 

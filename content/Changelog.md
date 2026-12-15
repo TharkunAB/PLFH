@@ -8,9 +8,38 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The current browser and native compiler revision is
-[`d894bd0c83`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-13-d894bd0c83).
+[`10292aac79`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-10292aac79).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `10292aac79` (2026-12-15, `hiVersion 98`)
+
+- Dependent Haskell98 records now support non-first and multi-field retained
+  witnesses (including ordinary sibling fields in mixed records), with
+  `OverloadedRecordDot`, `RecordWildCards`, and Template Haskell reification
+  and quotation ([L10](/ambiguities/#l10)).
+- Quantified constraints now work under `foreach` binders in function
+  signatures and retained data constructors across module interfaces
+  ([L12](/ambiguities/#l12)).
+- Constraint-free, non-existential unidirectional, bidirectional, and pure
+  certified view-pattern synonyms expand from their Core matchers and builders
+  for source-table certification, with proof tracking and large-module node-cap
+  bypass when no local helpers are present ([L14](/ambiguities/#l14)).
+- Additional compiler fixes include nested retained GADT proof composition and
+  `CoVar` kind-dependence checks, speculative constraint isolation and
+  polymorphic recursive self-calls in `tcCheckExprHoleFit`, plugin-supplied
+  hole-fit candidate preservation across dependent and plain holes, index-only
+  negative arguments in kind-polymorphic recursive datatypes in the positivity
+  checker ([L22](/ambiguities/#l22)), `TypeLitChar` encoding in `Typeable`,
+  deferred Miller inversion for deeper unfilled meta-tyvars, and fast-path
+  literal `build` lists in open evaluation.
+- Published companion pins are
+  [`dependent-libraries` at `31c1a715ad`](https://github.com/TharkunAB/dependent-libraries/tree/31c1a715ad1dff38d373e4d8357b9b2e629603f4)
+  and
+  [`dependent-plugins` at `74a4a0c071`](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe).
+- This release keeps interface stamp `10012026121398`. Use
+  `ghc --print-project-git-commit-id` to check the revision and rebuild
+  packages when switching snapshots. [Install the matching compiler](/setup/).
 
 ## `d894bd0c83` (2026-12-14, `hiVersion 98`)
 
