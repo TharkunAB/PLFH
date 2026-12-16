@@ -8,7 +8,7 @@ src: content/Core.md
 
 This page describes GHC's typed **Dependent Core** intermediate language.
 For the compiler's specification, see
-[`docs/dependent-haskell/CORE.md` at `10292aac79`](https://github.com/TharkunAB/dependent-ghc/blob/8e0473d673b34b6f7a16ec71edfdd106389c6c8d/docs/dependent-haskell/CORE.md).
+[`docs/dependent-haskell/CORE.md` at `12b7340f52`](https://github.com/TharkunAB/dependent-ghc/blob/12b7340f528174f66cf765fd3b338bd536f31418/docs/dependent-haskell/CORE.md).
 This page covers Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,

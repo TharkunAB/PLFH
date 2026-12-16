@@ -19,24 +19,23 @@ unexpected behavior, please
 
 The Linux `x86_64` binary distribution for Ubuntu 24.04 includes `ghc` and
 `haddock`. Use the
-[`8e0473d673` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-8e0473d673).
+[`12b7340f52` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-12b7340f52).
 
 ```bash
-ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-15-8e0473d673/ghc-10.1.20261213-x86_64-ubuntu24.04-linux-dependent-8e0473d673.tar.xz 10.1.20261213-dependent-8e0473d673
-ghcup set ghc 10.1.20261213-dependent-8e0473d673
+ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-15-12b7340f52/ghc-10.1.20261213-x86_64-ubuntu24.04-linux-dependent-12b7340f52.tar.xz 10.1.20261213-dependent-12b7340f52
+ghcup set ghc 10.1.20261213-dependent-12b7340f52
 ```
 
-Check the compiler revision. It should print `8e0473d673b34b6f7a16ec71edfdd106389c6c8d`.
+Check the compiler revision. It should print `12b7340f528174f66cf765fd3b338bd536f31418`.
 
 ```bash
 ghc --print-project-git-commit-id
 ```
 
-The archive SHA-256 is `19d357c6be1e45cc02d071be5585e51d16739a350712b112a3e7cb7aef113495`.
-Rebuild packages and GHC API clients with this compiler. It rejects
-interfaces written before the installed-proof checks, including files
-with the same numeric stamp `10012026121398`. On macOS and other platforms,
-build from source below.
+The archive SHA-256 is `700092eac526da40d2bf122ca9482566b5a795c4bc3985e3987c5117d44f0764`.
+Rebuild packages and GHC API clients when switching snapshots, even when
+two releases share the numeric stamp `10012026121398`. On macOS and other
+platforms, build from source below.
 
 ## Prerequisites (building from source)
 
@@ -79,7 +78,7 @@ _build/stage1/bin/ghc --version
 ## Companion libraries and plugins
 
 Two companion monorepos work with this compiler. The published hi98
-revisions are [libraries `09a0628527`](https://github.com/TharkunAB/dependent-libraries/tree/09a0628527b379132c3e630168129353cff00afc)
+revisions are [libraries `ed93c1e8da`](https://github.com/TharkunAB/dependent-libraries/tree/ed93c1e8dac470be6425cdecc7c63975ed0f18c3)
 and [plugins `74a4a0c071`](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe).
 
 - [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries):

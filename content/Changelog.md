@@ -8,9 +8,31 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The current browser and native compiler revision is
-[`8e0473d673`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-8e0473d673).
+[`12b7340f52`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-12b7340f52).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `12b7340f52` (2026-12-15, `hiVersion 98`)
+
+- `GHC.Internal.Types`, `GHC.Types`, `GHC.Base`, `GHC.Exts`, and
+  `GHC.Matchability` now export unticked type synonyms `type Matchable = 'Matchable`
+  and `type Unmatchable = 'Unmatchable` alongside the term-level constructors,
+  removing promotion ticks from `%Matchable` and `%Unmatchable` annotations
+  under `-XModifiers -XNoDataKinds -Wunticked-promoted-constructors -Werror`
+  while keeping `%M` and `%U` compatible.
+- GHCi now keeps interactive prompt modules out of `imp_finsts`, preventing
+  duplicate interactive family-instance state across prompts.
+- Updated browser companion libraries to
+  [`dependent-libraries` at `ed93c1e8da`](https://github.com/TharkunAB/dependent-libraries/tree/ed93c1e8dac470be6425cdecc7c63975ed0f18c3),
+  upgrading `dependent-gpu` to `0.2.1.0` (plugin-free HOAS `Data.GPU.GoI`,
+  GPU-offloaded conversion/typechecking, hybrid neural-symbolic `DeltaLoopedTP`,
+  and AVX-512 / WGSL / CUDA emitters) alongside `dependent-math` `0.5.0.0` and
+  [`dependent-plugins` at `74a4a0c071`](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe).
+- This release keeps interface stamp `10012026121398`. Use
+  `ghc --print-project-git-commit-id` to check the revision and rebuild
+  packages when switching snapshots.
+  [Release notes](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-12b7340f52)
+  · [Install the compiler](/setup/).
 
 ## `8e0473d673` (2026-12-15, `hiVersion 98`)
 
@@ -41,7 +63,9 @@ Report compiler bugs or regressions on the
   [`dependent-plugins` at `74a4a0c071`](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe).
 - This release keeps interface stamp `10012026121398`. Use
   `ghc --print-project-git-commit-id` to check the revision and rebuild
-  packages when switching snapshots. [Install the compiler](/setup/).
+  packages when switching snapshots.
+  [Release notes](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-8e0473d673)
+  · [Install the compiler](/setup/).
 
 ## `10292aac79` (2026-12-15, `hiVersion 98`)
 

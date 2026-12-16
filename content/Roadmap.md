@@ -18,9 +18,9 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, snapshot `8e0473d673`) against
+(branch `dependent-haskell`, snapshot `12b7340f52`) against
 the **56 cards** tracked in
-[`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/8e0473d673b34b6f7a16ec71edfdd106389c6c8d/docs/dependent-haskell/ROADMAP.md)
+[`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/12b7340f528174f66cf765fd3b338bd536f31418/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).
 It stays synced with
 [`PROPOSAL-378.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md)
@@ -42,7 +42,7 @@ logical indices. It can reduce a callback applied to an unknown argument
 when no step needs to inspect that argument.
 [Try the two examples](/ambiguities/#local-equations).
 
-[GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/8e0473d673b34b6f7a16ec71edfdd106389c6c8d/docs/users_guide/exts/gacodts.rst)
+[GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/12b7340f528174f66cf765fd3b338bd536f31418/docs/users_guide/exts/gacodts.rst)
 
 <div class="roadmap-stats">
   <div class="roadmap-stat roadmap-stat--closed">
@@ -374,7 +374,7 @@ mechanization work) and 3 aggregate cards that depend on them.
 
 ## 4. Open cards (0 of 56) {#open-cards}
 
-In `docs/dependent-haskell/ROADMAP.md` at `8e0473d673`, **zero cards remain
+In `docs/dependent-haskell/ROADMAP.md` at `12b7340f52`, **zero cards remain
 unimplemented**: all 56 cards from Serokell's roadmap are either closed (`51`,
 comprising 25 upstream completed and 26 implemented in the fork) or partial
 (`5`, comprising 2 leaf cards and 3 aggregates). `Promote syntactic sugar`

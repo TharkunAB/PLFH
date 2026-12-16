@@ -25,7 +25,7 @@ releases plus patched ecosystem tools are served via the
 [`dependent-hackage`](#dependent-hackage) Cabal overlay.
 
 The native compiler and browser GHCi both use
-[`dependent-libraries` at `09a0628527`](https://github.com/TharkunAB/dependent-libraries/tree/09a0628527b379132c3e630168129353cff00afc).
+[`dependent-libraries` at `ed93c1e8da`](https://github.com/TharkunAB/dependent-libraries/tree/ed93c1e8dac470be6425cdecc7c63975ed0f18c3).
 Try the [stream observations](/sized-types/#gacodts) in your browser.
 
 Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-hackage) &middot;
@@ -43,7 +43,7 @@ Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-h
 | [`dependent-transformers`](#dependent-transformers) (`0.3.0.1`) | Verified zero-cost `newtype` monad transformers (`IdentityT`, `ReaderT`, `StateT`, `ExceptT`, accumulating `WriterT`) splitting proof-free computational superclasses (`LawfulMonadCore`, `LawfulMonadTransCore`) from FunExt-free setoid monad, lifting, and algebraic effect laws, plus retained-argument chaining combinators | Preloaded in GHCi | [`dependent-transformers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-transformers) |
 | [`dependent-mtl`](#dependent-mtl) (`0.3.0.1`) | Lawful mtl capability classes splitting proof-free computational superclasses (`LawfulMonadReaderCore`, `LawfulMonadStateCore`, `LawfulMonadErrorCore`, `LawfulMonadWriterCore`) from law-carrying subclasses lifting automatically across arbitrary transformer stacks without FunExt | Preloaded in GHCi | [`dependent-mtl/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-mtl) |
 | [`dependent-stm`](#dependent-stm) (`0.2.1.2`) | Zero-extra-dependency STM primitives on `GHC.Conc.Sync`: invariant-carrying `InvTVar`, synchronizing `DTMVar`, and capacity-indexed bounded FIFO `DTBQueue` (`0 <= size <= cap`, indexed directly by its retained capacity) | Preloaded in GHCi | [`dependent-stm/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-stm) |
-| `dependent-gpu` (`0.1.0.0`) | Pure total backend-neutral GPU compute kernel IR (`Data.GPU.Kernel.Dependent`) with Core WebGPU 1.0 WGSL and CUDA C emitters, flat-SoA Lafont Interaction Combinator reducer and combinator closure loader, and certified hybrid `DeltaLoopedTP` GoI VM (`Data.GPU.DeltaVM`) | Preloaded in GHCi | [`dependent-gpu/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-gpu) |
+| `dependent-gpu` (`0.2.1.0`) | Pure total backend-neutral GPU compute kernel IR (`Data.GPU.Kernel.Dependent`) with Core WebGPU 1.0 WGSL and CUDA C emitters, flat-SoA Lafont Interaction Combinator reducer and combinator closure loader, and certified hybrid `DeltaLoopedTP` GoI VM (`Data.GPU.DeltaVM`) | Preloaded in GHCi | [`dependent-gpu/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-gpu) |
 
 ```bash
 git clone https://github.com/TharkunAB/dependent-libraries.git
@@ -208,7 +208,7 @@ sequences, and graphs. Source: [`dependent-containers/`](https://github.com/Thar
 | [`Data.Trie.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Trie/Dependent.hs) | Comparator-driven prefix tries (`Trie k v`) with height-balanced AVL `ChildMap` edges, `subTrie`, `keysWithPrefixTrie`, `pruneTrie`, `toAscListTrie`, and verified lookup/insert/delete/map laws |
 | [`Data.Queue.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Queue/Dependent.hs) | Size-indexed purely functional FIFO queues (`Queue n a`, indexed directly by retained fields) with O(1) amortized enqueue/dequeue and total non-empty operations |
 | [`Data.Deque.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Deque/Dependent.hs) | Length-indexed purely functional Okasaki banker's double-ended queues (`Deque n a`, indexed directly by retained front/rear sizes) with O(1) worst-case `headD`/`lastD` and O(1) amortized `unconsD`/`unsnocD` |
-| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/09a0628527b379132c3e630168129353cff00afc/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy streams (`Stream a`) with observers `hd` and `tl`, combinators `repeatS`, `iterateS`, `mapS`, and `zipWithS`, and finite-prefix bisimulation laws |
+| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/ed93c1e8dac470be6425cdecc7c63975ed0f18c3/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy streams (`Stream a`) with observers `hd` and `tl`, combinators `repeatS`, `iterateS`, `mapS`, and `zipWithS`, and finite-prefix bisimulation laws |
 
 ### `dependent-array` {#dependent-array}
 
