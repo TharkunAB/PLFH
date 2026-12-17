@@ -718,11 +718,11 @@ demoUnboxed = (readEntry (Fixed True), readEntry (Entry True 42))
 (documented in [Dependent Libraries](/dependent-libraries/)) builds a
 standard library directly on stock `Prelude` types (`Bool`, `Maybe`, `Either`,
 `(,)`, `[a]`, `(:~:)`, `Void`) and compiles `.hi` interfaces that ordinary
-`Haskell2010` modules can import without enabling `-XDependentTypes`. All eight
+`Haskell2010` modules can import without enabling `-XDependentTypes`. Nine
 packages (`dependent-base`, `dependent-linear`, `dependent-math`,
 `dependent-containers`, `dependent-array`, `dependent-transformers`,
-`dependent-mtl`, and `dependent-stm`) are preloaded in the browser WebAssembly
-bundle.
+`dependent-mtl`, `dependent-stm`, and `dependent-gpu`) are preloaded in the
+browser WebAssembly bundle.
 
 ### 3.1 Erased existentials (`GHC.Exists` & `Data.Exists.Dependent`) {#card-exists data-short-title="3.1 Erased existentials"}
 

@@ -8,7 +8,7 @@ src: content/Core.md
 
 This page describes GHC's typed **Dependent Core** intermediate language.
 For the compiler's specification, see
-[`docs/dependent-haskell/CORE.md` at `12b7340f52`](https://github.com/TharkunAB/dependent-ghc/blob/12b7340f528174f66cf765fd3b338bd536f31418/docs/dependent-haskell/CORE.md).
+[`docs/dependent-haskell/CORE.md` at `1c05063e19`](https://github.com/TharkunAB/dependent-ghc/blob/1c05063e19c8c226d3cdc0df62a80ebe7e111feb/docs/dependent-haskell/CORE.md).
 This page covers Core syntax, context and relevance
 rules, kinding judgments, homogeneous coercion typing (`~#`, `~R#`, `~P#`),
 expression typing with graded multiplicities, `GHC.Core.Lint` enforcement,
@@ -1086,6 +1086,12 @@ function in `compiler/GHC/Core/Lint.hs`:
   reconstructs virtual case-branch coercion binders from the scrutinee and
   `DataCon`, and runs Dependent Core Lint inside each imported native
   unfolding's `forkM` thunk.
+- For a saturated promoted constructor with retained arguments, the
+  importer checks the arguments against the promoted constructor's own
+  telescope. The parameters can occur in a different order from those
+  of the parent type. The opaque path for ordinary lazy constructors
+  checks arity, matchability and kinds. A successful check alone gives
+  no equality evidence for a case branch.
 - Interface fingerprints include `Matchability` metadata, retained constructor
   field binders, `dcTeleBndrs`, and published `SourceTable` axioms so
   downstream consumers recompile automatically when equations or signatures

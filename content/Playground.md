@@ -15,14 +15,15 @@ browser through WebAssembly. Pick a preset or edit the code, then press
 
 ### Preloaded environment and shortcuts
 
-The WebAssembly session preloads all eight [`dependent-libraries`](/dependent-libraries/) packages—[`dependent-base`](/dependent-libraries/#dependent-base),
+The WebAssembly session preloads nine [`dependent-libraries`](/dependent-libraries/) packages—[`dependent-base`](/dependent-libraries/#dependent-base),
 [`dependent-linear`](/dependent-libraries/#dependent-linear),
 [`dependent-math`](/dependent-libraries/#dependent-math),
 [`dependent-containers`](/dependent-libraries/#dependent-containers),
 [`dependent-array`](/dependent-libraries/#dependent-array),
 [`dependent-transformers`](/dependent-libraries/#dependent-transformers),
-[`dependent-mtl`](/dependent-libraries/#dependent-mtl), and
-[`dependent-stm`](/dependent-libraries/#dependent-stm)—alongside
+[`dependent-mtl`](/dependent-libraries/#dependent-mtl),
+[`dependent-stm`](/dependent-libraries/#dependent-stm), and
+[`dependent-gpu`](/dependent-libraries/#packages)—alongside
 [`dependent-proof-search`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-proof-search),
 [`dependent-obs-eq`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-obs-eq),
 [`dependent-eqsat`](https://github.com/TharkunAB/dependent-plugins/tree/main/dependent-eqsat),

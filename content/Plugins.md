@@ -8,16 +8,19 @@ playground: true
 ---
 
 [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins)
-collects five focused GHC compiler plugins built on
+includes the five GHC compiler plugins below. They use
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)'s
 plugin hooks (`HoleFitPlugin`, `TcPlugin`, `typeEvalPlugin`, Core-to-Core
 passes, and `totalityCheckPlugin`). Every plugin on this page is preloaded in
 the default WebAssembly bundle — click **Check in GHCi (Wasm)** or **Edit** on
 any module below to run it directly in your browser.
 
-The native hi98 checks passed all twelve plugin suites. The published
-[`74a4a0c071` plugin revision](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe)
-uses the tested package sources.
+The native checks passed all 13 suites at
+[plugin revision `fb0ea65309`](https://github.com/TharkunAB/dependent-plugins/tree/fb0ea65309c0cfed5660cff4867cd76d8dcb155e)
+with the released overlay dependencies. Two more checks used the companion
+library sources for this snapshot. They tested the CPU path of the GPU
+plugin and the optional ObsEq batch backend. The browser uses ObsEq
+`0.2.1.0` with that backend disabled.
 
 | Plugin | GHC Hook | What it checks or synthesizes | Trust &amp; erasure boundary | Demo |
 | :--- | :--- | :--- | :--- | :--- |

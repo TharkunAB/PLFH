@@ -1,5 +1,40 @@
 # PLFH deployment and restart
 
+## Candidate for 17 December 2026 (`1c05063e19`)
+
+Build the native compiler and browser bundle from GHC 10.1.20261217
+at [`1c05063e19c8c226d3cdc0df62a80ebe7e111feb`](https://github.com/TharkunAB/dependent-ghc/commit/1c05063e19c8c226d3cdc0df62a80ebe7e111feb).
+The interface stamp is `10012026121798`.
+The Linux x86-64 archive has 101,068,404 bytes.
+Its SHA-256 digest is `79c1ec7b4e1d4624b291627b71234133c2e0741f3c1c7b5258ec109ac172f579`.
+Use a fresh package store.
+
+The nine pure packages come from [dependent-libraries `54b8ca333a`](https://github.com/TharkunAB/dependent-libraries/tree/54b8ca333a22b44e678c85e55bec9c6faf0c2be5).
+The browser uses `dependent-array` `0.2.0.1` from this revision.
+The native overlay uses `0.2.0.2` at `26c00a0e8b`. Only the version
+field differs between these two copies of the package.
+Use [dependent-plugins `fb0ea65309`](https://github.com/TharkunAB/dependent-plugins/tree/fb0ea65309c0cfed5660cff4867cd76d8dcb155e)
+and `cfta` at `101784172a52c48040fa55645ef9354a6ab5a5c7`.
+The browser omits the optional native GPU drivers and the ObsEq batch
+backend. The four type proposals listed in [Roadmap](content/Roadmap.md)
+remain drafts.
+
+The tested Wasm archive has 85,849,166 bytes.
+Its SHA-256 digest is `61797c3cdc45f72f7b99cfdaf9e654545969a89eee8b488a6dab7e1869ccc064`.
+The target value for `PLFH_WASM_ROOTFS_URL` is
+`https://cdn.tharkun.se/wasm-ghc/rootfs-61797c3cdc45.tar.gz`.
+Set `PLFH_WASM_GHC_REV` to the full compiler revision above.
+
+All 43 native checks and all six browser suites passed locally.
+The link audit found no broken links in 136 HTML files. Chromium
+checked 37 exercises across 24 chapters. The transformer examples
+used the CPU fallback for both training seeds. Wasm GHCi verified
+the generated certificates.
+
+Keep the 15 December archive for rollback. After publication, check
+the Pages build, the CDN digest, and the revision that the live
+Wasm worker reports.
+
 ## Release of 15 December 2026 (`12b7340f52`)
 
 [The book](https://plfh.tharkun.se/) and [the Linux distribution](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-12b7340f52) use GHC 10.1.20261213, revision `12b7340f528174f66cf765fd3b338bd536f31418`. The interface stamp is `10012026121398`. Check the full revision with `ghc --print-project-git-commit-id`. Multiple native releases share the version and stamp. Rebuild packages when you change compilers.

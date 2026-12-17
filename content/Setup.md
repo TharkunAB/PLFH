@@ -8,7 +8,7 @@ src: content/Setup.md
 
 PLFH compiles against the Dependent Haskell fork of GHC
 ([`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell),
-branch `dependent-haskell`, GHC `10.1.20261213`, interface suffix 98). You can
+branch `dependent-haskell`, GHC `10.1.20261217`, interface suffix 98). You can
 run every chapter and example directly in your browser on this site, install a
 prebuilt Linux `x86_64` bindist with `ghcup`, or build the compiler from source
 to work from the command line and GHCi. If you discover a compiler bug or
@@ -19,22 +19,25 @@ unexpected behavior, please
 
 The Linux `x86_64` binary distribution for Ubuntu 24.04 includes `ghc` and
 `haddock`. Use the
-[`12b7340f52` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-12b7340f52).
+[`1c05063e19` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-17-1c05063e19).
 
 ```bash
-ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-15-12b7340f52/ghc-10.1.20261213-x86_64-ubuntu24.04-linux-dependent-12b7340f52.tar.xz 10.1.20261213-dependent-12b7340f52
-ghcup set ghc 10.1.20261213-dependent-12b7340f52
+ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-17-1c05063e19/ghc-10.1.20261217-x86_64-ubuntu24.04-linux-dependent-1c05063e19.tar.xz 10.1.20261217-dependent-1c05063e19
+ghcup set ghc 10.1.20261217-dependent-1c05063e19
 ```
 
-Check the compiler revision. It should print `12b7340f528174f66cf765fd3b338bd536f31418`.
+Check the compiler revision. It should print `1c05063e19c8c226d3cdc0df62a80ebe7e111feb`.
 
 ```bash
 ghc --print-project-git-commit-id
 ```
 
-The archive SHA-256 is `700092eac526da40d2bf122ca9482566b5a795c4bc3985e3987c5117d44f0764`.
-Rebuild packages and GHC API clients when switching snapshots, even when
-two releases share the numeric stamp `10012026121398`. On macOS and other
+The Linux archive has 101,068,404 bytes. Its SHA-256 digest is
+`79c1ec7b4e1d4624b291627b71234133c2e0741f3c1c7b5258ec109ac172f579`.
+
+The interface stamp is `10012026121798`. Rebuild packages and GHC API
+clients when you switch from an earlier snapshot. The final two digits
+remain `98`, but the date in the stamp has changed. On macOS and other
 platforms, build from source below.
 
 ## Prerequisites (building from source)
@@ -77,9 +80,13 @@ _build/stage1/bin/ghc --version
 
 ## Companion libraries and plugins
 
-Two companion monorepos work with this compiler. The published hi98
-revisions are [libraries `ed93c1e8da`](https://github.com/TharkunAB/dependent-libraries/tree/ed93c1e8dac470be6425cdecc7c63975ed0f18c3)
-and [plugins `74a4a0c071`](https://github.com/TharkunAB/dependent-plugins/tree/74a4a0c071b53930a30f0d9d1e5a4fe13a03cdfe).
+The browser bundle uses the package sources at
+[libraries `54b8ca333a`](https://github.com/TharkunAB/dependent-libraries/tree/54b8ca333a22b44e678c85e55bec9c6faf0c2be5)
+and [plugins `fb0ea65309`](https://github.com/TharkunAB/dependent-plugins/tree/fb0ea65309c0cfed5660cff4867cd76d8dcb155e).
+
+For a native build from the signed overlay, use `dependent-array`
+`0.2.0.2`. It includes the same byte-slice hash fix as the browser
+sources at this revision.
 
 - [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries):
   standard library monorepo (`dependent-base`, `dependent-linear`,
@@ -109,12 +116,12 @@ The [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hacka
 repository publishes a TUF-signed static Hackage overlay and generated Haddock
 documentation at
 [`https://dh-hackage.tharkun.se/`](https://dh-hackage.tharkun.se/). It layers
-all eight `dependent-libraries` packages, all companion plugins
+the nine browser libraries and companion plugins
 (`dependent-proof-search`, `dependent-obs-eq`, `dependent-eqsat`,
 `dependent-refined`, `dependent-productivity`, and
 `dependent-liquid-haskell-plugin`), `liquidhaskell` / `liquid-fixpoint`, Day-0
 `haskell-language-server`, GHC `10.1` compatibility patches, and patched
-ecosystem tools (`Cabal-syntax 3.18.2.2`, `fourmolu 0.21.0.1`, `cabal-gild`,
+ecosystem tools (`Cabal-syntax 3.18.2.2`, `fourmolu 0.21.0.2`, `cabal-gild`,
 `ghc-exactprint`) on top of Hackage and `head.hackage`.
 
 Add both overlays to your `cabal.project`:
@@ -143,6 +150,15 @@ active-repositories:
   head.hackage.ghc.haskell.org:merge,
   dependent.head.hackage:override
 ```
+
+On a fresh project, Cabal 3.16 can initialize both repositories even
+when you run only `cabal update dependent.head.hackage`. If
+`ghc.gitlab.haskell.org` is unavailable and your build needs only Hackage
+and the Dependent Haskell overlay, omit the
+`repository head.hackage.ghc.haskell.org` stanza and the
+`head.hackage.ghc.haskell.org:merge` line. Keep the
+`repository dependent.head.hackage` stanza, its keys and the
+`dependent.head.hackage:override` line.
 
 Fetch the overlay index and build with your `ghcup`-installed compiler (or pass
 `-w /path/to/ghc/_build/stage1/bin/ghc` for a source build):
@@ -234,7 +250,7 @@ Every chapter page, the [Overview](/overview/), the [Feature Tour](/tour/),
 [Plugins](/plugins/), and the [Playground](/playground/) include an in-browser
 `wasm32-wasi` GHCi session. It
 loads lazily on your first click, caches the compiler bundle in your browser,
-and ships with all eight `dependent-libraries` packages, all five bundled
+and ships with nine `dependent-libraries` packages, all five bundled
 plugins (`Dependent.Plugin.ProofSearch`, `Dependent.Plugin.ObsEq`,
 `Dependent.Plugin.EqSat`, `Dependent.Plugin.Refined` with bundled
 `liquid-fixpoint` and Z3 5.3.0, and `Dependent.Plugin.Productivity`),

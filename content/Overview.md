@@ -9,7 +9,7 @@ playground: true
 
 ::::: {.overview-hero-copy}
 
-<p class="overview-eyebrow">GHC 10.1 &middot; hiVersion 98 &middot; <a href="https://github.com/TharkunAB/dependent-ghc/commit/12b7340f52"><code>12b7340f52</code></a> &middot; <a href="/changelog/">Changelog</a></p>
+<p class="overview-eyebrow">GHC 10.1 &middot; hiVersion 98 &middot; <a href="https://github.com/TharkunAB/dependent-ghc/commit/1c05063e19"><code>1c05063e19</code></a> &middot; <a href="/changelog/">Changelog</a></p>
 
 <h1 class="overview-title">Dependent Haskell in GHC</h1>
 
@@ -806,12 +806,12 @@ greeting = printf (Lit "Hello " (S (Lit ", " (D (Lit " chapters checked!" End)))
   </div>
   <div class="pillar-card pillar-card--libraries">
     <div>
-      <h3>4. Textbook &amp; Eight Libraries</h3>
-      <p>A 25-chapter interactive PLFA textbook (<code>PLFH</code>) plus 8 preloaded <code>dependent-libraries</code> packages on <code>dh-hackage</code> (<code>dependent-base</code> through <code>dependent-stm</code>) and day-0 <code>HLS</code>/<code>fourmolu</code> tooling.</p>
+      <h3>4. Textbook &amp; Nine Libraries</h3>
+      <p>A 25-chapter interactive PLFA textbook (<code>PLFH</code>) plus 9 preloaded <code>dependent-libraries</code> packages on <code>dh-hackage</code> (including <code>dependent-base</code> and <code>dependent-gpu</code>) and day-0 <code>HLS</code>/<code>fourmolu</code> tooling.</p>
     </div>
     <div class="pillar-card-links">
       <a href="/">Read the Book &rarr;</a>
-      <a href="/dependent-libraries/">8 Libraries</a>
+      <a href="/dependent-libraries/">9 Libraries</a>
     </div>
   </div>
 </div>
@@ -910,9 +910,9 @@ plusAssoc m n p = _
 | Repository | Role |
 | --- | --- |
 | [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell) | GHC 10.1 fork implementing `-XDependentTypes`, native dependent Core (`DepFunTy`, `TermVarTy`, `ExistsTy`), and the [Serokell roadmap](https://ghc.serokell.io/dh) ([Roadmap Status](/roadmap/), [Issue Tracker](https://github.com/TharkunAB/dependent-ghc/issues)) |
-| [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries) | Eight-package standard library monorepo (`dependent-base`, `dependent-linear`, `dependent-math`, `dependent-containers`, `dependent-array`, `dependent-transformers`, `dependent-mtl`, `dependent-stm`); see [Dependent Libraries](/dependent-libraries/) |
+| [`TharkunAB/dependent-libraries`](https://github.com/TharkunAB/dependent-libraries) | Standard library monorepo with nine browser packages (`dependent-base`, `dependent-linear`, `dependent-math`, `dependent-containers`, `dependent-array`, `dependent-transformers`, `dependent-mtl`, `dependent-stm`, `dependent-gpu`). See [Dependent Libraries](/dependent-libraries/) |
 | [`TharkunAB/dependent-plugins`](https://github.com/TharkunAB/dependent-plugins) | Consolidated plugin monorepo (see [Plugins](/plugins/)): `dependent-proof-search`, `dependent-obs-eq` (idea by Jules `@analytichegel`), `dependent-eqsat` (via `cfta:egraph`), `dependent-refined` (native Liquid Types, 64-bit `BitVec` Z3 SMT, Core Horn `liquid-fixpoint` solver &amp; `totalityCheckPlugin`), and `dependent-productivity` |
-| [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hackage) | TUF-signed static Hackage overlay and Haddock docs (`dependent.head.hackage` at [`https://dh-hackage.tharkun.se/`](https://dh-hackage.tharkun.se/)) serving all eight libraries, plugins, Liquid Haskell, day-0 `haskell-language-server`, and patched tooling (`Cabal-syntax`, `fourmolu`, `cabal-gild`, `ghc-exactprint`); see [Setup](/setup/#dependent-hackage) |
+| [`TharkunAB/dependent-hackage`](https://github.com/TharkunAB/dependent-hackage) | TUF-signed static Hackage overlay and Haddock docs (`dependent.head.hackage` at [`https://dh-hackage.tharkun.se/`](https://dh-hackage.tharkun.se/)) serving the nine browser libraries, plugins, Liquid Haskell, day-0 `haskell-language-server`, and patched tooling (`Cabal-syntax`, `fourmolu`, `cabal-gild`, `ghc-exactprint`); see [Setup](/setup/#dependent-hackage) |
 | [`TharkunAB/PLFH`](https://github.com/TharkunAB/PLFH) | 25-chapter interactive textbook adapted from PLFA ([Table of Contents](/), [Feature Tour](/tour/), [Coverage](/status/), [Setup](/setup/)) |
 
 ::::::

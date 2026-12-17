@@ -25,7 +25,7 @@ CURRENT_GHC="$GHC_REPO/_build/current/source/_build/stage1/bin/ghc"
 CURRENT_WORKER="$GHC_REPO/_build/current/worker/ghc"
 CURRENT_LIB="$GHC_REPO/_build/current/source/_build/stage1/lib"
 CURRENT_SRC="$GHC_REPO/_build/current/compiler.source"
-GHC_REPO_REV="12b7340f528174f66cf765fd3b338bd536f31418"
+GHC_REPO_REV="1c05063e19c8c226d3cdc0df62a80ebe7e111feb"
 
 DEFAULT_COMPILER=""
 DEFAULT_LIBDIR=""

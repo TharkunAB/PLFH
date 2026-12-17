@@ -1,6 +1,6 @@
 ---
 title: "Dependent Libraries"
-description: "Reference for the TharkunAB/dependent-libraries monorepo (eight Dependent Haskell Cabal packages, Haddocks at dh-hackage.tharkun.se), the dependent-hackage Cabal overlay, and searchable typed API docs for dependent-base."
+description: "Reference for the TharkunAB/dependent-libraries monorepo (nine packages for the browser, Haddocks at dh-hackage.tharkun.se), the dependent-hackage Cabal overlay, and searchable typed API docs for dependent-base."
 prev: /contextualequivalence/
 next: /source/
 src: content/DependentLibraries.md
@@ -24,8 +24,21 @@ generated Haddock documentation is published at
 releases plus patched ecosystem tools are served via the
 [`dependent-hackage`](#dependent-hackage) Cabal overlay.
 
-The native compiler and browser GHCi both use
-[`dependent-libraries` at `ed93c1e8da`](https://github.com/TharkunAB/dependent-libraries/tree/ed93c1e8dac470be6425cdecc7c63975ed0f18c3).
+The native library tests and the browser build use
+[`dependent-libraries` at `54b8ca333a`](https://github.com/TharkunAB/dependent-libraries/tree/54b8ca333a22b44e678c85e55bec9c6faf0c2be5).
+The table gives the browser versions. The browser builds `dependent-array`
+`0.2.0.1` from that commit. The native overlay uses
+[`0.2.0.2`](https://github.com/TharkunAB/dependent-libraries/commit/26c00a0e8bf0a3c4c0a8a78d2584cb8ce4b3e7a8)
+to distinguish these sources from the earlier published archive.
+The Haskell sources match. Both compute byte-slice hashes at the
+target word width.
+
+The browser includes the pure kernel representation, emitters and
+interpreters from `dependent-gpu`. It omits the native CUDA, AVX-512 and
+WebGPU drivers. In `dependent-math`, substitution now lifts a linear HOL
+witness once when it passes under a quantifier. The scope and substitution
+lemmas concern the encoded sequent calculus.
+
 Try the [stream observations](/sized-types/#gacodts) in your browser.
 
 Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-hackage) &middot;
@@ -35,15 +48,15 @@ Jump to: [Packages](#packages) &middot; [dependent-hackage overlay](#dependent-h
 
 | Package | Scope | Browser Wasm | Source |
 | :--- | :--- | :--- | :--- |
-| [`dependent-base`](#dependent-base) (`0.1.4.0`) | Core runtime datatypes, certified total operations, indexed `Vec`/`Fin`/`List`/`NonEmpty`, `Decision`/`Found`, `NatTable`, `Sigma`, `Exists`, and proof combinators (`base`-only, standalone) | Preloaded in GHCi | [`dependent-base/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-base) |
+| [`dependent-base`](#dependent-base) (`0.1.4.1`) | Core runtime datatypes, certified total operations, indexed `Vec`/`Fin`/`List`/`NonEmpty`, `Decision`/`Found`, `NatTable`, `Sigma`, `Exists`, and proof combinators (`base`-only, standalone) | Preloaded in GHCi | [`dependent-base/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-base) |
 | [`dependent-linear`](#dependent-linear) (`0.1.1.1`) | Dependent linear-type bridge built on `linear-base`: `Consumable`/`Dupable`/`Movable` for `dependent-base`, length-indexed linear `LVec`, indexed protocols (`LTrans`, `Budget`, `LinearChannel`), and Rank-2 regions (`Region`/`Handle`) &amp; resource pools (`Pool`/`Lease`) | Preloaded in GHCi | [`dependent-linear/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-linear) |
-| [`dependent-math`](#dependent-math) (`0.5.0.0`) | Isomorphisms, orders (`Nat`/`NatInf`/`Bool`/`Ordering`/`Int`/`Word`), well-founded induction/recursion (`Acc`, lexicographic &amp; sum measures), algebraic structures &amp; preordered/commutative semirings and semiring matrices, lattices and Kleene fixed points, abstract rewriting (Takahashi confluence, `StarR`, Newman's lemma), thinnings/substitutions, de Bruijn, Scott, and Binary Lambda Calculus (BLC), total/substructural combinatory algebras, Turner/MicroHs combinators &amp; Iota, Geometry of Interaction token machines &amp; Lafont interaction combinators, ECTA tree automata, Hilbert/substructural/adjoint logic &amp; LNL, Edinburgh LF tree/DAG checkers, Gödel System T normalization &amp; confluence, prefix-free bit codecs, category theory (monads as monoids in endofunctors, Yoneda, adjunctions, limits, sheaves, elementary topoi), and realizability assemblies, CwFs, and realizability topoi | Preloaded in GHCi | [`dependent-math/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math) |
-| [`dependent-containers`](#dependent-containers) (`0.5.1.0`) | Verified sorted lists, zero-bit BST / AVL / Red-Black trees (`RB` indexed directly), Leftist heaps (`HNode` indexed directly by retained rank) with `heapSort`, radix `NatMap`/`NatSet`, Patricia `IntMap`/`IntSet`, balanced AVL-backed prefix `Trie`, size-indexed 2-3 finger trees (`Seq`), Banker's `Queue` and `Deque` (indexed directly by retained fields), lazy `Stream` with finite bisimulation laws, finite directed/weighted graphs (BFS, Dijkstra, Kahn, Kosaraju), AVL-backed `Map`/`Set`, and rose trees | Preloaded in GHCi | [`dependent-containers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-containers) |
+| [`dependent-math`](#dependent-math) (`0.5.2.0`) | Isomorphisms, orders (`Nat`/`NatInf`/`Bool`/`Ordering`/`Int`/`Word`), well-founded induction/recursion (`Acc`, lexicographic &amp; sum measures), algebraic structures &amp; preordered/commutative semirings and semiring matrices, lattices and Kleene fixed points, abstract rewriting (Takahashi confluence, `StarR`, Newman's lemma), thinnings/substitutions, de Bruijn, Scott, and Binary Lambda Calculus (BLC), total/substructural combinatory algebras, Turner/MicroHs combinators &amp; Iota, Geometry of Interaction token machines &amp; Lafont interaction combinators, ECTA tree automata, Hilbert/substructural/adjoint logic &amp; LNL, Edinburgh LF tree/DAG checkers, Gödel System T normalization &amp; confluence, prefix-free bit codecs, category theory (monads as monoids in endofunctors, Yoneda, adjunctions, limits, sheaves, elementary topoi), and realizability assemblies, CwFs, and realizability topoi | Preloaded in GHCi | [`dependent-math/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-math) |
+| [`dependent-containers`](#dependent-containers) (`0.5.1.1`) | Verified sorted lists, zero-bit BST / AVL / Red-Black trees (`RB` indexed directly), Leftist heaps (`HNode` indexed directly by retained rank) with `heapSort`, radix `NatMap`/`NatSet`, Patricia `IntMap`/`IntSet`, balanced AVL-backed prefix `Trie`, size-indexed 2-3 finger trees (`Seq`), Banker's `Queue` and `Deque` (indexed directly by retained fields), lazy `Stream` with finite bisimulation laws, finite directed/weighted graphs (BFS, Dijkstra, Kahn, Kosaraju), AVL-backed `Map`/`Set`, and rose trees | Preloaded in GHCi | [`dependent-containers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-containers) |
 | [`dependent-array`](#dependent-array) (`0.2.0.1`) | Length-indexed immutable and linear mutable arrays (`Array#` and unboxed `ByteArray#`, plus unified `LArray`/`LIntArray` with in-place heapsort), dimension-indexed 2D matrices, bit-packed `BitSet`, positive-capacity `RingBuffer`, linear union-find (`DisjointSet`), zero-copy `ByteSlice`, linear `ByteBuffer`, and RFC 3629 `Utf8Text` (`-XDependentTypes` + `dependent-linear`) | Preloaded in GHCi | [`dependent-array/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-array) |
-| [`dependent-transformers`](#dependent-transformers) (`0.3.0.1`) | Verified zero-cost `newtype` monad transformers (`IdentityT`, `ReaderT`, `StateT`, `ExceptT`, accumulating `WriterT`) splitting proof-free computational superclasses (`LawfulMonadCore`, `LawfulMonadTransCore`) from FunExt-free setoid monad, lifting, and algebraic effect laws, plus retained-argument chaining combinators | Preloaded in GHCi | [`dependent-transformers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-transformers) |
-| [`dependent-mtl`](#dependent-mtl) (`0.3.0.1`) | Lawful mtl capability classes splitting proof-free computational superclasses (`LawfulMonadReaderCore`, `LawfulMonadStateCore`, `LawfulMonadErrorCore`, `LawfulMonadWriterCore`) from law-carrying subclasses lifting automatically across arbitrary transformer stacks without FunExt | Preloaded in GHCi | [`dependent-mtl/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-mtl) |
-| [`dependent-stm`](#dependent-stm) (`0.2.1.2`) | Zero-extra-dependency STM primitives on `GHC.Conc.Sync`: invariant-carrying `InvTVar`, synchronizing `DTMVar`, and capacity-indexed bounded FIFO `DTBQueue` (`0 <= size <= cap`, indexed directly by its retained capacity) | Preloaded in GHCi | [`dependent-stm/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-stm) |
-| `dependent-gpu` (`0.2.1.0`) | Pure total backend-neutral GPU compute kernel IR (`Data.GPU.Kernel.Dependent`) with Core WebGPU 1.0 WGSL and CUDA C emitters, flat-SoA Lafont Interaction Combinator reducer and combinator closure loader, and certified hybrid `DeltaLoopedTP` GoI VM (`Data.GPU.DeltaVM`) | Preloaded in GHCi | [`dependent-gpu/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-gpu) |
+| [`dependent-transformers`](#dependent-transformers) (`0.3.0.2`) | Verified zero-cost `newtype` monad transformers (`IdentityT`, `ReaderT`, `StateT`, `ExceptT`, accumulating `WriterT`) splitting proof-free computational superclasses (`LawfulMonadCore`, `LawfulMonadTransCore`) from FunExt-free setoid monad, lifting, and algebraic effect laws, plus retained-argument chaining combinators | Preloaded in GHCi | [`dependent-transformers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-transformers) |
+| [`dependent-mtl`](#dependent-mtl) (`0.3.0.2`) | Lawful mtl capability classes splitting proof-free computational superclasses (`LawfulMonadReaderCore`, `LawfulMonadStateCore`, `LawfulMonadErrorCore`, `LawfulMonadWriterCore`) from law-carrying subclasses lifting automatically across arbitrary transformer stacks without FunExt | Preloaded in GHCi | [`dependent-mtl/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-mtl) |
+| [`dependent-stm`](#dependent-stm) (`0.2.1.3`) | Zero-extra-dependency STM primitives on `GHC.Conc.Sync`: invariant-carrying `InvTVar`, synchronizing `DTMVar`, and capacity-indexed bounded FIFO `DTBQueue` (`0 <= size <= cap`, indexed directly by its retained capacity) | Preloaded in GHCi | [`dependent-stm/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-stm) |
+| `dependent-gpu` (`0.2.1.1`) | Backend-neutral GPU compute kernel IR (`Data.GPU.Kernel.Dependent`) with Core WebGPU 1.0 WGSL and CUDA C emitters, flat-SoA Lafont Interaction Combinator reducer and combinator closure loader, and the `DeltaLoopedTP` GoI VM (`Data.GPU.DeltaVM`) | Preloaded in GHCi | [`dependent-gpu/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-gpu) |
 
 ```bash
 git clone https://github.com/TharkunAB/dependent-libraries.git
@@ -70,8 +83,8 @@ GHC 10.1 source overrides on top of central Hackage and `head.hackage`.
 
 ### Included packages
 
-- **Companion libraries and plugins:** `dependent-base` (and all 8
-  `dependent-libraries` packages), `dependent-obs-eq`,
+- **Companion libraries and plugins:** the nine browser packages
+  from `dependent-libraries`, `dependent-obs-eq`,
   `dependent-proof-search`, `dependent-eqsat` (`cfta`, `core-eqsat-plugin`),
   `dependent-refined`, `dependent-productivity`, and `dependent-cabal`.
 - **Patched ecosystem tools:** `fourmolu`, `cabal-gild`, `ghc-exactprint`,
@@ -84,7 +97,7 @@ GHC 10.1 source overrides on top of central Hackage and `head.hackage`.
   `text-show`, and transitive dependencies.
 
 For the hi98 syntax, Cabal-syntax 3.18.2.2 recognizes `LogicalData`,
-`Logical`, and `GAcoDTs`. Fourmolu 0.21.0.1 formats copatterns and
+`Logical`, and `GAcoDTs`. Fourmolu 0.21.0.2 formats copatterns and
 declaration modes. Both versions are in the overlay.
 [Overlay setup](/setup/#dependent-hackage)
 
@@ -179,12 +192,12 @@ certified laws. Source: [`dependent-math/`](https://github.com/TharkunAB/depende
 
 ### `dependent-containers` {#dependent-containers}
 
-In 0.5.1.0, `Data.Stream.Dependent` defines streams through the `hd` and
+Since 0.5.1.0, `Data.Stream.Dependent` has defined streams through the `hd` and
 `tl` observations. The previous `headS` and `tailS` names remain available
 as aliases. The Stream laws use the new observers to check finite
 observations and show that the tail can be observed without forcing the
 first head.
-[`dependent-containers-0.5.1.0` Haddocks](https://dh-hackage.tharkun.se/package/dependent-containers-0.5.1.0/docs/)
+[`dependent-containers-0.5.1.1` Haddocks](https://dh-hackage.tharkun.se/package/dependent-containers-0.5.1.1/docs/)
 
 Intrinsically verified persistent data structures, trees, heaps, tries,
 sequences, and graphs. Source: [`dependent-containers/`](https://github.com/TharkunAB/dependent-libraries/tree/main/dependent-containers).
@@ -208,7 +221,7 @@ sequences, and graphs. Source: [`dependent-containers/`](https://github.com/Thar
 | [`Data.Trie.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Trie/Dependent.hs) | Comparator-driven prefix tries (`Trie k v`) with height-balanced AVL `ChildMap` edges, `subTrie`, `keysWithPrefixTrie`, `pruneTrie`, `toAscListTrie`, and verified lookup/insert/delete/map laws |
 | [`Data.Queue.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Queue/Dependent.hs) | Size-indexed purely functional FIFO queues (`Queue n a`, indexed directly by retained fields) with O(1) amortized enqueue/dequeue and total non-empty operations |
 | [`Data.Deque.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Deque/Dependent.hs) | Length-indexed purely functional Okasaki banker's double-ended queues (`Deque n a`, indexed directly by retained front/rear sizes) with O(1) worst-case `headD`/`lastD` and O(1) amortized `unconsD`/`unsnocD` |
-| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/ed93c1e8dac470be6425cdecc7c63975ed0f18c3/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy streams (`Stream a`) with observers `hd` and `tl`, combinators `repeatS`, `iterateS`, `mapS`, and `zipWithS`, and finite-prefix bisimulation laws |
+| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/54b8ca333a22b44e678c85e55bec9c6faf0c2be5/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy streams (`Stream a`) with observers `hd` and `tl`, combinators `repeatS`, `iterateS`, `mapS`, and `zipWithS`, and finite-prefix bisimulation laws |
 
 ### `dependent-array` {#dependent-array}
 

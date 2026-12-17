@@ -7,10 +7,33 @@ src: content/Changelog.md
 ---
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
-improvements since launch. The current browser and native compiler revision is
-[`12b7340f52`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-15-12b7340f52).
+improvements since launch. The target compiler revision for this edition is
+[`1c05063e19`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-17-1c05063e19).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `1c05063e19` (2026-12-17, `hiVersion 98`)
+
+- GHC 10.1.20261217 uses interface stamp `10012026121798`. Rebuild
+  packages and GHC API clients when you change snapshots.
+  [Installation instructions](/setup/).
+- With `EmptyDataDecls`, GHCi reads a bare `data T` as a declaration
+  when `T` is an unqualified binder. Use `(data T)` to evaluate the
+  [data herald](/ambiguities/#prompt-data).
+- GHC checks [promoted constructor arguments](/core/) against the
+  promoted telescope when it reads an interface. STG beta reduction
+  gives each new lazy binding a distinct identifier for code generation.
+- Closed type family lookup can skip a search when the target is a bare
+  variable and all branch heads at the indexed position are concrete.
+  Wildcards still require ordinary matching. Demand and CPR analysis
+  can reuse the shapes of nested constructor fields within one pass.
+- The [four extension drafts](/roadmap/) now identify the remaining
+  proof obligations. The compiler does not implement those proposals.
+- The [library sources](/dependent-libraries/) include `dependent-math`
+  `0.5.2.0`, with corrected substitution under linear HOL quantifiers,
+  and `dependent-gpu` `0.2.1.1`, with full 32-bit keys for packed tables.
+  [ObsEq](/plugins/#obs-eq) `0.2.1.0` adds an optional native batch
+  backend. The browser build leaves it disabled.
 
 ## `12b7340f52` (2026-12-15, `hiVersion 98`)
 

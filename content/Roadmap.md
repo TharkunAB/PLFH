@@ -18,9 +18,9 @@ src: content/Roadmap.md
 
 This page tracks the status of
 [`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell)
-(branch `dependent-haskell`, snapshot `12b7340f52`) against
+(branch `dependent-haskell`, snapshot `1c05063e19`) against
 the **56 cards** tracked in
-[`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/12b7340f528174f66cf765fd3b338bd536f31418/docs/dependent-haskell/ROADMAP.md)
+[`docs/dependent-haskell/ROADMAP.md`](https://github.com/TharkunAB/dependent-ghc/blob/1c05063e19c8c226d3cdc0df62a80ebe7e111feb/docs/dependent-haskell/ROADMAP.md)
 from Serokell's [Dependent Haskell roadmap](https://ghc.serokell.io/dh).
 It stays synced with
 [`PROPOSAL-378.md`](https://github.com/TharkunAB/dependent-ghc/blob/dependent-haskell/docs/dependent-haskell/PROPOSAL-378.md)
@@ -37,12 +37,23 @@ and experimental `-XSizedTypes` / `{-# COINDUCTIVE #-}`) are documented separate
 The hi98 release also includes `GAcoDTs`. Its codata declarations and
 copattern equations are outside these roadmap counts.
 
+Four [design drafts](https://github.com/TharkunAB/dependent-ghc/tree/1c05063e19c8c226d3cdc0df62a80ebe7e111feb/docs/dependent-haskell/specs)
+remain outside the card counts. GHC does not implement these extensions.
+Each draft identifies an open question.
+
+| Draft | Open question |
+| --- | --- |
+| [`PropTypes`](https://github.com/TharkunAB/dependent-ghc/blob/1c05063e19c8c226d3cdc0df62a80ebe7e111feb/docs/dependent-haskell/specs/prop-types.rst) | When can a type family inspect a proof index without distinguishing proofs? |
+| [`StratifiedTypes`](https://github.com/TharkunAB/dependent-ghc/blob/1c05063e19c8c226d3cdc0df62a80ebe7e111feb/docs/dependent-haskell/specs/stratified-types.rst) | Which level inequalities follow from arbitrary given constraints? |
+| [`NonComputableTypes`](https://github.com/TharkunAB/dependent-ghc/blob/1c05063e19c8c226d3cdc0df62a80ebe7e111feb/docs/dependent-haskell/specs/noncomputable-types.rst) | Does changing a boxed witness preserve the result of extracted code under nested cases? |
+| [`CubicalTypes`](https://github.com/TharkunAB/dependent-ghc/blob/1c05063e19c8c226d3cdc0df62a80ebe7e111feb/docs/dependent-haskell/specs/cubical-types.rst) | How can Core check that a type line is constant under a face assumption? |
+
 The open term evaluator can also use local functions that capture several
 logical indices. It can reduce a callback applied to an unknown argument
 when no step needs to inspect that argument.
 [Try the two examples](/ambiguities/#local-equations).
 
-[GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/12b7340f528174f66cf765fd3b338bd536f31418/docs/users_guide/exts/gacodts.rst)
+[GAcoDTs guide](https://github.com/TharkunAB/dependent-ghc/blob/1c05063e19c8c226d3cdc0df62a80ebe7e111feb/docs/users_guide/exts/gacodts.rst)
 
 <div class="roadmap-stats">
   <div class="roadmap-stat roadmap-stat--closed">
@@ -374,7 +385,7 @@ mechanization work) and 3 aggregate cards that depend on them.
 
 ## 4. Open cards (0 of 56) {#open-cards}
 
-In `docs/dependent-haskell/ROADMAP.md` at `12b7340f52`, **zero cards remain
+In `docs/dependent-haskell/ROADMAP.md` at `1c05063e19`, **zero cards remain
 unimplemented**: all 56 cards from Serokell's roadmap are either closed (`51`,
 comprising 25 upstream completed and 26 implemented in the fork) or partial
 (`5`, comprising 2 leaf cards and 3 aggregates). `Promote syntactic sugar`
