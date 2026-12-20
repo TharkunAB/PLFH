@@ -25,7 +25,7 @@ releases plus patched ecosystem tools are served via the
 [`dependent-hackage`](#dependent-hackage) Cabal overlay.
 
 The native library tests and the browser build use
-[`dependent-libraries` at `54b8ca333a`](https://github.com/TharkunAB/dependent-libraries/tree/54b8ca333a22b44e678c85e55bec9c6faf0c2be5).
+[`dependent-libraries` at `2b94bfb7f6`](https://github.com/TharkunAB/dependent-libraries/tree/2b94bfb7f6f83e994b7b8017bc080c30ecc53f4c).
 The table gives the browser versions. The browser builds `dependent-array`
 `0.2.0.1` from that commit. The native overlay uses
 [`0.2.0.2`](https://github.com/TharkunAB/dependent-libraries/commit/26c00a0e8bf0a3c4c0a8a78d2584cb8ce4b3e7a8)
@@ -96,7 +96,7 @@ GHC 10.1 source overrides on top of central Hackage and `head.hackage`.
   `sqlite-simple`, `th-abstraction`, `crypton`, `blaze-markup`, `serialise`,
   `text-show`, and transitive dependencies.
 
-For the hi98 syntax, Cabal-syntax 3.18.2.2 recognizes `LogicalData`,
+For the syntax of these extensions, Cabal-syntax 3.18.2.2 recognizes `LogicalData`,
 `Logical`, and `GAcoDTs`. Fourmolu 0.21.0.2 formats copatterns and
 declaration modes. Both versions are in the overlay.
 [Overlay setup](/setup/#dependent-hackage)
@@ -221,7 +221,7 @@ sequences, and graphs. Source: [`dependent-containers/`](https://github.com/Thar
 | [`Data.Trie.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Trie/Dependent.hs) | Comparator-driven prefix tries (`Trie k v`) with height-balanced AVL `ChildMap` edges, `subTrie`, `keysWithPrefixTrie`, `pruneTrie`, `toAscListTrie`, and verified lookup/insert/delete/map laws |
 | [`Data.Queue.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Queue/Dependent.hs) | Size-indexed purely functional FIFO queues (`Queue n a`, indexed directly by retained fields) with O(1) amortized enqueue/dequeue and total non-empty operations |
 | [`Data.Deque.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/main/dependent-containers/src/Data/Deque/Dependent.hs) | Length-indexed purely functional Okasaki banker's double-ended queues (`Deque n a`, indexed directly by retained front/rear sizes) with O(1) worst-case `headD`/`lastD` and O(1) amortized `unconsD`/`unsnocD` |
-| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/54b8ca333a22b44e678c85e55bec9c6faf0c2be5/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy streams (`Stream a`) with observers `hd` and `tl`, combinators `repeatS`, `iterateS`, `mapS`, and `zipWithS`, and finite-prefix bisimulation laws |
+| [`Data.Stream.Dependent`](https://github.com/TharkunAB/dependent-libraries/blob/2b94bfb7f6f83e994b7b8017bc080c30ecc53f4c/dependent-containers/src/Data/Stream/Dependent.hs) | Lazy streams (`Stream a`) with observers `hd` and `tl`, combinators `repeatS`, `iterateS`, `mapS`, and `zipWithS`, and finite-prefix bisimulation laws |
 
 ### `dependent-array` {#dependent-array}
 

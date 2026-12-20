@@ -15,12 +15,10 @@ passes, and `totalityCheckPlugin`). Every plugin on this page is preloaded in
 the default WebAssembly bundle — click **Check in GHCi (Wasm)** or **Edit** on
 any module below to run it directly in your browser.
 
-The native checks passed all 13 suites at
-[plugin revision `fb0ea65309`](https://github.com/TharkunAB/dependent-plugins/tree/fb0ea65309c0cfed5660cff4867cd76d8dcb155e)
-with the released overlay dependencies. Two more checks used the companion
-library sources for this snapshot. They tested the CPU path of the GPU
-plugin and the optional ObsEq batch backend. The browser uses ObsEq
-`0.2.1.0` with that backend disabled.
+The native checks passed all 11 suites at
+[plugin revision `5eda7ec569`](https://github.com/TharkunAB/dependent-plugins/tree/5eda7ec56936acd20f536ee1c78b5e7571ddcf9e)
+with the library sources for this snapshot. The browser uses ObsEq `0.2.1.0`
+with its optional batch backend disabled.
 
 | Plugin | GHC Hook | What it checks or synthesizes | Trust &amp; erasure boundary | Demo |
 | :--- | :--- | :--- | :--- | :--- |

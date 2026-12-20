@@ -8,9 +8,30 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The target compiler revision for this edition is
-[`1c05063e19`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-17-1c05063e19).
+[`0a99d51e4b`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-20-0a99d51e4b).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `0a99d51e4b` (2026-12-20, `hiVersion 103`)
+
+- GHC 10.1.20261220 uses interface stamp `100120261220103`. Rebuild
+  packages and GHC API clients when you change snapshots.
+  [Installation instructions](/setup/).
+- A [logical argument](/system-de/) (`%L`) can now be a proof of an indexed
+  type, such as `Lt k n`. The caller gives a tree of constructors, a variable
+  that a logical arrow binds, or a constant of the same module.
+- GHC no longer runs an operation that can fail, such as an array read, before
+  a pattern match or a test that the source has around it. `requires#`
+  connects an unsafe operation with the proof that makes it safe.
+- `Logical` changes only defaults, as `Strict` does. With `LogicalTypes`,
+  write `f :: %L ..` for a declaration that GHC checks as a proof.
+- GHC compiles a module again only if something that it uses has changed.
+- The totality checker refuses more false proofs, for example proofs that go
+  through a class.
+- Known problem: `Type :: Type` still allows Hurkens' paradox, and such a
+  proof counts as total. The
+  [release notes](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-20-0a99d51e4b)
+  describe the consequences.
 
 ## `1c05063e19` (2026-12-17, `hiVersion 98`)
 
