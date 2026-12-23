@@ -1,5 +1,38 @@
 # PLFH deployment and restart
 
+## Candidate `0efb28a1f5` (GHC 10.1.20261222)
+
+The compiler revision is `0efb28a1f55b493554bc1a4ee9aae34ecdc69487`.
+The interface stamp is `100120261222106`.
+
+The native archive was built on 23 December 2026:
+`ghc-10.1.20261222-x86_64-ubuntu24.04-linux-dependent-0efb28a1f5.tar.xz`.
+It has 102,140,496 bytes. Its SHA-256 digest is
+`6ff874c1346c21d7593b61b202afd1ecd52d0e03537f1d34a88c595c38ed51ef`.
+Installation checks passed. The archive is published in
+[snapshot-2026-12-22-0efb28a1f5](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-22-0efb28a1f5).
+
+The Wasm compiler and bundled dependencies passed their build checks.
+The validated browser archive has 86,967,613 bytes. Its SHA-256 digest is
+`e51213973216456de3ec5abd91eed1327eb03426394590f695e4e4b3bbfdebd3`.
+The target value for `PLFH_WASM_ROOTFS_URL` is
+`https://cdn.tharkun.se/wasm-ghc/rootfs-e51213973216.tar.gz`.
+Set `PLFH_WASM_GHC_REV` to the full compiler revision above.
+
+All 43 native checks passed. The interface audit checked 31 files. The
+site audit checked 136 HTML files with no broken links or unlisted links.
+All six browser suites passed locally in 1,066 seconds. Chromium checked
+37 starter routes and 37 solutions across 24 chapters with no failures.
+The focused checks included all 28 Ambiguities widgets, the deliberate
+System DE failures, and the retired Liquid diagnostic with Refined/Z3.
+
+Browser publication is pending. Upload the validated archive, set both
+repository variables to the target values above, and publish this book
+revision. After the Pages build succeeds, verify the CDN digest, the live
+pages and the revision reported by the Wasm worker. Keep the previous
+published archive, `rootfs-ea0fc0f2ed54.tar.gz`, for rollback.
+The entries below retain the results of earlier releases.
+
 ## Candidate for 17 December 2026 (`1c05063e19`)
 
 Build the native compiler and browser bundle from GHC 10.1.20261217

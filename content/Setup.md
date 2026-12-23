@@ -8,7 +8,7 @@ src: content/Setup.md
 
 PLFH compiles against the Dependent Haskell fork of GHC
 ([`TharkunAB/dependent-ghc`](https://github.com/TharkunAB/dependent-ghc/tree/dependent-haskell),
-branch `dependent-haskell`, GHC `10.1.20261220`, interface suffix 103). You can
+branch `dependent-haskell`, GHC `10.1.20261222`, interface suffix 106). You can
 run every chapter and example directly in your browser on this site, install a
 prebuilt Linux `x86_64` bindist with `ghcup`, or build the compiler from source
 to work from the command line and GHCi. If you discover a compiler bug or
@@ -19,25 +19,25 @@ unexpected behavior, please
 
 The Linux `x86_64` binary distribution for Ubuntu 24.04 includes `ghc` and
 `haddock`. Use the
-[`0a99d51e4b` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-20-0a99d51e4b).
+[`0efb28a1f5` release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-22-0efb28a1f5).
 
 ```bash
-ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-20-0a99d51e4b/ghc-10.1.20261220-x86_64-ubuntu24.04-linux-dependent-0a99d51e4b.tar.xz 10.1.20261220-dependent-0a99d51e4b
-ghcup set ghc 10.1.20261220-dependent-0a99d51e4b
+ghcup install ghc -u https://github.com/TharkunAB/dependent-ghc/releases/download/snapshot-2026-12-22-0efb28a1f5/ghc-10.1.20261222-x86_64-ubuntu24.04-linux-dependent-0efb28a1f5.tar.xz 10.1.20261222-dependent-0efb28a1f5
+ghcup set ghc 10.1.20261222-dependent-0efb28a1f5
 ```
 
-Check the compiler revision. It should print `0a99d51e4b58e93889dfcf637278a94f546e49cc`.
+Check the compiler revision. It should print `0efb28a1f55b493554bc1a4ee9aae34ecdc69487`.
 
 ```bash
 ghc --print-project-git-commit-id
 ```
 
-The Linux archive has 101,382,056 bytes. Its SHA-256 digest is
-`b76aadad5a79cc89dbe68be9f5d6f6593202fd69c0b97246328894d0f479e7a9`.
+The Linux archive has 102,140,496 bytes. Its SHA-256 digest is
+`6ff874c1346c21d7593b61b202afd1ecd52d0e03537f1d34a88c595c38ed51ef`.
 
-The interface stamp is `100120261220103`. Rebuild packages and GHC API
+The interface stamp is `100120261222106`. Rebuild packages and GHC API
 clients when you switch from an earlier snapshot. The date and the suffix
-`103` are both new. On macOS and other
+`106` are both new. On macOS and other
 platforms, build from source below.
 
 ## Prerequisites (building from source)
@@ -81,8 +81,8 @@ _build/stage1/bin/ghc --version
 ## Companion libraries and plugins
 
 The browser bundle uses the package sources at
-[libraries `2b94bfb7f6`](https://github.com/TharkunAB/dependent-libraries/tree/2b94bfb7f6f83e994b7b8017bc080c30ecc53f4c)
-and [plugins `5eda7ec569`](https://github.com/TharkunAB/dependent-plugins/tree/5eda7ec56936acd20f536ee1c78b5e7571ddcf9e).
+[libraries `86df8656e1`](https://github.com/TharkunAB/dependent-libraries/tree/86df8656e12d8d649da107177a4800e496fda186)
+and [plugins `9f92d96677`](https://github.com/TharkunAB/dependent-plugins/tree/9f92d966778f0b5876bb680d48dbcf0a7f282ae6).
 
 For a native build from the signed overlay, use `dependent-array`
 `0.2.0.2`. It includes the same byte-slice hash fix as the browser

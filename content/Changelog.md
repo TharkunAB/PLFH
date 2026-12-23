@@ -8,9 +8,27 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The target compiler revision for this edition is
-[`0a99d51e4b`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-20-0a99d51e4b).
+[`0efb28a1f5`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-22-0efb28a1f5).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `0efb28a1f5` (2026-12-22, `hiVersion 106`)
+
+- GHC 10.1.20261222 uses interface stamp `100120261222106`. Rebuild
+  packages and GHC API clients when switching from an earlier snapshot.
+  [Installation instructions](/setup/).
+- Experimental `-freuse-definitions` can reuse typechecking and desugaring
+  results for eligible unchanged functions. The optional data stays inside
+  `.hi` files and is decoded only when needed. GHC still checks totality
+  and runs optimisation and code generation. The flag is off by default,
+  including in the browser build.
+- The totality checker no longer treats an imported `COMPLETE` pragma as
+  proof that every case is covered. The new interface stamp rejects
+  providers compiled before this correction.
+- Native x86-64 code gains integer AVX-512 operations, gather and scatter,
+  vector shifts and population counts, and more conversions and permutations.
+  These operations require their CPU feature flags. They do not add AVX-512
+  support to WebAssembly.
 
 ## `0a99d51e4b` (2026-12-20, `hiVersion 103`)
 
