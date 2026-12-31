@@ -1,5 +1,34 @@
 # PLFH deployment and restart
 
+## Candidate `e3f6746170` (GHC 10.1.20261227)
+
+Use compiler revision `e3f6746170cca0138a17638c0cdb8090f2616a6b`.
+Its interface stamp is `100120261227106`. Use a fresh package store.
+
+The [Linux x86-64 release](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-27-e3f6746170)
+uses `ghc-10.1.20261227-x86_64-ubuntu24.04-linux-dependent-e3f6746170.tar.xz`.
+It has 102,139,876 bytes. Its SHA-256 digest is
+`767da1c3432b516130e5e549b130306f0f3254b552bc965ff9b51b26ea221186`.
+
+The Wasm build uses the same compiler revision. Its browser archive has
+86,990,354 bytes. Its SHA-256 digest is
+`0827eedaa4d85882314e6c736d297d21bfabdd625e1c9d7374b5a390c43cc63a`.
+Set `PLFH_WASM_GHC_REV` to the compiler revision above.
+Set `PLFH_WASM_ROOTFS_URL` to
+`https://cdn.tharkun.se/wasm-ghc/rootfs-0827eedaa4d8.tar.gz`.
+
+All 43 native checks passed, including the audit of 31 interfaces.
+The site check found no broken links or links to the unlisted chapter
+in 136 HTML files. All six local browser suites passed. Chromium
+checked 37 exercises and their solutions across 24 chapters. The focused
+tests checked all 28 Ambiguities examples and the System DE diagnostics.
+
+After deployment, check the Pages build, the CDN digest and the revision
+that the live Wasm worker reports. Keep the 23 December archive for rollback.
+The [previous Pages build](https://github.com/TharkunAB/PLFH/actions/runs/51242972304)
+used `https://cdn.tharkun.se/wasm-ghc/rootfs-e51213973216.tar.gz`.
+The historical entries below describe earlier candidates.
+
 ## Candidate `0efb28a1f5` (GHC 10.1.20261222)
 
 The compiler revision is `0efb28a1f55b493554bc1a4ee9aae34ecdc69487`.

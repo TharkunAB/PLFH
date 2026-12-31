@@ -16,7 +16,7 @@ the default WebAssembly bundle — click **Check in GHCi (Wasm)** or **Edit** on
 any module below to run it directly in your browser.
 
 The native checks passed all 11 suites at
-[plugin revision `9f92d96677`](https://github.com/TharkunAB/dependent-plugins/tree/9f92d966778f0b5876bb680d48dbcf0a7f282ae6)
+[plugin revision `4236a8cfd7`](https://github.com/TharkunAB/dependent-plugins/tree/4236a8cfd711678c47ac25ea0450e748b73dcbc0)
 with the library sources for this snapshot. The browser uses ObsEq `0.2.1.0`
 with its optional batch backend disabled.
 

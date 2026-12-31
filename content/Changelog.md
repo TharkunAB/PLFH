@@ -8,9 +8,20 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The target compiler revision for this edition is
-[`0efb28a1f5`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-22-0efb28a1f5).
+[`e3f6746170`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-27-e3f6746170).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `e3f6746170` (2026-12-27, `hiVersion 106`)
+
+- GHC 10.1.20261227 uses interface stamp `100120261227106`. Rebuild
+  packages and GHC API clients when you change snapshots.
+  [Installation instructions](/setup/).
+- The native x86-64 code generator supports 29 more AVX-512 primitive
+  operations. They include funnel shifts, conflict detection, permutations,
+  ternary logic and AES rounds. See the [AVX-512 guide](https://github.com/TharkunAB/dependent-ghc/blob/e3f6746170cca0138a17638c0cdb8090f2616a6b/docs/users_guide/exts/avx512.rst)
+  for the CPU features and compiler flags that each operation requires.
+  The browser runs WebAssembly and cannot use these x86 instructions.
 
 ## `0efb28a1f5` (2026-12-22, `hiVersion 106`)
 
