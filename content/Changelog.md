@@ -8,9 +8,21 @@ src: content/Changelog.md
 
 This page tracks compiler fixes, WebAssembly bundle updates, and site
 improvements since launch. The target compiler revision for this edition is
-[`e3f6746170`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2026-12-27-e3f6746170).
+[`73cf7a52ae`](https://github.com/TharkunAB/dependent-ghc/releases/tag/snapshot-2027-01-02-73cf7a52ae).
 Report compiler bugs or regressions on the
 [`TharkunAB/dependent-ghc` issue tracker](https://github.com/TharkunAB/dependent-ghc/issues).
+
+## `73cf7a52ae` (2027-01-02, `hiVersion 106`)
+
+- GHC 10.1.20270102 uses interface stamp `100120270102106`. Rebuild
+  packages and GHC API clients when you change snapshots.
+  [Installation instructions](/setup/).
+- GHC can now skip recompiling a client when you rename a function
+  argument in a module it imports. GHC gives leading value arguments
+  stable names in ordinary unfoldings and `INLINE` unfoldings.
+  In the [recompilation test](https://github.com/TharkunAB/dependent-ghc/tree/73cf7a52aefd5f3b7023b7c5c8ab419600fcdc2e/testsuite/tests/driver/RecompUnfoldingArgs),
+  renaming the argument leaves the client unchanged. Swapping two
+  fields in the result makes GHC recompile the client.
 
 ## `e3f6746170` (2026-12-27, `hiVersion 106`)
 
